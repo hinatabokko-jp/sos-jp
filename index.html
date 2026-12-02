@@ -65,7 +65,7 @@ input[type=range]{accent-color:#e34a53}
 .home-screen.hidden{display:none;}
 .accident-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
 .accident-head h2{font-size:21px;margin:0}
-.back-btn{border:1px solid #708197;background:#26364a;color:#fff;border-radius:999px;padding:9px 13px;font-weight:750}
+.back-btn{border:1px solid #708197;background:#26364a;color:#fff;border-radius:999px;padding:9px 13px;font-weight:750;cursor:pointer}
 .accident-lead{font-size:13px;line-height:1.7;color:#d8e2ed;margin:0 0 14px}
 .flow-card{background:#1b2635;border:1px solid #3b4c61;border-radius:15px;padding:14px;margin:10px 0}
 .flow-card h3{font-size:16px;margin:0 0 8px;color:#fff}
@@ -81,6 +81,13 @@ input[type=range]{accent-color:#e34a53}
 .flow-link.police-link{background:#a92f39}
 .flow-warning{background:#39252a;border:1px solid #8e4650;border-radius:12px;padding:11px;margin-top:9px;color:#ffe1e3;font-size:12px;line-height:1.7}
 .flow-caution{background:#273849;border:1px solid #526a83;border-radius:12px;padding:11px;margin-top:9px;color:#e1edf8;font-size:12px;line-height:1.7}
+
+/* 家族が亡くなった場合 */
+.bereavement-wrap{display:flex;justify-content:center;margin:8em 0}
+.bereavement-corner-btn{background:none;border:0;padding:0;color:#283445;font-size:11px;font-weight:700;line-height:1.2;cursor:pointer;touch-action:manipulation;text-align:center}
+.bereavement-corner-btn:active{color:#39495e}
+.bereavement-screen{display:none;}
+.bereavement-screen.active{display:block;}
 
 @media(min-width:440px){main{padding-top:28px}}
 </style>
@@ -99,38 +106,41 @@ input[type=range]{accent-color:#e34a53}
   </button>
 
   <a class="btn large police" href="tel:110">
-    <span class="symbol">🚨</span><span><span class="label">110　警察</span><span class="desc">事件・不審者・身の危険</span></span>
+    <span class="symbol">🚨</span><span><span class="label">110 警察</span><span class="desc">事件・不審者・身の危険</span></span>
   </a>
 
   <a class="btn consult" href="tel:%239110">
-    <span class="symbol">☎</span><span><span class="label">#9110　警察相談</span><span class="desc">緊急ではない警察への相談</span></span>
+    <span class="symbol">☎</span><span><span class="label">#9110 警察相談</span><span class="desc">緊急ではない警察への相談</span></span>
   </a>
 
   <a class="btn large medical" href="tel:119">
-    <span class="symbol">🚑</span><span><span class="label">119　救急・火事</span><span class="desc">救急車・消防車が必要なとき</span></span>
+    <span class="symbol">🚑</span><span><span class="label">119 救急・火事</span><span class="desc">救急車・消防車が必要なとき</span></span>
   </a>
 
   <a class="btn consult med-consult" href="tel:%237119">
-    <span class="symbol">🩺</span><span><span class="label">#7119　救急相談</span><span class="desc">救急車を呼ぶか迷ったとき</span></span>
+    <span class="symbol">🩺</span><span><span class="label">#7119 救急相談</span><span class="desc">救急車を呼ぶか迷ったとき</span></span>
   </a>
 
   <a class="btn consult med-consult" href="tel:%238000">
-    <span class="symbol">🧸</span><span><span class="label">#8000　小児救急相談</span><span class="desc">子どもの急な病気・けが</span></span>
+    <span class="symbol">🧸</span><span><span class="label">#8000 小児救急相談</span><span class="desc">子どもの急な病気・けが</span></span>
   </a>
 
   <a class="btn report" href="tel:189">
-    <span class="symbol">🛡️</span><span><span class="label">189　児童虐待の相談・通告</span></span>
+    <span class="symbol">🛡️</span><span><span class="label">189 児童虐待の相談・通告</span></span>
   </a>
   <button class="btn accident-entry" id="openAccident" type="button"><span class="symbol">🚗</span><span><span class="label">事故の場合</span><span class="desc">事故を起こした・巻き込まれたときの行動手順</span></span></button>
 </section>
 
 <div id="stopPanel" aria-live="polite">
   <p>防犯ブザー作動中</p>
-  <button id="stopBtn" type="button">■　ブザーを止める</button>
+  <button id="stopBtn" type="button">■ ブザーを止める</button>
 </div>
 <div id="status" role="status"></div>
-<div class="tools"><button class="settings" id="settingsBtn" type="button">⚙　音の設定</button></div>
+<div class="tools"><button class="settings" id="settingsBtn" type="button">⚙ 音の設定</button></div>
 <p class="note">このアプリは緊急通報の補助ツールです。命の危険がある場合は、ためらわず110・119へ。通話ボタンを押すと電話アプリが開き、発信前に確認できます。</p>
+<div class="bereavement-wrap" id="bereavementWrap">
+  <button class="bereavement-corner-btn" id="openBereavement" type="button" aria-label="家族が亡くなった場合のフローチャートを開く">家族が亡くなった場合</button>
+</div>
 </section>
 
 <section class="accident-screen" id="accidentScreen" aria-label="交通事故の行動フローチャート">
@@ -173,7 +183,7 @@ input[type=range]{accent-color:#e34a53}
       <li>けが人の有無・人数</li>
       <li>車や物の損壊状況</li>
     </ul>
-    <a class="flow-link police-link" href="tel:110">🚨 110番　警察へ連絡</a>
+    <a class="flow-link police-link" href="tel:110">🚨 110番 警察へ連絡</a>
     <div class="flow-warning">警察への報告をせずに現場を離れないでください。相手が「警察を呼ばなくてよい」と言っても、必ず連絡します。</div>
   </div>
   <div class="flow-arrow">↓</div>
@@ -205,6 +215,82 @@ input[type=range]{accent-color:#e34a53}
     </ul>
   </div>
   <p class="note">このフローチャートは一般的な行動の目安です。負傷者の救護と安全確保を最優先にし、警察・消防・医療機関の指示に従ってください。</p>
+</section>
+
+<section class="bereavement-screen" id="bereavementScreen" aria-label="家族が亡くなった場合の行動フローチャート">
+  <div class="accident-head">
+    <h2>家族が亡くなった場合</h2>
+    <button class="back-btn" id="backFromBereavement" type="button">← 戻る</button>
+  </div>
+  <p class="accident-lead">期限が定められている手続きや、順番に進めるべきことを上から順に確認できます。まずは落ち着いて直後の対応から進めてください。</p>
+
+  <div class="flow-card">
+    <h3><span class="flow-number">1</span>当日〜2日以内：診断書・葬儀の手配</h3>
+    <ul>
+      <li>死亡診断書（または死体検案書）を受け取る（提出前にコピーを5〜10枚確保）</li>
+      <li>葬儀社へ連絡し、ご遺体の搬送・安置を手配する</li>
+      <li>親族・菩提寺・勤務先へ連絡し、葬儀日程や形式を調整する</li>
+    </ul>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">2</span>7日以内：死亡届・火葬許可申請</h3>
+    <ul>
+      <li>死亡を知った日から7日以内（国外は3ヶ月以内）に市区町村役場へ死亡届を提出（多くは葬儀社が代行）</li>
+      <li>火葬許可申請書を提出し、火葬許可証を受け取る（火葬後の押印済みが埋葬許可証になる）</li>
+    </ul>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">3</span>10日〜14日以内：年金・保険・世帯主変更</h3>
+    <ul>
+      <li>年金受給権者死亡届（厚生年金10日以内・国民年金14日以内）と未支給年金の手続き</li>
+      <li>健康保険・介護保険の資格喪失届（14日以内）・保険証返却と、葬祭費・埋葬料の申請</li>
+      <li>残された世帯員が2人以上いる場合の世帯主変更届（14日以内）</li>
+    </ul>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">4</span>2週間〜1ヶ月以内：口座・契約・ライフライン</h3>
+    <ul>
+      <li>金融機関へ連絡し、口座凍結に伴う引き落とし・振込先の変更を確認する</li>
+      <li>電気・ガス・水道・携帯電話・インターネット・サブスク等の解約または名義変更</li>
+    </ul>
+    <div class="flow-caution">生命保険の死亡保険金は受取人固有の財産として請求できる場合があるため、保険証券を確認し早めに手続きを進めると当面の費用に役立ちます。</div>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">5</span>3ヶ月以内：遺言書・相続人調査・相続放棄</h3>
+    <ul>
+      <li>遺言書の有無を確認（封印のある自筆証書遺言は勝手に開けず家庭裁判所で検認）</li>
+      <li>出生から死亡までの連続した戸籍謄本を取得し、相続人とプラス・マイナスの財産を調査</li>
+      <li>相続放棄・限定承認をする場合は、自己のために相続開始を知った日から3ヶ月以内に家庭裁判所へ申述</li>
+    </ul>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">6</span>4ヶ月以内：準確定申告</h3>
+    <ul>
+      <li>故人に自営業・不動産収入や多額の医療費控除などがある場合、相続開始を知った日の翌日から4ヶ月以内に税務署へ申告・納税</li>
+    </ul>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">7</span>4ヶ月〜10ヶ月目安：遺産分割・名義変更</h3>
+    <ul>
+      <li>遺言書がない場合、相続人全員で話し合い「遺産分割協議書」を作成（署名・実印押印）</li>
+      <li>預貯金の解約・払戻しや、不動産の相続登記（取得を知った日から3年以内に申請が義務化）を進める</li>
+    </ul>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">8</span>10ヶ月以内：相続税の申告・納税</h3>
+    <ul>
+      <li>遺産総額が基礎控除額（3,000万円＋600万円×法定相続人の数）を超える場合、死亡を知った日の翌日から10ヶ月以内に税務署へ申告・納税</li>
+    </ul>
+    <div class="flow-warning">期限を過ぎると延滞税や加算税の対象になる場合や、特例が使えなくなるケースがあります。早めの確認が大切です。</div>
+  </div>
+  <p class="note">このフローチャートは一般的な手続きの目安です。自治体や状況により必要書類・期限が異なる場合があるため、役場・税務署・専門家等の案内をご確認ください。</p>
 </section>
 </main>
 
@@ -239,16 +325,30 @@ input[type=range]{accent-color:#e34a53}
   const status = document.getElementById('status');
   const homeScreen = document.getElementById('homeScreen');
   const accidentScreen = document.getElementById('accidentScreen');
+  const bereavementScreen = document.getElementById('bereavementScreen');
+  const openBereavementBtn = document.getElementById('openBereavement');
+
+  function showHome() {
+    accidentScreen.classList.remove('active');
+    bereavementScreen.classList.remove('active');
+    homeScreen.classList.remove('hidden');
+    window.scrollTo(0, 0);
+  }
+
   document.getElementById('openAccident').addEventListener('click', () => {
     homeScreen.classList.add('hidden');
+    bereavementScreen.classList.remove('active');
     accidentScreen.classList.add('active');
     window.scrollTo(0, 0);
   });
-  document.getElementById('backHome').addEventListener('click', () => {
+  document.getElementById('backHome').addEventListener('click', showHome);
+  openBereavementBtn.addEventListener('click', () => {
+    homeScreen.classList.add('hidden');
     accidentScreen.classList.remove('active');
-    homeScreen.classList.remove('hidden');
+    bereavementScreen.classList.add('active');
     window.scrollTo(0, 0);
   });
+  document.getElementById('backFromBereavement').addEventListener('click', showHome);
   document.getElementById('noInjured').addEventListener('click', () => {
     setTimeout(() => document.getElementById('flow-step-2').scrollIntoView({behavior:'smooth', block:'start'}), 0);
   });
