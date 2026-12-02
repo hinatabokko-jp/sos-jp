@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101722">
+<title>SOS GUARD | 緊急サポート</title>
+<style>
+:root{color-scheme:dark;--bg:#101722;--panel:#1b2635;--muted:#aab7c7;--white:#fff;--red:#c52d35;--blue:#236da5;--teal:#286c78;--slate:#465b72;--amber:#9b641c}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(160deg,#172333,#0d131d 70%);color:var(--white);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;min-height:100vh}
+main{width:min(100%,520px);margin:auto;padding:20px 16px calc(28px + env(safe-area-inset-bottom))}
+header{text-align:center;margin:4px 0 20px}
+h1{font-size:25px;letter-spacing:.12em;margin:0;font-weight:850}
+.subtitle{color:var(--muted);font-size:12px;margin-top:5px}
+.actions{display:grid;gap:11px}
+.btn{border:0;border-radius:17px;color:white;min-height:74px;padding:12px 16px;display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;text-decoration:none;font:inherit;box-shadow:0 5px 14px #0005;cursor:pointer;position:relative;touch-action:manipulation}
+.btn:active{transform:scale(.985);filter:brightness(1.12)}
+.btn .symbol{font-size:26px;line-height:1;flex:0 0 34px;text-align:center}
+.btn > span:last-child{width:min(72%,280px);text-align:left}
+.btn .label{display:block;font-size:19px;font-weight:850;line-height:1.25}
+.btn .desc{display:block;font-size:11px;opacity:.9;margin-top:3px}
+.large{min-height:88px}
+.large .label{font-size:22px}
+.alarm{min-height:112px;background:linear-gradient(135deg,#f0444e,#8f0718);box-shadow:0 0 0 2px #ff7a80 inset,0 7px 20px #0008}
+.alarm .symbol{font-size:34px;flex-basis:42px}
+.alarm .label{font-size:25px}
+.police{background:linear-gradient(135deg,#b92732,#861b29)}
+.medical{background:linear-gradient(135deg,#287db8,#18537f)}
+.consult{background:linear-gradient(135deg,#a94a52,#71313b);min-height:66px}
+.consult.med-consult{background:linear-gradient(135deg,#5794bf,#356b91)}
+.child{background:linear-gradient(135deg,#5794bf,#356b91);min-height:66px}
+.report{background:linear-gradient(135deg,#7951a8,#503274);min-height:58px}
+.row-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row-two .btn{min-width:0}
+.row-two .label{font-size:17px}
+.row-two .symbol{font-size:22px}
+.small-title{font-size:12px;color:var(--muted);margin:7px 2px -3px}
+#stopPanel{display:none;background:#321a20;border:1px solid #e45b64;border-radius:15px;padding:12px;margin-top:2px}
+#stopPanel.active{display:block}
+#stopPanel p{margin:0 0 9px;font-weight:750;text-align:center}
+#stopBtn{width:100%;border:0;border-radius:11px;padding:12px;background:#f2f4f7;color:#18202b;font-size:16px;font-weight:850}
+.tools{display:flex;justify-content:center;margin-top:17px}
+.settings{background:#26364a;color:white;border:1px solid #52647a;border-radius:999px;padding:10px 17px;font-size:13px;font-weight:700}
+.note{font-size:11px;line-height:1.65;color:#aab7c7;text-align:center;margin:15px 4px 0}
+dialog{border:1px solid #53657a;border-radius:20px;background:#1b2635;color:white;width:min(92vw,430px);padding:20px;box-shadow:0 20px 70px #000b}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:20px;margin:0 0 17px}
+.field{margin:17px 0}
+.field label{display:block;font-size:14px;font-weight:750;margin-bottom:8px}
+select,input[type=range]{width:100%}
+select{background:#101722;color:white;border:1px solid #607087;border-radius:10px;padding:12px;font-size:15px}
+input[type=range]{accent-color:#e34a53}
+.hint{font-size:11px;color:#aab7c7;line-height:1.5;margin-top:7px}
+.dialog-actions{display:flex;gap:9px;margin-top:20px}
+.dialog-actions button{flex:1;border:0;border-radius:11px;padding:12px;font-size:14px;font-weight:800}
+.close{background:#34465d;color:white}
+.test{background:#d13a43;color:white}
+#status{min-height:20px;text-align:center;color:#ffd5d7;font-size:12px;margin-top:8px}
+
+/* 事故対応画面（追加機能） */
+.accident-entry{margin-top:16px;background:linear-gradient(135deg,#52657b,#34465c);border:1px solid #71869d}
+.accident-screen{display:none;}
+.accident-screen.active{display:block;}
+.home-screen.hidden{display:none;}
+.accident-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
+.accident-head h2{font-size:21px;margin:0}
+.back-btn{border:1px solid #708197;background:#26364a;color:#fff;border-radius:999px;padding:9px 13px;font-weight:750}
+.accident-lead{font-size:13px;line-height:1.7;color:#d8e2ed;margin:0 0 14px}
+.flow-card{background:#1b2635;border:1px solid #3b4c61;border-radius:15px;padding:14px;margin:10px 0}
+.flow-card h3{font-size:16px;margin:0 0 8px;color:#fff}
+.flow-card p,.flow-card li{font-size:13px;line-height:1.7;color:#dce5ef}
+.flow-card p{margin:5px 0}
+.flow-card ul{padding-left:1.25em;margin:7px 0}
+.flow-number{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#405a75;margin-right:7px;font-size:13px}
+.flow-arrow{text-align:center;color:#8ea6bf;font-size:22px;line-height:1;margin:2px 0}
+.branch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.branch a,.flow-link{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;border-radius:11px;padding:11px 8px;font-size:13px;font-weight:850;color:white}
+.branch .yes{background:#a92f39}.branch .no{background:#286c78}
+.flow-link{background:#286c78;margin-top:10px}
+.flow-link.police-link{background:#a92f39}
+.flow-warning{background:#39252a;border:1px solid #8e4650;border-radius:12px;padding:11px;margin-top:9px;color:#ffe1e3;font-size:12px;line-height:1.7}
+.flow-caution{background:#273849;border:1px solid #526a83;border-radius:12px;padding:11px;margin-top:9px;color:#e1edf8;font-size:12px;line-height:1.7}
+
+@media(min-width:440px){main{padding-top:28px}}
+</style>
+</head>
+<body>
+<main>
+<section class="home-screen" id="homeScreen">
+<header>
+  <h1>SOS GUARD</h1>
+  <div class="subtitle">もしものときに、迷わず操作。</div>
+</header>
+
+<section class="actions" aria-label="緊急時の操作">
+  <button class="btn large alarm" id="alarmBtn" type="button" aria-pressed="false">
+    <span class="symbol">🔊</span><span><span class="label">防犯ブザー</span><span class="desc" id="alarmCaption">タップして警告音を鳴らす</span></span>
+  </button>
+
+  <a class="btn large police" href="tel:110">
+    <span class="symbol">🚨</span><span><span class="label">110　警察</span><span class="desc">事件・不審者・身の危険</span></span>
+  </a>
+
+  <a class="btn consult" href="tel:%239110">
+    <span class="symbol">☎</span><span><span class="label">#9110　警察相談</span><span class="desc">緊急ではない警察への相談</span></span>
+  </a>
+
+  <a class="btn large medical" href="tel:119">
+    <span class="symbol">🚑</span><span><span class="label">119　救急・火事</span><span class="desc">救急車・消防車が必要なとき</span></span>
+  </a>
+
+  <a class="btn consult med-consult" href="tel:%237119">
+    <span class="symbol">🩺</span><span><span class="label">#7119　救急相談</span><span class="desc">救急車を呼ぶか迷ったとき</span></span>
+  </a>
+
+  <a class="btn consult med-consult" href="tel:%238000">
+    <span class="symbol">🧸</span><span><span class="label">#8000　小児救急相談</span><span class="desc">子どもの急な病気・けが</span></span>
+  </a>
+
+  <a class="btn report" href="tel:189">
+    <span class="symbol">🛡️</span><span><span class="label">189　児童虐待の相談・通告</span></span>
+  </a>
+</section>
+
+<div id="stopPanel" aria-live="polite">
+  <p>防犯ブザー作動中</p>
+  <button id="stopBtn" type="button">■　ブザーを止める</button>
+</div>
+<div id="status" role="status"></div>
+<div class="tools"><button class="settings" id="settingsBtn" type="button">⚙　音の設定</button></div>
+<p class="note">このアプリは緊急通報の補助ツールです。命の危険がある場合は、ためらわず110・119へ。通話ボタンを押すと電話アプリが開き、発信前に確認できます。</p>
+<button class="btn accident-entry" id="openAccident" type="button"><span class="symbol">🚗</span><span><span class="label">事故の場合</span><span class="desc">事故を起こした・巻き込まれたときの行動手順</span></span></button>
+</section>
+
+<section class="accident-screen" id="accidentScreen" aria-label="交通事故の行動フローチャート">
+  <div class="accident-head">
+    <h2>🚗 事故の場合</h2>
+    <button class="back-btn" id="backHome" type="button">← 戻る</button>
+  </div>
+  <p class="accident-lead">事故を起こしたときも、巻き込まれたときも、落ち着いて上から順に確認してください。自分自身の安全を最優先に行動しましょう。</p>
+
+  <div class="flow-card">
+    <h3>事故発生</h3>
+    <p>まず、車を安全に止めて周囲の状況を確認します。</p>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">1</span>負傷者の確認・救護（最優先）</h3>
+    <p>自分・同乗者・相手・歩行者などに、けが人や体調不良の人はいませんか？</p>
+    <div class="branch">
+      <a class="yes" href="tel:119">いる／判断できない<br>119番・救急車</a>
+      <a class="no" href="#flow-step-2" id="noInjured">いない<br>次へ進む ↓</a>
+    </div>
+    <p class="hint">けが人がいる場合は119番へ。安全な範囲で応急手当を行い、救急隊の指示に従います。</p>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card" id="flow-step-2">
+    <h3><span class="flow-number">2</span>二次災害の防止（危険防止措置）</h3>
+    <ul>
+      <li>ハザードランプを点灯する</li>
+      <li>安全にできる場合は、発炎筒・停止表示器材を設置する</li>
+      <li>車両を路肩など安全な場所へ移動する</li>
+    </ul>
+    <div class="flow-caution">高速道路や交通量の多い道路では、車内や車両の近くにとどまることが危険な場合があります。周囲の交通に十分注意し、ガードレールの外など安全な場所へ避難してください。無理な移動・設置はしないでください。</div>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">3</span>警察への連絡（必ず）</h3>
+    <p>物損事故・人身事故を問わず、110番で警察へ連絡します。</p>
+    <ul>
+      <li>事故が起きた日時と場所</li>
+      <li>けが人の有無・人数</li>
+      <li>車や物の損壊状況</li>
+    </ul>
+    <a class="flow-link police-link" href="tel:110">🚨 110番　警察へ連絡</a>
+    <div class="flow-warning">警察への報告をせずに現場を離れないでください。相手が「警察を呼ばなくてよい」と言っても、必ず連絡します。</div>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">4</span>相手方・目撃者の確認と記録</h3>
+    <ul>
+      <li>相手の氏名・住所・連絡先・勤務先</li>
+      <li>車両のナンバー・車種・色</li>
+      <li>相手の自賠責保険・任意保険の会社名</li>
+      <li>事故現場、車両の位置・損傷などを写真撮影</li>
+      <li>ドライブレコーダーの映像を上書きされないよう保護</li>
+      <li>目撃者がいれば、氏名と連絡先を確認</li>
+    </ul>
+    <div class="flow-warning">その場で示談しないでください。口約束や現金の受け渡しはせず、保険会社などに相談して対応します。</div>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">5</span>保険会社への連絡</h3>
+    <p>加入している自動車保険会社または代理店へ、事故の状況を報告します。警察への届出後、保険会社の案内に従ってください。</p>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">6</span>病院での受診</h3>
+    <p>少しでも痛み・違和感・しびれ・気分不良などがあれば、医療機関を受診してください。</p>
+    <ul>
+      <li>事故直後は興奮などで痛みに気づきにくいことがあります</li>
+      <li>症状がある場合は、早めに医師の診断を受けてください</li>
+      <li>人身事故としての手続きについては、診断書を用意して警察に相談してください</li>
+    </ul>
+  </div>
+  <p class="note">このフローチャートは一般的な行動の目安です。負傷者の救護と安全確保を最優先にし、警察・消防・医療機関の指示に従ってください。</p>
+</section>
+</main>
+
+<dialog id="settingsDialog">
+  <h2>防犯ブザーの設定</h2>
+  <div class="field">
+    <label for="soundType">音の種類</label>
+    <select id="soundType">
+      <option value="siren">サイレン（高低を繰り返す）</option>
+      <option value="pulse">連続警告音</option>
+      <option value="alternating">交互アラーム</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="volume">音量：<span id="volumeValue">80%</span></label>
+    <input id="volume" type="range" min="0" max="100" value="80">
+    <div class="hint">音量はアプリ内の調整です。スマホ本体の音量・スピーカー性能が上限になります。大音量で試聴する際は耳元で鳴らさないでください。</div>
+  </div>
+  <div class="hint">試聴すると短く音が鳴ります。周囲に注意して試してください。</div>
+  <div class="dialog-actions">
+    <button class="close" id="closeSettings" type="button">閉じる</button>
+    <button class="test" id="testSound" type="button">試聴する</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const alarmBtn = document.getElementById('alarmBtn');
+  const stopPanel = document.getElementById('stopPanel');
+  const stopBtn = document.getElementById('stopBtn');
+  const caption = document.getElementById('alarmCaption');
+  const status = document.getElementById('status');
+  const homeScreen = document.getElementById('homeScreen');
+  const accidentScreen = document.getElementById('accidentScreen');
+  document.getElementById('openAccident').addEventListener('click', () => {
+    homeScreen.classList.add('hidden');
+    accidentScreen.classList.add('active');
+    window.scrollTo(0, 0);
+  });
+  document.getElementById('backHome').addEventListener('click', () => {
+    accidentScreen.classList.remove('active');
+    homeScreen.classList.remove('hidden');
+    window.scrollTo(0, 0);
+  });
+  document.getElementById('noInjured').addEventListener('click', () => {
+    setTimeout(() => document.getElementById('flow-step-2').scrollIntoView({behavior:'smooth', block:'start'}), 0);
+  });
+  const dialog = document.getElementById('settingsDialog');
+  const soundType = document.getElementById('soundType');
+  const volume = document.getElementById('volume');
+  const volumeValue = document.getElementById('volumeValue');
+  let audioContext = null, master = null, timer = null, step = 0, playing = false;
+
+  function ensureAudio() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) throw new Error('このブラウザでは音声機能を利用できません。');
+    if (!audioContext) {
+      audioContext = new Ctx();
+      master = audioContext.createGain();
+      master.gain.value = Number(volume.value) / 100;
+      master.connect(audioContext.destination);
+    }
+    if (audioContext.state === 'suspended') audioContext.resume();
+  }
+
+  function beep(freq, duration, type='square', gain=0.85) {
+    if (!audioContext || !master) return;
+    const osc = audioContext.createOscillator();
+    const amp = audioContext.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    amp.gain.setValueAtTime(0.0001, audioContext.currentTime);
+    amp.gain.exponentialRampToValueAtTime(Math.max(0.001, gain), audioContext.currentTime + 0.015);
+    amp.gain.setValueAtTime(Math.max(0.001, gain), audioContext.currentTime + Math.max(0.025, duration - 0.04));
+    amp.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + duration);
+    osc.connect(amp); amp.connect(master);
+    osc.start(); osc.stop(audioContext.currentTime + duration + 0.02);
+  }
+
+  function tick() {
+    const mode = soundType.value;
+    if (mode === 'siren') {
+      // Sharp, rapidly alternating dual-tone warning siren.
+      const high = step % 2 === 0;
+      beep(high ? 1680 : 760, 0.19, 'sawtooth', 0.92);
+      beep(high ? 1120 : 1480, 0.17, 'square', 0.42);
+    } else if (mode === 'pulse') {
+      beep(1050, 0.20, 'square', 0.85);
+    } else {
+      const seq = [950, 950, 1450, 1450, 700, 700];
+      beep(seq[step % seq.length], 0.24, 'square', 0.85);
+    }
+    step++;
+  }
+
+  function startAlarm() {
+    try {
+      ensureAudio();
+      if (playing) return;
+      playing = true; step = 0;
+      master.gain.setTargetAtTime(Number(volume.value) / 100, audioContext.currentTime, 0.03);
+      tick();
+      timer = window.setInterval(tick, soundType.value === 'pulse' ? 260 : (soundType.value === 'siren' ? 190 : 300));
+      alarmBtn.setAttribute('aria-pressed', 'true');
+      caption.textContent = '作動中 — もう一度押すか停止ボタンで停止';
+      stopPanel.classList.add('active');
+      status.textContent = 'ブザーが鳴っています。画面の通報ボタンも操作できます。';
+    } catch (e) { status.textContent = e.message; }
+  }
+
+  function stopAlarm() {
+    playing = false;
+    if (timer) window.clearInterval(timer);
+    timer = null;
+    if (master && audioContext) master.gain.setTargetAtTime(0, audioContext.currentTime, 0.02);
+    alarmBtn.setAttribute('aria-pressed', 'false');
+    caption.textContent = 'タップして警告音を鳴らす';
+    stopPanel.classList.remove('active');
+    status.textContent = 'ブザーを停止しました。';
+  }
+
+  alarmBtn.addEventListener('click', () => playing ? stopAlarm() : startAlarm());
+  stopBtn.addEventListener('click', stopAlarm);
+  document.getElementById('settingsBtn').addEventListener('click', () => dialog.showModal());
+  document.getElementById('closeSettings').addEventListener('click', () => dialog.close());
+  volume.addEventListener('input', () => {
+    volumeValue.textContent = volume.value + '%';
+    if (master && audioContext) master.gain.setTargetAtTime(Number(volume.value)/100, audioContext.currentTime, 0.03);
+  });
+  document.getElementById('testSound').addEventListener('click', () => {
+    try {
+      ensureAudio();
+      const wasPlaying = playing;
+      const oldVolume = master.gain.value;
+      master.gain.setTargetAtTime(Number(volume.value)/100, audioContext.currentTime, 0.02);
+      let i = 0;
+      const testTimer = window.setInterval(() => {
+        if (i >= 5) {
+          clearInterval(testTimer);
+          if (!wasPlaying) master.gain.setTargetAtTime(0, audioContext.currentTime, 0.03);
+          else master.gain.setTargetAtTime(Number(volume.value)/100, audioContext.currentTime, 0.03);
+          return;
+        }
+        const mode = soundType.value;
+        if (mode === 'siren') { beep(i%2 ? 760 : 1680, 0.19, 'sawtooth', 0.92); beep(i%2 ? 1480 : 1120, 0.17, 'square', 0.42); }
+        else if (mode === 'pulse') beep(1050, 0.18, 'square', 0.85);
+        else beep([950,1450,700,1450,950][i], 0.22, 'square', 0.85);
+        i++;
+      }, 350);
+    } catch(e) { status.textContent = e.message; }
+  });
+
+  // Dial links intentionally use tel: links: they open the phone/dialer UI for user confirmation.
+  // On some devices/browser combinations, leaving the page may pause web audio.
+  document.querySelectorAll('a[href^="tel:"]').forEach(link => {
+    link.addEventListener('click', () => {
+      status.textContent = playing
+        ? '通話画面へ移動します。端末によってはブザー音が停止する場合があります。'
+        : '電話アプリを開きます。番号を確認して発信してください。';
+    });
+  });
+})();
+</script>
+</body>
+</html>
