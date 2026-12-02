@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>動物占い 60分類キャラクター診断</title>
+  <style>
+    :root {
+      --bg-base: #0b0f17;
+      --bg-card: #131a26;
+      --bg-card-elevated: #1a2333;
+      --bg-input: #0e141f;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-accent: rgba(56, 189, 248, 0.45);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-blue: #38bdf8;
+      --accent-teal: #2dd4bf;
+      --accent-indigo: #818cf8;
+      --danger: #fb7185;
+      --moon-color: #60a5fa;
+      --earth-color: #34d399;
+      --sun-color: #fbbf24;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 14px 35px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 90%, rgba(45, 212, 191, 0.07), transparent 40%),
+        var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.65;
+      padding: 24px 16px 64px;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .badge-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--accent-teal);
+      background: rgba(45, 212, 191, 0.1);
+      border: 1px solid rgba(45, 212, 191, 0.25);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 3.5vw, 2.05rem);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      background: linear-gradient(135deg, #f8fafc 20%, #38bdf8 65%, #2dd4bf 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+    }
+
+    .workspace .card:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Input Section */
+    .input-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .input-label {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-ghost {
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: var(--border-accent);
+      color: var(--accent-blue);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .date-input-wrap {
+      position: relative;
+      flex: 1;
+    }
+
+    #birthInput {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      padding: 13px 16px;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+
+    #birthInput::placeholder {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      letter-spacing: 0.06em;
+      font-weight: 500;
+    }
+
+    #birthInput:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+
+    #birthInput.invalid {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.18);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0d9488);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 0 22px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease, filter 0.2s ease;
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.32);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .preview-bar {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 26px;
+    }
+
+    .date-preview {
+      font-size: 0.9rem;
+      color: var(--accent-teal);
+      font-weight: 600;
+    }
+
+    .date-preview.error {
+      color: var(--danger);
+    }
+
+    .date-preview.muted {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .sample-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sample-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .chip-btn {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.74rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--accent-blue);
+      color: var(--text-primary);
+    }
+
+    /* Result Section */
+    #resultCard {
+      display: none;
+      animation: fadeUp 0.35s ease;
+      border-color: rgba(56, 189, 248, 0.28);
+    }
+
+    #resultCard.visible {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .result-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .result-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 18px 16px;
+      background: linear-gradient(180deg, rgba(26, 35, 51, 0.9), rgba(15, 23, 36, 0.65));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      margin-bottom: 18px;
+    }
+
+    .hero-emoji-wrap {
+      width: 78px;
+      height: 78px;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.8rem;
+      margin-bottom: 12px;
+      background: var(--bg-base);
+      border: 2px solid var(--border-accent);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      flex-shrink: 0;
+    }
+
+    .hero-text-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hero-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .pill {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+
+    .pill-number {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-blue);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .pill-group-MOON {
+      background: rgba(96, 165, 250, 0.15);
+      color: var(--moon-color);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+    }
+
+    .pill-group-EARTH {
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--earth-color);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .pill-group-SUN {
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--sun-color);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .pill-color {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    .char-title {
+      font-size: clamp(1.38rem, 3.6vw, 1.85rem);
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .char-catch {
+      font-size: 0.92rem;
+      color: var(--accent-teal);
+      font-weight: 600;
+    }
+
+    .trait-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .trait-box {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .trait-box h3 {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent-blue);
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .trait-box p {
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      line-height: 1.65;
+    }
+
+    .result-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .copy-toast {
+      font-size: 0.8rem;
+      color: var(--accent-teal);
+      align-self: center;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+
+    .copy-toast.show {
+      opacity: 1;
+    }
+
+    /* Empty Placeholder on PC before diagnosis */
+    .empty-guide {
+      display: none;
+    }
+
+    /* Modal (60 Encyclopedia) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 13, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 860px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-head h2 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .filter-bar {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(11, 15, 23, 0.5);
+    }
+
+    .filter-select, .filter-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-size: 0.83rem;
+      outline: none;
+    }
+
+    .filter-input {
+      flex: 1;
+      min-width: 150px;
+    }
+
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+    }
+
+    .dex-card {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+
+    .dex-card:hover {
+      border-color: var(--accent-blue);
+      transform: translateY(-2px);
+    }
+
+    .dex-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .dex-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dex-emoji {
+      font-size: 1.65rem;
+    }
+
+    .dex-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .dex-sub {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    /* PC / Wide Screen Layout Optimization */
+    @media (min-width: 880px) {
+      body {
+        padding: 32px 24px 64px;
+      }
+
+      header {
+        margin-bottom: 28px;
+      }
+
+      .workspace {
+        grid-template-columns: 370px 1fr;
+        gap: 24px;
+      }
+
+      .left-column {
+        position: sticky;
+        top: 24px;
+      }
+
+      .input-row {
+        flex-direction: column;
+      }
+
+      .btn-primary {
+        padding: 13px 20px;
+        width: 100%;
+      }
+
+      .result-hero {
+        flex-direction: row;
+        text-align: left;
+        padding: 20px 24px;
+        gap: 20px;
+      }
+
+      .hero-emoji-wrap {
+        width: 84px;
+        height: 84px;
+        font-size: 3rem;
+        margin-bottom: 0;
+      }
+
+      .hero-text-wrap {
+        align-items: flex-start;
+      }
+
+      .hero-badges {
+        justify-content: flex-start;
+      }
+
+      .trait-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+
+      .empty-guide {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        min-height: 360px;
+        background: var(--bg-card);
+        border: 1px dashed var(--border-subtle);
+        border-radius: var(--radius-lg);
+        padding: 32px 24px;
+        color: var(--text-secondary);
+      }
+
+      .empty-guide.hidden {
+        display: none;
+      }
+
+      .empty-guide-icon {
+        font-size: 2.6rem;
+        margin-bottom: 12px;
+        opacity: 0.85;
+      }
+
+      .empty-guide-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 6px;
+      }
+
+      .empty-guide-desc {
+        font-size: 0.88rem;
+        color: var(--text-secondary);
+        max-width: 380px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .input-row {
+        flex-direction: column;
+      }
+      .btn-primary {
+        padding: 13px;
+      }
+      #birthInput {
+        font-size: 1.3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge-top">SIXTY CHARACTERS FORTUNE</div>
+      <h1>動物占い 60分類キャラクター診断</h1>
+      <p class="subtitle">生年月日（8桁の数字）から60干支を算出し、あなたの本質キャラクターを診断します</p>
+    </header>
+
+    <div class="workspace">
+      <!-- Left Column: Input -->
+      <div class="left-column">
+        <section class="card" aria-label="生年月日入力">
+          <div class="input-header">
+            <label for="birthInput" class="input-label">生年月日（西暦8桁）</label>
+            <button type="button" class="btn-ghost" id="openDexBtn">60分類図鑑を見る</button>
+          </div>
+
+          <div class="input-row">
+            <div class="date-input-wrap">
+              <input
+                type="text"
+                id="birthInput"
+                inputmode="numeric"
+                maxlength="8"
+                placeholder="例: 19950824"
+                autocomplete="off"
+              />
+            </div>
+            <button type="button" class="btn-primary" id="diagnoseBtn">診断する</button>
+          </div>
+
+          <div class="preview-bar">
+            <div id="datePreview" class="date-preview muted">8桁の数字（YYYYMMDD）を入力してください</div>
+            <div class="sample-chips">
+              <span class="sample-label">お試し:</span>
+              <button type="button" class="chip-btn" data-sample="20150730">20150730</button>
+              <button type="button" class="chip-btn" data-sample="19900415">19900415</button>
+              <button type="button" class="chip-btn" data-sample="20011103">20011103</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Result -->
+      <div class="right-column">
+        <!-- Empty Placeholder (PC only before first diagnosis) -->
+        <div id="emptyGuide" class="empty-guide">
+          <div class="empty-guide-icon">🐾</div>
+          <div class="empty-guide-title">左のフォームに生年月日を入力してください</div>
+          <p class="empty-guide-desc">西暦8桁（例：19950824）を入力すると、60分類キャラクターの性格・強み・恋愛傾向・開運アドバイスが表示されます。</p>
+        </div>
+
+        <!-- Result Card -->
+        <section class="card" id="resultCard" aria-live="polite">
+          <div class="result-meta">
+            <span id="resBirthText">1995年8月24日 生まれ</span>
+            <span id="resKanshiText">日干支：甲子（No.1）</span>
+          </div>
+
+          <div class="result-hero">
+            <div class="hero-emoji-wrap" id="resEmoji">🐆</div>
+            <div class="hero-text-wrap">
+              <div class="hero-badges">
+                <span class="pill pill-number" id="resNoBadge">No.1 / 60</span>
+                <span class="pill" id="resGroupBadge">SUN（太陽グループ）</span>
+                <span class="pill pill-color" id="resColorBadge">
+                  <span class="color-dot" id="resColorDot"></span>
+                  <span id="resColorName">グリーン</span>
+                </span>
+              </div>
+              <h2 class="char-title" id="resTitle">長距離ランナーのチータ</h2>
+              <p class="char-catch" id="resCatch">目標に向かって一直線！粘り強さと瞬発力を併せ持つ挑戦者</p>
+            </div>
+          </div>
+
+          <div class="trait-grid">
+            <div class="trait-box">
+              <h3>基本性格・本質</h3>
+              <p id="resPersonality"></p>
+            </div>
+            <div class="trait-box">
+              <h3>強み・才能</h3>
+              <p id="resStrength"></p>
+            </div>
+            <div class="trait-box">
+              <h3>人間関係・恋愛傾向</h3>
+              <p id="resLove"></p>
+            </div>
+            <div class="trait-box">
+              <h3>開運アクション・アドバイス</h3>
+              <p id="resAdvice"></p>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <span class="copy-toast" id="copyToast">診断結果をコピーしました！</span>
+            <button type="button" class="btn-ghost" id="copyResultBtn">結果をテキストコピー</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- 60 Encyclopedia Modal -->
+  <div class="modal-backdrop" id="dexModal" role="dialog" aria-modal="true" aria-labelledby="dexModalTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="dexModalTitle">動物占い 全60分類キャラクター図鑑</h2>
+        <button type="button" class="btn-ghost" id="closeDexBtn">閉じる ✕</button>
+      </div>
+      <div class="filter-bar">
+        <select id="filterGroup" class="filter-select" aria-label="グループ絞り込み">
+          <option value="ALL">すべてのグループ (3分類)</option>
+          <option value="MOON">MOON（月・相手軸）</option>
+          <option value="EARTH">EARTH（地球・自分軸）</option>
+          <option value="SUN">SUN（太陽・直感軸）</option>
+        </select>
+        <select id="filterAnimal" class="filter-select" aria-label="動物絞り込み">
+          <option value="ALL">すべての動物 (12種)</option>
+          <option value="こじか">こじか</option>
+          <option value="たぬき">たぬき</option>
+          <option value="ひつじ">ひつじ</option>
+          <option value="黒ひょう">黒ひょう</option>
+          <option value="狼">狼</option>
+          <option value="猿">猿</option>
+          <option value="虎">虎</option>
+          <option value="コアラ">コアラ</option>
+          <option value="チータ">チータ</option>
+          <option value="ライオン">ライオン</option>
+          <option value="ゾウ">ゾウ</option>
+          <option value="ペガサス">ペガサス</option>
+        </select>
+        <input type="text" id="filterKeyword" class="filter-input" placeholder="番号やキーワードで検索..." />
+      </div>
+      <div class="modal-body" id="dexList"></div>
+    </div>
+  </div>
+
+  <script>
+    // 十干・十二支（六十干支生成用）
+    const JIKKAN = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
+    const JUNISHI = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+
+    // 1の位ごとのカラー定義
+    const COLOR_MAP = {
+      1: { name: "グリーン", hex: "#22c55e" },
+      2: { name: "ブラウン", hex: "#a16207" },
+      3: { name: "ゴールド", hex: "#eab308" },
+      4: { name: "シルバー", hex: "#cbd5e1" },
+      5: { name: "レッド", hex: "#ef4444" },
+      6: { name: "ブルー", hex: "#3b82f6" },
+      7: { name: "オレンジ", hex: "#f97316" },
+      8: { name: "パープル", hex: "#a855f7" },
+      9: { name: "イエロー", hex: "#facc15" },
+      0: { name: "ブラック", hex: "#475569" }
+    };
+
+    // 12動物の基本データ（絵文字・グループ・特性テンプレート）
+    const ANIMAL_BASE = {
+      "こじか": {
+        emoji: "🦌",
+        group: "MOON",
+        groupLabel: "MOON（月グループ・相手軸）",
+        basePersonality: "純粋で好奇心旺盛な愛されキャラ。初対面では少し人見知りしますが、心を許した相手にはとことん甘え、一途に尽くす優しさを持っています。",
+        baseStrength: "嘘や駆け引きを嫌う誠実さと、周囲の感情を敏感に察知する共感力。人の懐に入るのがうまく、自然と周囲から助けられる愛嬌があります。",
+        baseLove: "好きになると一直線で、相手と常に一緒にいたいタイプ。安心感と誠実さを何より重視し、嘘をつかれると一気に冷めてしまう繊細さも。",
+        baseAdvice: "信頼できる安心な環境でこそ本来の輝きを発揮します。気を使いすぎた日は一人でほっとできる時間を作り、自分の本音を大切にしましょう。"
+      },
+      "たぬき": {
+        emoji: "🦝",
+        group: "MOON",
+        groupLabel: "MOON（月グループ・相手軸）",
+        basePersonality: "社交的で空気を読むのが抜群にうまい調整役。穏やかで親しみやすい印象を与えますが、内面には確固たる信念と粘り強い努力家の一面を秘めています。",
+        baseStrength: "相手の立場に合わせて柔軟に対応できるコミュニケーション力と、経験や実績を積み重ねて確実な成果を出す堅実さ。先輩や目上の人から可愛がられます。",
+        baseLove: "穏やかで安定した関係を好み、相手を立てながら支える献身的なパートナーになります。ムードや伝統、記念日を大切にするロマンチストな一面も。",
+        baseAdvice: "周囲に合わせすぎて自分の希望を後回しにしがちです。時には「自分がどうしたいか」を優先し、直感で新しい一歩を踏み出すと運気が開けます。"
+      },
+      "ひつじ": {
+        emoji: "🐑",
+        group: "MOON",
+        groupLabel: "MOON（月グループ・相手軸）",
+        basePersonality: "仲間意識が強く、和を大切にする冷静な観察者。寂しがり屋で人とのつながりを求めつつも、物事を客観的に分析するクールな知性を持ち合わせています。",
+        baseStrength: "圧倒的な情報収集力と整理能力。周囲の相談に乗るのがうまく、誰とでも分け隔てなく接することで強い信頼ネットワークを築きます。",
+        baseLove: "友達のような自然体でいられる関係を理想とします。価値観や会話のテンポが合う相手と長続きし、家庭や仲間をとても大切にします。",
+        baseAdvice: "一人で抱え込むと不安になりやすい傾向があります。信頼できる仲間に早めに相談し、集めた情報をアウトプットすることでチャンスが広がります。"
+      },
+      "黒ひょう": {
+        emoji: "🐈‍⬛",
+        group: "MOON",
+        groupLabel: "MOON（月グループ・相手軸）",
+        basePersonality: "スマートで洗練されたセンスを持つ情熱家。プライドと正義感が強く、いつも新しいトレンドや未来の可能性に目を向けているリーダータイプです。",
+        baseStrength: "時代の空気を先取りする感性と、弱い立場の人を見過ごせない男気・姉御肌。自分のスタイルを貫きながら周囲を惹きつける華があります。",
+        baseLove: "ドラマチックで対等な恋愛を好みます。自分のプライドやセンスを認めて褒めてくれる相手には、深い愛情と誠実さで応えます。",
+        baseAdvice: "メンツを気にして弱音を見せにくいところがあります。信頼できる人の前では肩の力を抜き、失敗も笑い話に変える余裕を持つとさらに飛躍します。"
+      },
+      "狼": {
+        emoji: "🐺",
+        group: "EARTH",
+        groupLabel: "EARTH（地球グループ・自分軸）",
+        basePersonality: "独自の価値観とこだわりを持つクリエイター気質。群れることを好まず、自分のペースと一人時間を大切にするオリジナリティあふれる個性派です。",
+        baseStrength: "他の人が思いつかない独創的な発想力と、専門分野を深く突き詰める集中力。「変わり者」と言われることを誇りにできるブレない軸を持っています。",
+        baseLove: "ベタベタした関係よりも、お互いの自由と自立を尊重し合える関係を好みます。不器用ながら一度決めた相手には非常に一途で誠実です。",
+        baseAdvice: "言葉足らずで誤解されることもありますが、無理に周囲に合わせる必要はありません。自分の得意領域で圧倒的な専門性を磨くことが最大の開運法です。"
+      },
+      "猿": {
+        emoji: "🐒",
+        group: "EARTH",
+        groupLabel: "EARTH（地球グループ・自分軸）",
+        basePersonality: "好奇心旺盛で器用なエンターテイナー。どんな状況もゲーム感覚で楽しむ柔軟さがあり、持ち前の明るさと機転の良さで場を盛り上げます。",
+        baseStrength: "飲み込みの早さと圧倒的な器用さ。細かい変化にもよく気づき、短期集中で一気に結果を出すスピード感と実践力に優れています。",
+        baseLove: "楽しく笑い合えるフレンドリーな恋愛が得意。駆け引きやサプライズも楽しみますが、褒められて認められることでさらに愛情が深まります。",
+        baseAdvice: "飽きっぽさが出たら「小さな目標」をゲームのように設定すると集中力が続きます。長期的な視点を持つパートナーと組むと最強の成果を出せます。"
+      },
+      "虎": {
+        emoji: "🐯",
+        group: "EARTH",
+        groupLabel: "EARTH（地球グループ・自分軸）",
+        basePersonality: "面倒見が良く頼りがいのある親分肌。物事の全体像を見渡すバランス感覚に優れ、周囲を守りながら着実に前進する堂々とした存在感の持ち主です。",
+        baseStrength: "公平で偏りのない判断力と、困難な状況でも動じない度胸。一度引き受けたことは最後まで責任を持ってやり遂げる信頼感があります。",
+        baseLove: "相手を包み込むような大きな愛情を持ち、パートナーや家族を全力で守ります。対等に意見を交わせる誠実な相手と強い絆を築きます。",
+        baseAdvice: "責任感が強すぎて周囲の荷物まで背負い込みがちです。時には人に任せる勇気を持ち、自分のためのリラックスタイムを確保しましょう。"
+      },
+      "コアラ": {
+        emoji: "🐨",
+        group: "EARTH",
+        groupLabel: "EARTH（地球グループ・自分軸）",
+        basePersonality: "おっとりした雰囲気の裏に鋭い計算力とロマンを秘めた戦略家。サービス精神が旺盛で人を喜ばせるのが好きですが、実はとても現実的で堅実です。",
+        baseStrength: "長期的な視点でゴールから逆算する計画力と、疑い深いほど慎重にリスクを見極める分析力。ここぞという勝負どころで外しません。",
+        baseLove: "夢やロマンを語り合える相手や、自分のペースを乱さない穏やかな人に惹かれます。心を開くまで慎重ですが、決めた後は長く安定した愛を育みます。",
+        baseAdvice: "考えすぎて動き出しが遅くなることがあります。7割の準備ができたらまず行動に移し、南の島のように心身を休める時間も大切にしましょう。"
+      },
+      "チータ": {
+        emoji: "🐆",
+        group: "SUN",
+        groupLabel: "SUN（太陽グループ・直感軸）",
+        basePersonality: "圧倒的な瞬発力と前向きなエネルギーを持つチャレンジャー。興味を持ったことには即行動し、失敗しても切り替えが早い超プラス思考の持ち主です。",
+        baseStrength: "誰よりも早くスタートを切る行動力と、周囲を明るく照らすポジティブさ。目標が明確になったときの集中力と突破力は12動物随一です。",
+        baseLove: "好きになったら直球勝負の情熱家。一緒に新しい体験や刺激を楽しめる相手と相性が良く、いつも新鮮な関係を目指します。",
+        baseAdvice: "スタートダッシュは抜群ですが、長期戦になるとモチベーションが下がりがち。短期で達成できるマイルストーンを刻むと最後まで走り切れます。"
+      },
+      "ライオン": {
+        emoji: "🦁",
+        group: "SUN",
+        groupLabel: "SUN（太陽グループ・直感軸）",
+        basePersonality: "誇り高く完璧主義な王様気質。外では堂々とリーダーシップを発揮しますが、心を許した身内やパートナーの前では甘えん坊な一面を見せます。",
+        baseStrength: "高い理想に向かって妥協せず努力するプロ意識と、周囲を牽引するカリスマ性。礼儀や筋道を重んじ、大舞台ほど実力を発揮します。",
+        baseLove: "特別扱いされることや、尊敬し合える関係に喜びを感じます。パートナーにはとことん寛大で、全力で守り抜く頼もしさがあります。",
+        baseAdvice: "自分にも他人にも厳しくなりすぎることがあります。相手の良いところを言葉にして褒めることで、味方が一気に増え物事がスムーズに回ります。"
+      },
+      "ゾウ": {
+        emoji: "🐘",
+        group: "SUN",
+        groupLabel: "SUN（太陽グループ・直感軸）",
+        basePersonality: "圧倒的な努力と根性を秘めた職人気質。普段は温厚で優しく話を聞いてくれますが、内面には誰にも負けないプロ意識と熱い闘志を燃やしています。",
+        baseStrength: "一度決めた道をコツコツと極め続ける継続力と、プレッシャーに負けない精神力。スケールが大きく、時間をかけて大きな偉業を成し遂げます。",
+        baseLove: "言葉よりも行動で愛情を示す誠実なタイプ。信頼関係を築くのに時間はかかりますが、一度結ばれた絆は揺るぎないものになります。",
+        baseAdvice: "我慢を重ねて限界を超えると感情が一気に爆発しやすい傾向があります。日頃からこまめに気持ちを言葉にして伝えることで運気が安定します。"
+      },
+      "ペガサス": {
+        emoji: "🦄",
+        group: "SUN",
+        groupLabel: "SUN（太陽グループ・直感軸）",
+        basePersonality: "自由奔放で直感とひらめきに生きる天才肌。束縛やルールに縛られるのを嫌い、風のように軽やかに自分の感性のまま行動する唯一無二の存在です。",
+        baseStrength: "常人の枠を超えたインスピレーションと、ピンチをチャンスに変える強運。興味のある分野では驚くべき集中力とクリエイティビティを発揮します。",
+        baseLove: "自由を尊重し合える風通しの良い関係が絶対条件。同じ感性やユーモアを共有できる相手とは、いつまでも恋人のような関係が続きます。",
+        baseAdvice: "気分や環境によってエネルギーの波が大きくなりやすいタイプです。規則正しさに縛られすぎず、自分が心地よいと思える空間や時間を最優先にしましょう。"
+      }
+    };
+
+    // 伝統的な動物占い（個性心理學）の六十干支・全60分類正式対応データ
+    const SIXTY_CHARACTERS = [
+      { no: 1,  animal: "チータ",   title: "長距離ランナーのチータ",     catch: "粘り強さと瞬発力を兼ね備えた不屈のチャレンジャー" },
+      { no: 2,  animal: "たぬき",   title: "社交家のたぬき",             catch: "誰とでも打ち解ける愛嬌と鋭い観察眼の持ち主" },
+      { no: 3,  animal: "猿",       title: "落ち着きのない猿",         catch: "好奇心全開！フットワーク軽くチャンスを掴む行動派" },
+      { no: 4,  animal: "コアラ",   title: "フットワークの軽いコアラ",   catch: "直感と計算を巧みに使いこなすアクティブな戦略家" },
+      { no: 5,  animal: "黒ひょう", title: "面倒見のいい黒ひょう",     catch: "正義感と包容力で仲間を導くスタイリッシュなリーダー" },
+      { no: 6,  animal: "虎",       title: "愛情あふれる虎",           catch: "温かい心と大きな器で周囲を包み込む頼れる存在" },
+      { no: 7,  animal: "チータ",   title: "全力疾走するチータ",       catch: "思い立ったら即行動！情熱とスピードで道を切り拓く" },
+      { no: 8,  animal: "たぬき",   title: "磨き上げられたたぬき",     catch: "経験と知恵を糧に品格と実力を高める努力家" },
+      { no: 9,  animal: "猿",       title: "大きな志をもった猿",       catch: "高い理想と器用さで大きな夢を形にするアイデアマン" },
+      { no: 10, animal: "コアラ",   title: "母性豊かなコアラ",         catch: "細やかな気配りと深い愛情で人を育てる癒やし手" },
+      { no: 11, animal: "ペガサス", title: "正直なこじか",             catch: "※伝統表記：正直なこじか（純粋さと自由な感性を併せ持つ表現者）", altAnimal: "こじか" },
+      { no: 12, animal: "ゾウ",     title: "人気者のゾウ",               catch: "堂々とした安心感と親しみやすさで愛される大器" },
+      { no: 13, animal: "狼",       title: "ネアカの狼",               catch: "独自のこだわりを持ちつつ明るさで人を惹きつける個性派" },
+      { no: 14, animal: "ひつじ",   title: "協調性のないひつじ",       catch: "マイペースに自分の世界を貫くクールな知性派" },
+      { no: 15, animal: "ライオン", title: "わが道を行くライオン",     catch: "揺るぎない信念とプライドで頂点を目指す孤高の王者" },
+      { no: 16, animal: "コアラ",   title: "コアラの中のコアラ",       catch: "鋭い洞察力とロマンを極めた生粋のマイペース戦略家" },
+      { no: 17, animal: "こじか",   title: "強い意志をもったこじか",   catch: "可憐な見た目と芯の強さを併せ持つ一途な頑張り屋" },
+      { no: 18, animal: "ゾウ",     title: "デリケートなゾウ",         catch: "繊細な気配りと圧倒的な根性を秘めた完璧主義の職人" },
+      { no: 19, animal: "狼",       title: "放浪の狼",                 catch: "自由な発想で新しい世界を開拓するクリエイター" },
+      { no: 20, animal: "ひつじ",   title: "物静かなひつじ",           catch: "穏やかな微笑みの奥に確かな分析力を秘めた相談役" },
+      { no: 21, animal: "ペガサス", title: "落ち着きのあるペガサス",   catch: "天才的なひらめきと大人の冷静さを兼ね備えた自由人" },
+      { no: 22, animal: "ペガサス", title: "強靭な翼をもつペガサス",   catch: "逆風さえも上昇気流に変えるスケール抜群の開拓者" },
+      { no: 23, animal: "ひつじ",   title: "無邪気なひつじ",           catch: "素直な好奇心と仲間思いの優しさで愛されるムードメーカー" },
+      { no: 24, animal: "狼",       title: "クリエイティブな狼",       catch: "常識にとらわれない独創性で唯一無二の価値を生む匠" },
+      { no: 25, animal: "狼",       title: "穏やかな狼",               catch: "静かな情熱と独自の美学を大切にするマイペースな哲学者" },
+      { no: 26, animal: "ひつじ",   title: "粘り強いひつじ",           catch: "人との絆を力に変えて最後までやり抜く堅実派" },
+      { no: 27, animal: "ペガサス", title: "波乱に満ちたペガサス",     catch: "ドラマチックな人生を直感と感性で乗りこなす表現者" },
+      { no: 28, animal: "ペガサス", title: "優雅なペガサス",           catch: "洗練された美意識と軽やかな行動力を持つアーティスト" },
+      { no: 29, animal: "こじか",   title: "華やかなこじか",           catch: "周囲をパッと明るくする愛嬌と純粋さを持つ人気者" },
+      { no: 30, animal: "ゾウ",     title: "まっしぐらに突き進むゾウ", catch: "決めた目標へ圧倒的エネルギーで突き進む不屈の挑戦者" },
+      { no: 31, animal: "ゾウ",     title: "リーダーとなるゾウ",       catch: "大きな包容力と実行力で組織を牽引する頼れる大黒柱" },
+      { no: 32, animal: "こじか",   title: "しっかり者のこじか",       catch: "愛らしさの中に現実的な堅実さを備えた信頼のサポーター" },
+      { no: 33, animal: "ライオン", title: "活動的なライオン",         catch: "抜群の行動力と華やかな存在感で周囲を導くリーダー" },
+      { no: 34, animal: "猿",       title: "気分屋の猿",               catch: "豊かな感性とひらめきで瞬間を最大限に楽しむ天才肌" },
+      { no: 35, animal: "ひつじ",   title: "頼られると嬉しいひつじ",   catch: "情報通で面倒見が良く、仲間から絶大な信頼を得る参謀" },
+      { no: 36, animal: "狼",       title: "好感のもたれる狼",         catch: "独自のスタイルを貫きながら誠実さで人を惹きつける個性派" },
+      { no: 37, animal: "ゾウ",     title: "クヨクヨしないゾウ",       catch: "前向きな度胸と圧倒的な行動力で未来を切り拓く開拓者" },
+      { no: 38, animal: "こじか",   title: "感情豊かなこじか",         catch: "豊かな感受性とストレートな愛情表現で心を掴むピュアな人" },
+      { no: 39, animal: "コアラ",   title: "夢とロマンのコアラ",       catch: "大きな夢を描きながら現実的な計画で叶えていくロマンチスト" },
+      { no: 40, animal: "猿",       title: "尽力を尽くす猿",           catch: "細やかな気配りと器用さで周囲を支える献身的な実力派" },
+      { no: 41, animal: "たぬき",   title: "大器晩成のたぬき",         catch: "積み重ねた経験が大きな花を咲かせる粘り強い実力者" },
+      { no: 42, animal: "チータ",   title: "足腰の強いチータ",         catch: "瞬発力と持続力を両立し確実にゴールを捉える実戦派" },
+      { no: 43, animal: "虎",       title: "動き回る虎",               catch: "行動力とバランス感覚で多くの人と縁をつなぐ親分肌" },
+      { no: 44, animal: "黒ひょう", title: "情熱的な黒ひょう",         catch: "熱い正義感とスマートな感性で時代を先導するチャレンジャー" },
+      { no: 45, animal: "コアラ",   title: "サービス精神旺盛なコアラ", catch: "人を喜ばせる工夫と冷静な分析力を併せ持つエンターテイナー" },
+      { no: 46, animal: "猿",       title: "守りの猿",                 catch: "機転の良さと堅実な判断力で大切なものを守り抜く知恵袋" },
+      { no: 47, animal: "たぬき",   title: "人間味あふれるたぬき",     catch: "温かな人情と柔軟な対応力で誰からも愛される調整役" },
+      { no: 48, animal: "チータ",   title: "品格のあるチータ",         catch: "洗練されたセンスとまっすぐな行動力で魅了するトップランナー" },
+      { no: 49, animal: "虎",       title: "ゆったりとした悠然の虎",   catch: "どっしり構えた包容力と的確な判断力で周囲を安心させる大器" },
+      { no: 50, animal: "黒ひょう", title: "落ち込みの激しい黒ひょう", catch: "繊細な感受性と高い美意識をバネに大きく飛躍する表現者" },
+      { no: 51, animal: "ライオン", title: "我が道を行くライオン",     catch: "誇り高い信念と圧倒的リーダーシップで道を切り拓く王者" },
+      { no: 52, animal: "ライオン", title: "統率力のあるライオン",     catch: "公平な視野と強い責任感でチームを勝利へ導く司令塔" },
+      { no: 53, animal: "黒ひょう", title: "感情豊かな黒ひょう",       catch: "豊かな表現力と真っ直ぐな情熱で人の心を動かすリーダー" },
+      { no: 54, animal: "虎",       title: "楽天的な虎",               catch: "おおらかな笑顔と頼もしい行動力で周囲に活気を与える太陽" },
+      { no: 55, animal: "虎",       title: "パワフルな虎",             catch: "尽きないエネルギーと面倒見の良さで困難を突破する英雄" },
+      { no: 56, animal: "黒ひょう", title: "気どらない黒ひょう",       catch: "自然体のスマートさと熱い仲間思いで慕われる人気者" },
+      { no: 57, animal: "ライオン", title: "感情的なライオン",         catch: "熱い情熱と素直な愛情表現で周囲を惹きつけるカリスマ" },
+      { no: 58, animal: "ライオン", title: "傷つきやすいライオン",     catch: "繊細な優しさと高いプロ意識を秘めた誇り高き努力家" },
+      { no: 59, animal: "黒ひょう", title: "束縛を嫌う黒ひょう",       catch: "自由な発想と洗練されたセンスで未来を切り拓く革新者" },
+      { no: 60, animal: "虎",       title: "慈悲深い虎",               catch: "深い愛情と冷静な判断力で多くの人を導く穏やかな賢者" }
+    ];
+
+    // No.11の伝統表記補正（「正直なこじか」はこじか分類）
+    SIXTY_CHARACTERS[10].animal = "こじか";
+    SIXTY_CHARACTERS[10].catch = "純粋無垢で嘘がつけない、愛され力抜群のピュアな努力家";
+
+    const birthInput = document.getElementById("birthInput");
+    const datePreview = document.getElementById("datePreview");
+    const diagnoseBtn = document.getElementById("diagnoseBtn");
+    const resultCard = document.getElementById("resultCard");
+    const emptyGuide = document.getElementById("emptyGuide");
+
+    let currentResultText = "";
+
+    // 全角数字を半角に変換し数字のみ抽出
+    function normalizeDigits(str) {
+      return str
+        .replace(/[０-９]/g, (s) => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+        .replace(/\D/g, "")
+        .slice(0, 8);
+    }
+
+    // 8桁日付の厳密バリデーション
+    function parseBirthDate(digits) {
+      if (digits.length !== 8) {
+        return { valid: false, reason: "incomplete" };
+      }
+      const year = parseInt(digits.slice(0, 4), 10);
+      const month = parseInt(digits.slice(4, 6), 10);
+      const day = parseInt(digits.slice(6, 8), 10);
+
+      if (year < 1850 || year > 2100) {
+        return { valid: false, reason: "西暦は1850〜2100年の範囲で入力してください" };
+      }
+      if (month < 1 || month > 12) {
+        return { valid: false, reason: "月は01〜12の範囲で入力してください" };
+      }
+      const testDate = new Date(Date.UTC(year, month - 1, day));
+      if (
+        testDate.getUTCFullYear() !== year ||
+        testDate.getUTCMonth() !== month - 1 ||
+        testDate.getUTCDate() !== day
+      ) {
+        return { valid: false, reason: `${year}年${month}月${day}日は存在しない日付です` };
+      }
+
+      return { valid: true, year, month, day, utcDate: testDate };
+    }
+
+    // 60干支＆キャラクター計算ロジック
+    function calculateFortune(parsed) {
+      const baseUtc = Date.UTC(1900, 0, 1);
+      const diffDays = Math.round((parsed.utcDate.getTime() - baseUtc) / 86400000);
+      const charNo = (((diffDays + 10) % 60) + 60) % 60 + 1;
+
+      const idx0 = charNo - 1;
+      const kanshi = JIKKAN[idx0 % 10] + JUNISHI[idx0 % 12];
+      const colorInfo = COLOR_MAP[charNo % 10];
+      const charData = SIXTY_CHARACTERS[idx0];
+      const animalInfo = ANIMAL_BASE[charData.animal];
+
+      return {
+        charNo,
+        kanshi,
+        colorInfo,
+        charData,
+        animalInfo
+      };
+    }
+
+    // 入力中のリアルタイムプレビュー更新
+    function updateInputPreview() {
+      const cleaned = normalizeDigits(birthInput.value);
+      if (birthInput.value !== cleaned) {
+        birthInput.value = cleaned;
+      }
+
+      birthInput.classList.remove("invalid");
+
+      if (cleaned.length === 0) {
+        datePreview.textContent = "8桁の数字（YYYYMMDD）を入力してください";
+        datePreview.className = "date-preview muted";
+        return;
+      }
+
+      if (cleaned.length < 8) {
+        const y = cleaned.slice(0, 4);
+        const m = cleaned.slice(4, 6);
+        const d = cleaned.slice(6, 8);
+        let previewStr = `${y}年`;
+        if (m) previewStr += ` ${m}月`;
+        if (d) previewStr += ` ${d}日`;
+        datePreview.textContent = `入力中: ${previewStr}（あと${8 - cleaned.length}桁）`;
+        datePreview.className = "date-preview muted";
+        return;
+      }
+
+      const parsed = parseBirthDate(cleaned);
+      if (!parsed.valid) {
+        birthInput.classList.add("invalid");
+        datePreview.textContent = parsed.reason;
+        datePreview.className = "date-preview error";
+      } else {
+        datePreview.textContent = `認識された生年月日：${parsed.year}年 ${parsed.month}月 ${parsed.day}日`;
+        datePreview.className = "date-preview";
+      }
+    }
+
+    // 診断結果を描画
+    function renderResult(digits) {
+      const parsed = parseBirthDate(digits);
+      if (!parsed.valid) {
+        birthInput.classList.add("invalid");
+        datePreview.textContent = parsed.reason === "incomplete"
+          ? "8桁の生年月日（例: 19950824）を入力してください"
+          : parsed.reason;
+        datePreview.className = "date-preview error";
+        birthInput.focus();
+        return;
+      }
+
+      const res = calculateFortune(parsed);
+      const { charNo, kanshi, colorInfo, charData, animalInfo } = res;
+
+      document.getElementById("resBirthText").textContent =
+        `${parsed.year}年${parsed.month}月${parsed.day}日 生まれ`;
+      document.getElementById("resKanshiText").textContent =
+        `日干支：${kanshi}（No.${charNo}）`;
+
+      document.getElementById("resEmoji").textContent = animalInfo.emoji;
+      document.getElementById("resNoBadge").textContent = `No.${charNo} / 60`;
+
+      const groupBadge = document.getElementById("resGroupBadge");
+      groupBadge.textContent = animalInfo.groupLabel;
+      groupBadge.className = `pill pill-group-${animalInfo.group}`;
+
+      document.getElementById("resColorDot").style.backgroundColor = colorInfo.hex;
+      document.getElementById("resColorName").textContent = `${colorInfo.name}（${charData.animal}）`;
+
+      document.getElementById("resTitle").textContent = charData.title;
+      document.getElementById("resCatch").textContent = charData.catch;
+
+      document.getElementById("resPersonality").textContent = animalInfo.basePersonality;
+      document.getElementById("resStrength").textContent = animalInfo.baseStrength;
+      document.getElementById("resLove").textContent = animalInfo.baseLove;
+      document.getElementById("resAdvice").textContent = animalInfo.baseAdvice;
+
+      currentResultText = [
+        `【動物占い 60分類診断結果】`,
+        `生年月日：${parsed.year}年${parsed.month}月${parsed.day}日`,
+        `キャラクター：No.${charNo}「${charData.title}」`,
+        `グループ／カラー：${animalInfo.groupLabel} ／ ${colorInfo.name}`,
+        `日干支：${kanshi}`,
+        `特徴：${charData.catch}`,
+        `基本性格：${animalInfo.basePersonality}`
+      ].join("\n");
+
+      if (emptyGuide) {
+        emptyGuide.classList.add("hidden");
+      }
+      resultCard.classList.remove("visible");
+      void resultCard.offsetWidth;
+      resultCard.classList.add("visible");
+    }
+
+    // 60分類図鑑モーダルの描画
+    function renderDexList() {
+      const groupVal = document.getElementById("filterGroup").value;
+      const animalVal = document.getElementById("filterAnimal").value;
+      const kw = document.getElementById("filterKeyword").value.trim().toLowerCase();
+
+      const filtered = SIXTY_CHARACTERS.filter((c) => {
+        const base = ANIMAL_BASE[c.animal];
+        const color = COLOR_MAP[c.no % 10];
+        if (groupVal !== "ALL" && base.group !== groupVal) return false;
+        if (animalVal !== "ALL" && c.animal !== animalVal) return false;
+        if (kw) {
+          const hay = `${c.no} ${c.title} ${c.animal} ${color.name} ${c.catch}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      const dexList = document.getElementById("dexList");
+      dexList.innerHTML = filtered
+        .map((c) => {
+          const base = ANIMAL_BASE[c.animal];
+          const color = COLOR_MAP[c.no % 10];
+          const kanshi = JIKKAN[(c.no - 1) % 10] + JUNISHI[(c.no - 1) % 12];
+          return `
+            <div class="dex-card" data-no="${c.no}">
+              <div class="dex-top">
+                <span>No.${c.no}（${kanshi}）</span>
+                <span>${base.group} / ${color.name}</span>
+              </div>
+              <div class="dex-main">
+                <span class="dex-emoji">${base.emoji}</span>
+                <div>
+                  <div class="dex-name">${c.title}</div>
+                  <div class="dex-sub">${c.catch}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      dexList.querySelectorAll(".dex-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          const no = parseInt(card.getAttribute("data-no"), 10);
+          previewCharacterByNo(no);
+          document.getElementById("dexModal").classList.remove("open");
+        });
+      });
+    }
+
+    // 図鑑から直接キャラクター詳細をプレビュー表示
+    function previewCharacterByNo(charNo) {
+      const idx0 = charNo - 1;
+      const kanshi = JIKKAN[idx0 % 10] + JUNISHI[idx0 % 12];
+      const colorInfo = COLOR_MAP[charNo % 10];
+      const charData = SIXTY_CHARACTERS[idx0];
+      const animalInfo = ANIMAL_BASE[charData.animal];
+
+      document.getElementById("resBirthText").textContent = "60分類図鑑プレビュー";
+      document.getElementById("resKanshiText").textContent = `日干支：${kanshi}（No.${charNo}）`;
+      document.getElementById("resEmoji").textContent = animalInfo.emoji;
+      document.getElementById("resNoBadge").textContent = `No.${charNo} / 60`;
+
+      const groupBadge = document.getElementById("resGroupBadge");
+      groupBadge.textContent = animalInfo.groupLabel;
+      groupBadge.className = `pill pill-group-${animalInfo.group}`;
+
+      document.getElementById("resColorDot").style.backgroundColor = colorInfo.hex;
+      document.getElementById("resColorName").textContent = `${colorInfo.name}（${charData.animal}）`;
+
+      document.getElementById("resTitle").textContent = charData.title;
+      document.getElementById("resCatch").textContent = charData.catch;
+      document.getElementById("resPersonality").textContent = animalInfo.basePersonality;
+      document.getElementById("resStrength").textContent = animalInfo.baseStrength;
+      document.getElementById("resLove").textContent = animalInfo.baseLove;
+      document.getElementById("resAdvice").textContent = animalInfo.baseAdvice;
+
+      currentResultText = `【動物占い 60分類図鑑】No.${charNo}「${charData.title}」（${animalInfo.groupLabel}／${colorInfo.name}）`;
+      if (emptyGuide) {
+        emptyGuide.classList.add("hidden");
+      }
+      resultCard.classList.add("visible");
+      if (window.innerWidth < 880) {
+        resultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    // イベント登録
+    birthInput.addEventListener("input", () => {
+      updateInputPreview();
+      if (birthInput.value.length === 8) {
+        const parsed = parseBirthDate(birthInput.value);
+        if (parsed.valid) {
+          renderResult(birthInput.value);
+        }
+      }
+    });
+
+    birthInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        renderResult(normalizeDigits(birthInput.value));
+      }
+    });
+
+    diagnoseBtn.addEventListener("click", () => {
+      renderResult(normalizeDigits(birthInput.value));
+    });
+
+    document.querySelectorAll(".chip-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const sample = btn.getAttribute("data-sample");
+        birthInput.value = sample;
+        updateInputPreview();
+        renderResult(sample);
+      });
+    });
+
+    document.getElementById("copyResultBtn").addEventListener("click", async () => {
+      if (!currentResultText) return;
+      try {
+        await navigator.clipboard.writeText(currentResultText);
+        const toast = document.getElementById("copyToast");
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2200);
+      } catch {
+        alert("コピーに失敗しました");
+      }
+    });
+
+    // モーダル制御
+    const dexModal = document.getElementById("dexModal");
+    document.getElementById("openDexBtn").addEventListener("click", () => {
+      renderDexList();
+      dexModal.classList.add("open");
+    });
+    document.getElementById("closeDexBtn").addEventListener("click", () => {
+      dexModal.classList.remove("open");
+    });
+    dexModal.addEventListener("click", (e) => {
+      if (e.target === dexModal) dexModal.classList.remove("open");
+    });
+
+    document.getElementById("filterGroup").addEventListener("change", renderDexList);
+    document.getElementById("filterAnimal").addEventListener("change", renderDexList);
+    document.getElementById("filterKeyword").addEventListener("input", renderDexList);
+  </script>
+</body>
+</html>
