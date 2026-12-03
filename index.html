@@ -82,6 +82,10 @@ input[type=range]{accent-color:#e34a53}
 .flow-warning{background:#39252a;border:1px solid #8e4650;border-radius:12px;padding:11px;margin-top:9px;color:#ffe1e3;font-size:12px;line-height:1.7}
 .flow-caution{background:#273849;border:1px solid #526a83;border-radius:12px;padding:11px;margin-top:9px;color:#e1edf8;font-size:12px;line-height:1.7}
 
+/* スマホ紛失対応画面（追加機能） */
+.lost-phone-screen{display:none;}
+.lost-phone-screen.active{display:block;}
+
 /* 家族が亡くなった場合 */
 .bereavement-wrap{display:flex;justify-content:center;margin:8em 0}
 .bereavement-corner-btn{background:none;border:0;padding:0;color:#283445;font-size:11px;font-weight:700;line-height:1.2;cursor:pointer;touch-action:manipulation;text-align:center}
@@ -129,6 +133,7 @@ input[type=range]{accent-color:#e34a53}
     <span class="symbol">🛡️</span><span><span class="label">189 児童虐待の相談・通告</span></span>
   </a>
   <button class="btn accident-entry" id="openAccident" type="button"><span class="symbol">🚗</span><span><span class="label">事故の場合</span><span class="desc">事故を起こした・巻き込まれたときの行動手順</span></span></button>
+  <button class="btn accident-entry" id="openLostPhone" type="button"><span class="symbol">📱</span><span><span class="label">スマホを紛失した場合</span><span class="desc">紛失・盗難時のロック・回線停止・届出手順</span></span></button>
 </section>
 
 <div id="stopPanel" aria-live="polite">
@@ -215,6 +220,44 @@ input[type=range]{accent-color:#e34a53}
     </ul>
   </div>
   <p class="note">このフローチャートは一般的な行動の目安です。負傷者の救護と安全確保を最優先にし、警察・消防・医療機関の指示に従ってください。</p>
+</section>
+
+<section class="lost-phone-screen" id="lostPhoneScreen" aria-label="スマホを紛失した場合の対応手順">
+  <div class="accident-head">
+    <h2>📱 スマホを紛失した場合</h2>
+    <button class="back-btn" id="backFromLostPhone" type="button">← 戻る</button>
+  </div>
+  <p class="accident-lead">スマホが盗まれたときは、まず別の端末から「遠隔ロック（紛失モード）」をかけ、通信回線の停止と警察への届け出をすぐに行ってください。位置情報が見つかっても、自分で取り返しに行くのは危険なので控えるのが安全です。</p>
+
+  <div class="flow-card">
+    <h3><span class="flow-number">1</span>まずは端末をロック・保護する</h3>
+    <ul>
+      <li>iPhone：PCや別端末のブラウザから「iCloud.com/find」または「探す」アプリを開き、「紛失としてマーク」を設定します。アクティベーションロックを維持するため、「探す」リストからデバイスを削除しないでください。</li>
+      <li>Android：別端末やPCから「Google デバイスを探す」にログインし、遠隔ロックや消去を行います。</li>
+    </ul>
+    <div class="flow-warning">盗難時は、悪用を防ぐためロック画面に連絡先メッセージを表示しないよう注意します。</div>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">2</span>回線・決済・アカウントを止める</h3>
+    <ul>
+      <li>通信回線の停止：契約しているキャリア（ドコモ・au・ソフトバンク・格安SIMなど）に連絡し、利用中断の手続きをします。補償サービスや機種変更の手続きもあわせて確認しましょう。</li>
+      <li>決済・金融サービスの停止：QRコード決済、電子マネー、クレジットカード、銀行アプリなどの利用停止やカード再発行を連絡します。</li>
+      <li>パスワード変更：Apple AccountやGoogleアカウント、LINE、SNSなどのパスワードを別端末から変更し、必要に応じて他端末からログアウトします。</li>
+    </ul>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">3</span>警察へ届け出る</h3>
+    <ul>
+      <li>最寄りの警察署や交番へ行き、盗難の被害届（状況によっては遺失物届）を出します。</li>
+      <li>補償やキャリア手続きで届出の受理番号や情報が必要になることがあるため、控えをとっておくと安心です。</li>
+    </ul>
+    <a class="flow-link police-link" href="tel:110">🚨 110番 警察へ連絡</a>
+    <a class="flow-link" href="tel:%239110">☎ #9110 警察相談</a>
+    <div class="flow-caution">位置情報が見つかっても、自分で取り返しに行くのは危険なので控えるのが安全です。</div>
+  </div>
+  <p class="note">この手順は一般的な行動の目安です。安全確保を最優先にし、各サービスや警察の案内に従って手続きを進めてください。</p>
 </section>
 
 <section class="bereavement-screen" id="bereavementScreen" aria-label="家族が亡くなった場合の行動フローチャート">
@@ -325,11 +368,13 @@ input[type=range]{accent-color:#e34a53}
   const status = document.getElementById('status');
   const homeScreen = document.getElementById('homeScreen');
   const accidentScreen = document.getElementById('accidentScreen');
+  const lostPhoneScreen = document.getElementById('lostPhoneScreen');
   const bereavementScreen = document.getElementById('bereavementScreen');
   const openBereavementBtn = document.getElementById('openBereavement');
 
   function showHome() {
     accidentScreen.classList.remove('active');
+    lostPhoneScreen.classList.remove('active');
     bereavementScreen.classList.remove('active');
     homeScreen.classList.remove('hidden');
     window.scrollTo(0, 0);
@@ -337,14 +382,24 @@ input[type=range]{accent-color:#e34a53}
 
   document.getElementById('openAccident').addEventListener('click', () => {
     homeScreen.classList.add('hidden');
+    lostPhoneScreen.classList.remove('active');
     bereavementScreen.classList.remove('active');
     accidentScreen.classList.add('active');
     window.scrollTo(0, 0);
   });
+  document.getElementById('openLostPhone').addEventListener('click', () => {
+    homeScreen.classList.add('hidden');
+    accidentScreen.classList.remove('active');
+    bereavementScreen.classList.remove('active');
+    lostPhoneScreen.classList.add('active');
+    window.scrollTo(0, 0);
+  });
   document.getElementById('backHome').addEventListener('click', showHome);
+  document.getElementById('backFromLostPhone').addEventListener('click', showHome);
   openBereavementBtn.addEventListener('click', () => {
     homeScreen.classList.add('hidden');
     accidentScreen.classList.remove('active');
+    lostPhoneScreen.classList.remove('active');
     bereavementScreen.classList.add('active');
     window.scrollTo(0, 0);
   });
