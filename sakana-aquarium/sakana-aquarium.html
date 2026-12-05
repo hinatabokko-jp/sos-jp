@@ -312,7 +312,11 @@
       <label class="switch"><input type="checkbox" id="toggleBGM" checked><span class="slider"></span></label>
     </div>
 
-    <div class="legend">
+        <div class="control-row">
+      <label for="toggleAngler">ちょうちんあんこう（線画）</label>
+      <label class="switch"><input type="checkbox" id="toggleAngler" checked><span class="slider"></span></label>
+    </div>
+<div class="legend">
       <span><i class="dot gray"></i> 群れ</span>
       <span><i class="dot red"></i> 逆走魚</span>
     </div>
@@ -364,6 +368,7 @@
     light: document.getElementById('toggleLight'),
     ripple: document.getElementById('toggleRipple'),
     bgm: document.getElementById('toggleBGM'),
+    angler: document.getElementById('toggleAngler'),
   };
 
   // Rain mode state (managed by whale tap, no modal toggle)
@@ -669,6 +674,17 @@
           stopRainSound();
         }
         creatureTapped = true;
+      }
+    }
+
+    // 2.5. Anglerfish tap -> open menomamori_relax modal
+    if (!creatureTapped && toggles.angler.checked) {
+      for (const af of anglerfish) {
+        if (checkTap(x, y, af.x, af.y, af.size * 0.85)) {
+          openRelaxModal();
+          creatureTapped = true;
+          break;
+        }
       }
     }
 
@@ -1332,6 +1348,272 @@
     }
   }
   const pufferfish = Array.from({length: 3}, () => new Pufferfish());
+  // ===================== ANGLERFISH =====================
+  class Anglerfish {
+    constructor() {
+      this.reset();
+    }
+    reset() {
+      // Position in bottom 30% of screen
+      this.x = rand(-100, W + 100);
+      this.y = rand(H * 0.72, H * 0.95);
+      this.vx = rand(0.15, 0.35) * (Math.random() < 0.5 ? 1 : -1);
+      this.vy = rand(-0.05, 0.05);
+      this.size = rand(14, 20);
+      this.phase = rand(0, Math.PI * 2);
+      this.finPhase = rand(0, Math.PI * 2);
+      this.lanternSwing = rand(0, Math.PI * 2);
+      this.mouthOpen = 0;
+      this.targetMouth = 0;
+      this.hoverY = this.y;
+    }
+    update() {
+      this.phase += 0.008;
+      this.finPhase += 0.04;
+      this.lanternSwing += 0.025;
+
+      // Gentle hovering motion
+      this.hoverY += Math.sin(this.phase) * 0.3;
+
+      // Slow swimming
+      this.x += this.vx;
+      this.y = this.hoverY + Math.sin(this.phase * 0.7) * 8;
+
+      // Wrap around horizontally
+      const margin = this.size * 2;
+      if (this.vx > 0 && this.x > W + margin) this.x = -margin;
+      if (this.vx < 0 && this.x < -margin) this.x = W + margin;
+
+      // Keep in bottom 30%
+      this.y = clamp(this.y, H * 0.68, H * 0.96);
+      this.hoverY = clamp(this.hoverY, H * 0.70, H * 0.94);
+
+      // Mouth animation
+      this.targetMouth = (Math.sin(this.phase * 0.5) + 1) * 0.5 * 0.15;
+      this.mouthOpen += (this.targetMouth - this.mouthOpen) * 0.05;
+    }
+    draw() {
+      const s = this.size;
+      const facingRight = this.vx >= 0;
+      const dir = facingRight ? 1 : -1;
+
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.scale(dir, 1);
+
+      // Subtle body tilt based on vertical movement
+      const tilt = Math.sin(this.phase * 0.7) * 0.03;
+      ctx.rotate(tilt);
+
+      ctx.strokeStyle = 'rgba(160, 170, 200, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // --- Body (large, flattened head, tapering tail) ---
+      ctx.beginPath();
+      // Start at top of head
+      ctx.moveTo(s * 0.35, -s * 0.35);
+      // Top of head to back
+      ctx.bezierCurveTo(
+        s * 0.55, -s * 0.45,
+        s * 0.75, -s * 0.25,
+        s * 0.80, 0
+      );
+      // Back to tail top
+      ctx.bezierCurveTo(
+        s * 0.75, s * 0.22,
+        s * 0.55, s * 0.38,
+        s * 0.25, s * 0.42
+      );
+      // Tail taper
+      ctx.bezierCurveTo(
+        s * 0.05, s * 0.45,
+        -s * 0.25, s * 0.42,
+        -s * 0.55, s * 0.30
+      );
+      // Bottom belly
+      ctx.bezierCurveTo(
+        -s * 0.75, s * 0.18,
+        -s * 0.82, s * 0.05,
+        -s * 0.78, -s * 0.10
+      );
+      // Lower jaw / mouth bottom
+      ctx.bezierCurveTo(
+        -s * 0.70, -s * 0.22,
+        -s * 0.45, -s * 0.30,
+        -s * 0.15, -s * 0.32
+      );
+      // Back to top of head
+      ctx.bezierCurveTo(
+        s * 0.05, -s * 0.34,
+        s * 0.20, -s * 0.36,
+        s * 0.35, -s * 0.35
+      );
+      ctx.closePath();
+      ctx.stroke();
+
+      // --- Mouth line ---
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.15, -s * 0.32);
+      ctx.quadraticCurveTo(
+        -s * 0.35 + this.mouthOpen * s * 20,
+        -s * 0.18 + this.mouthOpen * s * 5,
+        -s * 0.55,
+        -s * 0.08
+      );
+      ctx.stroke();
+
+      // --- Sharp teeth (upper) ---
+      ctx.strokeStyle = 'rgba(180, 190, 210, 0.35)';
+      ctx.lineWidth = 0.8;
+      for (let i = 0; i < 5; i++) {
+        const t = i / 4;
+        const tx = -s * 0.15 + t * (-s * 0.40);
+        const ty = -s * 0.32 + t * (s * 0.14);
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(tx - s * 0.04, ty + s * 0.08);
+        ctx.stroke();
+      }
+
+      // --- Sharp teeth (lower) ---
+      for (let i = 0; i < 4; i++) {
+        const t = i / 3;
+        const tx = -s * 0.30 + t * (-s * 0.25);
+        const ty = -s * 0.15 + t * (s * 0.08);
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(tx + s * 0.03, ty - s * 0.06);
+        ctx.stroke();
+      }
+
+      // --- Eye (large, on side of head) ---
+      ctx.fillStyle = 'rgba(160, 170, 200, 0.6)';
+      ctx.beginPath();
+      ctx.arc(s * 0.15, -s * 0.15, s * 0.10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(140, 150, 180, 0.5)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Pupil
+      ctx.fillStyle = 'rgba(20, 25, 40, 0.9)';
+      ctx.beginPath();
+      ctx.arc(s * 0.15 + s * 0.02, -s * 0.15 - s * 0.02, s * 0.045, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eye highlight
+      ctx.fillStyle = 'rgba(220, 230, 255, 0.6)';
+      ctx.beginPath();
+      ctx.arc(s * 0.12, -s * 0.18, s * 0.018, 0, Math.PI * 2);
+      ctx.fill();
+
+      // --- Illicium (fishing rod) extending from head ---
+      const rodSway = Math.sin(this.lanternSwing) * s * 0.08;
+      ctx.strokeStyle = 'rgba(150, 160, 190, 0.4)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(s * 0.42, -s * 0.38);
+      ctx.quadraticCurveTo(
+        s * 0.55 + rodSway,
+        -s * 0.65,
+        s * 0.45 + rodSway * 1.5,
+        -s * 0.88
+      );
+      ctx.stroke();
+
+      // --- Esca (the glowing lantern at the tip) ---
+      const lanternX = s * 0.45 + rodSway * 1.5;
+      const lanternY = -s * 0.88;
+      const glowPulse = 0.6 + Math.sin(this.phase * 2) * 0.4;
+
+      // Outer glow
+      ctx.shadowColor = 'rgba(255, 220, 120, 0.5)';
+      ctx.shadowBlur = 28 * glowPulse;
+      ctx.fillStyle = `rgba(255, 230, 140, ${0.5 * glowPulse})`;
+      ctx.beginPath();
+      ctx.arc(lanternX, lanternY, s * 0.14 * (0.8 + glowPulse * 0.2), 0, Math.PI * 2);
+      ctx.fill();
+
+      // Inner bulb
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = `rgba(255, 245, 200, ${0.7 + glowPulse * 0.3})`;
+      ctx.beginPath();
+      ctx.arc(lanternX, lanternY, s * 0.07, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Reset shadow
+      ctx.shadowBlur = 0;
+
+      // --- Pectoral fins ---
+      const finSwing = Math.sin(this.finPhase) * 0.15;
+      ctx.strokeStyle = 'rgba(150, 160, 190, 0.35)';
+      ctx.lineWidth = 0.9;
+
+      // Left fin
+      ctx.beginPath();
+      ctx.moveTo(s * 0.10, s * 0.05);
+      ctx.quadraticCurveTo(
+        -s * 0.05 + finSwing * s,
+        s * 0.22,
+        s * 0.05,
+        s * 0.32
+      );
+      ctx.stroke();
+
+      // Right fin (partially hidden)
+      ctx.beginPath();
+      ctx.moveTo(s * 0.15, s * 0.08);
+      ctx.quadraticCurveTo(
+        s * 0.30 - finSwing * s * 0.5,
+        s * 0.25,
+        s * 0.20,
+        s * 0.30
+      );
+      ctx.stroke();
+
+      // --- Tail fin ---
+      const tailWag = Math.sin(this.finPhase * 0.7) * 0.2;
+      ctx.strokeStyle = 'rgba(150, 160, 190, 0.4)';
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.55, s * 0.30);
+      ctx.quadraticCurveTo(
+        -s * 0.80 + tailWag * s,
+        s * 0.38,
+        -s * 0.72,
+        s * 0.18
+      );
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.55, s * 0.30);
+      ctx.quadraticCurveTo(
+        -s * 0.78 + tailWag * s,
+        s * 0.22,
+        -s * 0.68,
+        s * 0.08
+      );
+      ctx.stroke();
+
+      // --- Small body details (spots) ---
+      ctx.fillStyle = 'rgba(140, 150, 180, 0.2)';
+      const spots = [
+        [s * 0.35, -s * 0.10, s * 0.025],
+        [s * 0.50, s * 0.05, s * 0.02],
+        [s * 0.25, s * 0.15, s * 0.018],
+        [s * 0.60, -s * 0.05, s * 0.022],
+      ];
+      for (const [sx, sy, sr] of spots) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+  }
+  const anglerfish = Array.from({length: 1}, () => new Anglerfish());
+
 
   // ===================== FISH =====================
   function drawOutlineFish(ctx, x, y, angle, size, color, isRed, glowIntensity) {
@@ -1646,6 +1928,13 @@
       }
     }
 
+    if (toggles.angler.checked) {
+      for (const af of anglerfish) {
+        af.update();
+        af.draw();
+      }
+    }
+
     for (const f of fishes) f.update(fishes, speedMul, sizeMul);
     for (const f of fishes) f.draw(ctx, sizeMul);
 
@@ -1655,5 +1944,33 @@
   requestAnimationFrame(frame);
 })();
 </script>
+
+<!-- Menomamori Relax Modal -->
+<div class="modal-overlay" id="relaxModalOverlay" style="z-index:40; background:rgba(5,10,18,0.75); backdrop-filter:blur(8px);">
+  <div class="modal-panel" style="max-width:480px; width:calc(100% - 2rem); padding:0; overflow:hidden; background:transparent; border:none; box-shadow:none;">
+    <div class="modal-header" style="padding:0.6rem 1.2rem; margin:0; border-bottom:1px solid rgba(255,255,255,0.06); background:rgba(10,19,32,0.6); border-radius:16px 16px 0 0; justify-content:flex-end;">
+      <button class="modal-close" onclick="closeRelaxModal()" aria-label="閉じる"></button>
+    </div>
+    <div style="width:100%; height:520px; background:linear-gradient(180deg,#111d2e,#0a1320); border-radius:0 0 16px 16px;">
+      <iframe src="menomamori_relax.html" style="width:100%; height:100%; border:none; display:block; border-radius:0 0 16px 16px;" title="めのまもり リラックス"></iframe>
+    </div>
+  </div>
+</div>
+
+<script>
+function openRelaxModal() {
+  document.getElementById('relaxModalOverlay').classList.add('open');
+}
+function closeRelaxModal() {
+  document.getElementById('relaxModalOverlay').classList.remove('open');
+}
+document.getElementById('relaxModalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeRelaxModal();
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeRelaxModal();
+});
+</script>
+
 </body>
 </html>
