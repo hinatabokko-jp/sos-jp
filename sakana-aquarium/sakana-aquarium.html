@@ -248,41 +248,45 @@
     <div class="section-title">生き物</div>
     <div class="control-row">
       <label for="toggleWhale">くじら（線画）</label>
-      <label class="switch"><input type="checkbox" id="toggleWhale"><span class="slider"></span></label>
+      <label class="switch"><input type="checkbox" id="toggleWhale" checked><span class="slider"></span></label>
     </div>
     <div class="control-row">
       <label for="togglePenguin">ペンギン（線画）</label>
       <label class="switch"><input type="checkbox" id="togglePenguin"><span class="slider"></span></label>
     </div>
+    <div class="control-row">
+      <label for="togglePuffer">ハリセンボン（線画）</label>
+      <label class="switch"><input type="checkbox" id="togglePuffer" checked><span class="slider"></span></label>
+    </div>
 
     <div class="section-title">環境</div>
     <div class="control-row">
       <label for="toggleSeaweed">わかめ</label>
-      <label class="switch"><input type="checkbox" id="toggleSeaweed"><span class="slider"></span></label>
+      <label class="switch"><input type="checkbox" id="toggleSeaweed" checked><span class="slider"></span></label>
     </div>
     <div class="control-row">
       <label for="toggleRocks">岩・サンゴ</label>
-      <label class="switch"><input type="checkbox" id="toggleRocks"><span class="slider"></span></label>
+      <label class="switch"><input type="checkbox" id="toggleRocks" checked><span class="slider"></span></label>
     </div>
     <div class="control-row">
       <label for="toggleLight">光の筋</label>
-      <label class="switch"><input type="checkbox" id="toggleLight"><span class="slider"></span></label>
+      <label class="switch"><input type="checkbox" id="toggleLight" checked><span class="slider"></span></label>
     </div>
 
     <div class="section-title">インタラクション</div>
     <div class="control-row">
       <label for="toggleFeed">餌やりモード（クリックで餌）</label>
-      <label class="switch"><input type="checkbox" id="toggleFeed"><span class="slider"></span></label>
+      <label class="switch"><input type="checkbox" id="toggleFeed" checked><span class="slider"></span></label>
     </div>
     <div class="control-row">
       <label for="toggleRipple">波紋エフェクト</label>
-      <label class="switch"><input type="checkbox" id="toggleRipple"><span class="slider"></span></label>
+      <label class="switch"><input type="checkbox" id="toggleRipple" checked><span class="slider"></span></label>
     </div>
 
     <div class="section-title">雰囲気</div>
     <div class="control-row">
       <label for="toggleBGM">環境音（水音・気泡）</label>
-      <label class="switch"><input type="checkbox" id="toggleBGM"><span class="slider"></span></label>
+      <label class="switch"><input type="checkbox" id="toggleBGM" checked><span class="slider"></span></label>
     </div>
     <div class="control-row">
       <label for="toggleRain">雨モード</label>
@@ -335,6 +339,7 @@
   const toggles = {
     whale: document.getElementById('toggleWhale'),
     penguin: document.getElementById('togglePenguin'),
+    puffer: document.getElementById('togglePuffer'),
     seaweed: document.getElementById('toggleSeaweed'),
     rocks: document.getElementById('toggleRocks'),
     light: document.getElementById('toggleLight'),
@@ -513,26 +518,52 @@
   }
 
   // ===================== LIGHT RAYS =====================
+  // Sunbeams from above the screen (off-screen top) shining down into the water
+  // Multiple angled rays with gentle swaying, like light through water surface
   function drawLightRays(t) {
     ctx.save();
     ctx.globalCompositeOperation = 'overlay';
-    for (let i = 0; i < 4; i++) {
-      const x = W * (0.15 + i * 0.22 + Math.sin(t * 0.0003 + i * 1.3) * 0.06);
-      const angle = Math.sin(t * 0.0002 + i) * 0.08;
-      const w = 60 + Math.sin(t * 0.00015 + i * 2) * 30;
-      ctx.save();
-      ctx.translate(x, 0);
-      ctx.rotate(angle);
-      const grad = ctx.createLinearGradient(-w, 0, w, H);
-      grad.addColorStop(0, 'rgba(200,220,240,0)');
-      grad.addColorStop(0.5, 'rgba(200,220,240,0.04)');
-      grad.addColorStop(1, 'rgba(200,220,240,0)');
+    const time = t * 0.00015;
+    for (let i = 0; i < 5; i++) {
+      // Origin point above the screen, spread across top
+      const originX = W * (0.1 + i * 0.2 + Math.sin(time * 0.7 + i * 1.1) * 0.05);
+      const originY = -80; // above the visible screen
+      // Ray angle sways gently
+      const baseAngle = (i - 2) * 0.06; // spread rays at different angles
+      const sway = Math.sin(time + i * 0.8) * 0.03;
+      const angle = baseAngle + sway;
+      const rayLength = H * 1.3;
+      const rayWidth = 70 + Math.sin(time * 0.5 + i) * 25;
+      // Calculate ray end points
+      const endX = originX + Math.sin(angle) * rayLength;
+      const endY = originY + Math.cos(angle) * rayLength;
+      const perpX = Math.cos(angle) * rayWidth * 0.5;
+      const perpY = -Math.sin(angle) * rayWidth * 0.5;
+      const grad = ctx.createLinearGradient(originX, originY, endX, endY);
+      grad.addColorStop(0, 'rgba(220,235,250,0.10)');
+      grad.addColorStop(0.3, 'rgba(200,220,240,0.06)');
+      grad.addColorStop(0.7, 'rgba(180,205,230,0.025)');
+      grad.addColorStop(1, 'rgba(160,190,220,0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(-w, 0); ctx.lineTo(w, 0); ctx.lineTo(w * 0.5, H); ctx.lineTo(-w * 0.5, H);
+      ctx.moveTo(originX - perpX, originY - perpY);
+      ctx.lineTo(originX + perpX, originY + perpY);
+      // Wider at bottom for natural light spread
+      const spreadFactor = 3.2;
+      ctx.lineTo(endX + perpX * spreadFactor, endY + perpY * spreadFactor);
+      ctx.lineTo(endX - perpX * spreadFactor, endY - perpY * spreadFactor);
       ctx.closePath();
       ctx.fill();
-      ctx.restore();
+    }
+    // Add subtle shimmering particles in the light
+    ctx.fillStyle = 'rgba(220,235,250,0.08)';
+    for (let i = 0; i < 15; i++) {
+      const px = W * (0.1 + (i % 5) * 0.2 + Math.sin(time * 2 + i) * 0.08);
+      const py = rand(0, H) * (0.3 + Math.sin(time + i * 0.5) * 0.2);
+      const pr = rand(1, 3);
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -808,25 +839,26 @@
       this.init();
     }
     init() {
-      // Diagonal swimming: from upper area to opposite lower area
+      // Penguins stay in the upper half of the screen (can breathe!)
+      // They enter from above and exit through the sides of the upper half
       const mode = Math.floor(rand(0, 4));
-      const spd = rand(2.0, 3.5); // fast shooting speed
+      const spd = rand(2.2, 3.8); // fast shooting speed
       switch (mode) {
-        case 0: // top-left -> bottom-right
-          this.x = -60; this.y = rand(0, H * 0.3);
-          this.vx = spd; this.vy = spd * rand(0.4, 0.7);
+        case 0: // dive from top-left, swim toward upper-right
+          this.x = -60; this.y = rand(-60, H * 0.15);
+          this.vx = spd; this.vy = spd * rand(0.05, 0.2);
           break;
-        case 1: // top-right -> bottom-left
-          this.x = W + 60; this.y = rand(0, H * 0.3);
-          this.vx = -spd; this.vy = spd * rand(0.4, 0.7);
+        case 1: // dive from top-right, swim toward upper-left
+          this.x = W + 60; this.y = rand(-60, H * 0.15);
+          this.vx = -spd; this.vy = spd * rand(0.05, 0.2);
           break;
-        case 2: // bottom-left -> top-right
-          this.x = -60; this.y = rand(H * 0.7, H);
-          this.vx = spd; this.vy = -spd * rand(0.4, 0.7);
+        case 2: // dive from top-center-left, shallow angle
+          this.x = rand(W * 0.1, W * 0.4); this.y = -80;
+          this.vx = spd * rand(0.3, 0.7); this.vy = spd * rand(0.05, 0.15);
           break;
-        case 3: // bottom-right -> top-left
-          this.x = W + 60; this.y = rand(H * 0.7, H);
-          this.vx = -spd; this.vy = -spd * rand(0.4, 0.7);
+        case 3: // dive from top-center-right, shallow angle
+          this.x = rand(W * 0.6, W * 0.9); this.y = -80;
+          this.vx = -spd * rand(0.3, 0.7); this.vy = spd * rand(0.05, 0.15);
           break;
       }
       this.size = rand(18, 24);
@@ -838,36 +870,20 @@
       this.glideTimer = rand(30, 80); // periods of gliding between strokes
     }
     update() {
-      // Slow gentle flapping - not frantic
+      // Flapping animation only - no physics changes
       this.flapPhase += this.flapSpeed * 0.016;
-      this.glideTimer--;
 
-      // Very gentle course correction - mostly straight lines
-      const turn = Math.sin(this.flapPhase * 0.2) * 0.015;
-      const speed = Math.hypot(this.vx, this.vy) || 0.1;
-      const angle = Math.atan2(this.vy, this.vx) + turn;
-      this.vx = Math.cos(angle) * speed;
-      this.vy = Math.sin(angle) * speed;
-
-      // Banking follows the diagonal direction naturally
-      this.targetBank = Math.atan2(this.vy, this.vx) * 30 / Math.PI;
-      this.bankAngle += (this.targetBank - this.bankAngle) * 0.05;
-
-      // NO bobbing - penguins don't bob, they glide smoothly
-
-      // Maintain speed - never slow down, shoot through water
-      const currentSpeed = Math.hypot(this.vx, this.vy);
-      if (currentSpeed < this.maxSpeed * 0.8) {
-        this.vx = (this.vx / currentSpeed) * this.maxSpeed * 0.8;
-        this.vy = (this.vy / currentSpeed) * this.maxSpeed * 0.8;
-      }
+      // Penguins NEVER change direction - they swim in a perfectly straight line
+      // from entry to exit, maintaining their initial heading exactly.
+      // No turning, no course correction, no speed changes.
+      // Just constant velocity movement.
 
       this.x += this.vx;
       this.y += this.vy;
 
-      // Wrap around and respawn with new diagonal trajectory
-      const m = 100;
-      if (this.x < -m || this.x > W + m || this.y < -m || this.y > H + m) {
+      // Respawn when exits sides of upper half (never goes below middle)
+      const m = 120;
+      if (this.x < -m || this.x > W + m || this.y > H * 0.48) {
         this.init();
       }
     }
@@ -880,10 +896,13 @@
       const flap = this.flapPhase % (Math.PI * 2);
       const flapNorm = Math.sin(flap) * 0.6; // reduced amplitude
 
+      // Fixed banking based on initial dive angle - never changes
+      const fixedBank = Math.atan2(this.vx, this.vy) * 25 / Math.PI;
+
       ctx.save();
       ctx.translate(this.x, this.y);
       ctx.scale(dir, 1);
-      ctx.rotate(this.bankAngle * Math.PI / 180);
+      ctx.rotate(fixedBank * Math.PI / 180);
 
       ctx.strokeStyle = 'rgba(170, 185, 205, 0.5)';
       ctx.lineWidth = 1.2;
@@ -966,7 +985,282 @@
       ctx.restore();
     }
   }
-  const penguins = Array.from({length: 3}, () => new Penguin());
+  const penguins = Array.from({length: 2}, () => new Penguin());
+
+  // ===================== PUFFERFISH (ハリセンボン) =====================
+  // Outline pufferfish that puffs up (becomes round/spiky) on mouse hover/touch
+  class Pufferfish {
+    constructor() {
+      this.init();
+    }
+    init() {
+      const spawn = randomSpawn();
+      this.x = spawn.x; this.y = spawn.y;
+      this.vx = spawn.vx * 0.5; this.vy = spawn.vy * 0.5;
+      this.baseSize = rand(14, 20);
+      this.size = this.baseSize;
+      this.maxSpeed = rand(0.8, 1.4);
+      this.puffed = false;
+      this.puffScale = 1.0;
+      this.targetPuff = 1.0;
+      this.spikePhase = rand(0, Math.PI * 2);
+      this.tailPhase = rand(0, Math.PI * 2);
+      this.eyeDir = 0;
+    }
+    update() {
+      this.spikePhase += 0.03;
+      this.tailPhase += 0.08;
+
+      // Check if mouse/touch is near (hover detection)
+      let hovered = false;
+      if (mouse.active) {
+        const d = Math.hypot(this.x - mouse.x, this.y - mouse.y);
+        if (d < this.size * 2.5) hovered = true;
+      }
+
+      // Puff up when hovered, deflate when not
+      this.targetPuff = hovered ? 1.45 : 1.0;
+      this.puffScale += (this.targetPuff - this.puffScale) * 0.08;
+      this.puffed = this.puffScale > 1.15;
+
+      // When puffed, slow down and wobble in place
+      // When normal, swim gently like a fish
+      if (this.puffed) {
+        // Puffed pufferfish barely moves, just wobbles
+        this.vx *= 0.92;
+        this.vy *= 0.92;
+        this.x += Math.sin(this.spikePhase) * 0.3;
+        this.y += Math.cos(this.spikePhase * 0.7) * 0.2;
+      } else {
+        // Normal swimming
+        const turn = Math.sin(this.spikePhase * 0.3) * 0.02;
+        const speed = Math.hypot(this.vx, this.vy) || 0.1;
+        const angle = Math.atan2(this.vy, this.vx) + turn;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+
+        // Maintain speed
+        const currentSpeed = Math.hypot(this.vx, this.vy);
+        if (currentSpeed < 0.4) {
+          this.vx = (this.vx / currentSpeed) * 0.4;
+          this.vy = (this.vy / currentSpeed) * 0.4;
+        }
+        if (currentSpeed > this.maxSpeed) {
+          this.vx = (this.vx / currentSpeed) * this.maxSpeed;
+          this.vy = (this.vy / currentSpeed) * this.maxSpeed;
+        }
+
+        this.x += this.vx;
+        this.y += this.vy;
+      }
+
+      // Eye follows mouse
+      if (mouse.active) {
+        this.eyeDir = Math.atan2(mouse.y - this.y, mouse.x - this.x);
+      } else {
+        this.eyeDir = Math.atan2(this.vy, this.vx);
+      }
+
+      // Wrap around
+      const m = 60;
+      if (this.x < -m) this.x = W + m;
+      if (this.x > W + m) this.x = -m;
+      if (this.y < -m) this.y = H + m;
+      if (this.y > H + m) this.y = -m;
+    }
+    draw() {
+      const s = this.baseSize * this.puffScale;
+      const facingRight = this.vx >= 0;
+      const dir = facingRight ? 1 : -1;
+      const moveAngle = Math.atan2(this.vy, this.vx);
+
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.scale(dir, 1);
+
+      ctx.strokeStyle = 'rgba(180, 195, 170, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+      if (this.puffed) {
+        // PUFFED: nearly spherical with prominent spikes
+        // Round body
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 0.75, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Belly patch (round when puffed)
+        ctx.strokeStyle = 'rgba(210, 220, 200, 0.35)';
+        ctx.beginPath();
+        ctx.arc(s * 0.05, s * 0.08, s * 0.45, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Spikes radiating outward
+        ctx.strokeStyle = 'rgba(180, 195, 170, 0.55)';
+        const spikeCount = 14;
+        for (let i = 0; i < spikeCount; i++) {
+          const a = (i / spikeCount) * Math.PI * 2 + this.spikePhase * 0.1;
+          const innerR = s * 0.72;
+          const outerR = s * 0.92 + Math.sin(this.spikePhase + i * 0.8) * s * 0.06;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * innerR, Math.sin(a) * innerR);
+          ctx.lineTo(Math.cos(a) * outerR, Math.sin(a) * outerR);
+          ctx.stroke();
+        }
+
+        // Small fins sticking out (puffed)
+        ctx.beginPath();
+        ctx.moveTo(s * 0.15, s * 0.55);
+        ctx.quadraticCurveTo(s * 0.35, s * 0.75, s * 0.1, s * 0.85);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.15, s * 0.55);
+        ctx.quadraticCurveTo(-s * 0.35, s * 0.75, -s * 0.1, s * 0.85);
+        ctx.stroke();
+
+        // Tail (small when puffed)
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.65, -s * 0.15);
+        ctx.lineTo(-s * 0.88, -s * 0.35);
+        ctx.moveTo(-s * 0.65, s * 0.15);
+        ctx.lineTo(-s * 0.88, s * 0.35);
+        ctx.stroke();
+
+      } else {
+        // NORMAL: streamlined pufferfish shape
+        // Body - slightly elongated oval
+        ctx.beginPath();
+        ctx.moveTo(s * 0.65, 0);
+        ctx.bezierCurveTo(s * 0.4, -s * 0.55, -s * 0.25, -s * 0.58, -s * 0.55, -s * 0.25);
+        ctx.bezierCurveTo(-s * 0.72, 0, -s * 0.72, 0, -s * 0.55, s * 0.25);
+        ctx.bezierCurveTo(-s * 0.25, s * 0.58, s * 0.4, s * 0.55, s * 0.65, 0);
+        ctx.closePath();
+        ctx.stroke();
+
+        // Belly patch
+        ctx.strokeStyle = 'rgba(210, 220, 200, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(s * 0.05, s * 0.08, s * 0.28, s * 0.35, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Small soft spikes (subtle when not puffed)
+        ctx.strokeStyle = 'rgba(180, 195, 170, 0.4)';
+        const softSpikeCount = 10;
+        for (let i = 0; i < softSpikeCount; i++) {
+          const a = (i / softSpikeCount) * Math.PI * 2 + 0.3;
+          const innerR = s * 0.52;
+          const outerR = s * 0.62 + Math.sin(this.spikePhase * 0.5 + i) * s * 0.03;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * innerR, Math.sin(a) * innerR);
+          ctx.lineTo(Math.cos(a) * outerR, Math.sin(a) * outerR);
+          ctx.stroke();
+        }
+
+        // Side fins
+        ctx.strokeStyle = 'rgba(180, 195, 170, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(s * 0.1, s * 0.38);
+        ctx.quadraticCurveTo(s * 0.35, s * 0.62, s * 0.05, s * 0.72);
+        ctx.stroke();
+
+        // Tail flapping
+        const tailSwing = Math.sin(this.tailPhase) * 0.2;
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.58, -s * 0.12);
+        ctx.quadraticCurveTo(-s * 0.85, -s * 0.35 + tailSwing * s, -s * 0.72, -s * 0.05);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.58, s * 0.12);
+        ctx.quadraticCurveTo(-s * 0.85, s * 0.35 + tailSwing * s, -s * 0.72, s * 0.05);
+        ctx.stroke();
+      }
+
+      if (this.puffed) {
+        // PUFFED: cute front-facing face looking at you!
+        // Eyes sit on the horizontal center line of the circle, well spaced apart
+        // Simple filled dots for maximum cuteness (Japanese aesthetic)
+        const eyeSpacing = s * 0.50; // eyes well apart, not touching
+        const eyeY = 0; // on the horizontal center line of the round body
+        const eyeR = s * 0.11; // filled dot size
+
+        // Filled dot eyes - same color as outline for cohesive line-art look
+        ctx.fillStyle = 'rgba(180, 195, 170, 0.75)';
+        const lookX = mouse.active ? (mouse.x - this.x) * 0.006 : 0;
+        const lookY = mouse.active ? (mouse.y - this.y) * 0.006 : 0;
+        const clampedLookX = Math.max(-s * 0.03, Math.min(s * 0.03, lookX));
+        const clampedLookY = Math.max(-s * 0.03, Math.min(s * 0.03, lookY));
+
+        // Left eye (filled dot)
+        ctx.beginPath();
+        ctx.arc(-eyeSpacing * 0.5 + clampedLookX, eyeY + clampedLookY, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+        // Right eye (filled dot)
+        ctx.beginPath();
+        ctx.arc(eyeSpacing * 0.5 + clampedLookX, eyeY + clampedLookY, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Highlight dots in background color (upper-left of each eye)
+        // Creates a "cut-out" highlight effect against the filled eye
+        ctx.fillStyle = 'rgba(10, 19, 32, 0.95)'; // same as --deep background
+        ctx.beginPath();
+        ctx.arc(
+          -eyeSpacing * 0.5 + clampedLookX - s * 0.035,
+          eyeY + clampedLookY - s * 0.035,
+          s * 0.032, 0, Math.PI * 2
+        );
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(
+          eyeSpacing * 0.5 + clampedLookX - s * 0.035,
+          eyeY + clampedLookY - s * 0.035,
+          s * 0.032, 0, Math.PI * 2
+        );
+        ctx.fill();
+
+        // No mouth - cleaner, cuter look
+
+      } else {
+        // NORMAL: side-facing eyes
+        ctx.fillStyle = 'rgba(180, 195, 170, 0.7)';
+        const eyeOffset = s * 0.38;
+        const eyeY = -s * 0.18;
+        // Left eye
+        ctx.beginPath();
+        ctx.arc(eyeOffset, eyeY, s * 0.09, 0, Math.PI * 2);
+        ctx.fill();
+        // Right eye (slightly offset for 3D feel)
+        ctx.beginPath();
+        ctx.arc(eyeOffset * 0.85, eyeY - s * 0.08, s * 0.075, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pupils - follow mouse/cursor
+        ctx.fillStyle = 'rgba(40, 50, 60, 0.8)';
+        const pupilR = s * 0.04;
+        const pupilOffset = s * 0.03;
+        const pupilX = Math.cos(this.eyeDir) * pupilOffset;
+        const pupilY = Math.sin(this.eyeDir) * pupilOffset;
+        ctx.beginPath();
+        ctx.arc(eyeOffset + pupilX, eyeY + pupilY, pupilR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(eyeOffset * 0.85 + pupilX * 0.8, eyeY - s * 0.08 + pupilY * 0.8, pupilR * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Mouth (only for normal state - puffed state has its own cute mouth)
+      if (!this.puffed) {
+        ctx.strokeStyle = 'rgba(160, 175, 155, 0.6)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.48, s * 0.08);
+        ctx.quadraticCurveTo(s * 0.58, s * 0.14, s * 0.68, s * 0.08);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+  }
+  const pufferfish = Array.from({length: 3}, () => new Pufferfish());
 
   // ===================== FISH =====================
   function drawOutlineFish(ctx, x, y, angle, size, color, isRed, glowIntensity) {
@@ -1257,6 +1551,14 @@
       for (const p of penguins) {
         p.update();
         p.draw();
+      }
+    }
+
+    // Pufferfish (puffs up on hover/touch!)
+    if (toggles.puffer.checked) {
+      for (const pf of pufferfish) {
+        pf.update();
+        pf.draw();
       }
     }
 
