@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sakana Aquarium — 線画魚の水槽</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --deep: #0a1320;
+    --surface: #111d2e;
+    --light: #4a7a9a;
+    --ink: #c8d8e8;
+    --muted: #6a8299;
+    --red: #e10600;
+    --red-soft: #ee7673;
+    --fish-gray: #4a5a6e;
+    --panel: rgba(10, 19, 32, 0.85);
+    --radius: 16px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.45);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--surface) 0%, var(--deep) 100%);
+    font-family: "M PLUS Rounded 1c", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+    color: var(--ink);
+    touch-action: none;
+  }
+
+  canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .ui-layer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 10;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: clamp(1rem, 2.5vw, 2.2rem);
+  }
+
+  header { pointer-events: auto; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+
+  h1 {
+    font-size: clamp(1.5rem, 4vw, 2.8rem);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    background: linear-gradient(90deg, var(--light), var(--red-soft));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .fab {
+    position: fixed;
+    right: clamp(1rem, 2.5vw, 2.2rem);
+    bottom: clamp(1rem, 2.5vw, 2.2rem);
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.12);
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: var(--light);
+    font-size: 1.3rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow);
+    pointer-events: auto;
+    transition: transform 0.2s ease, background 0.2s ease;
+    z-index: 20;
+  }
+  .fab:hover { transform: scale(1.08); background: rgba(15,30,50,0.9); }
+  .fab:active { transform: scale(0.95); }
+
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 30;
+    pointer-events: none;
+  }
+  .modal-overlay.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .modal-panel {
+    background: var(--panel);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: var(--radius);
+    padding: 1.4rem 1.7rem;
+    box-shadow: var(--shadow), 0 0 0 1px rgba(0,0,0,0.2);
+    max-width: 360px;
+    width: calc(100% - 2rem);
+    max-height: 85vh;
+    overflow-y: auto;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .modal-overlay.open .modal-panel {
+    transform: translateY(0) scale(1);
+  }
+
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.1rem;
+  }
+
+  .modal-panel h2 {
+    font-size: 0.95rem; font-weight: 700; color: var(--light);
+    display: flex; align-items: center; gap: 0.4rem;
+  }
+
+  .modal-close {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.05);
+    color: var(--muted);
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.12); color: var(--ink); }
+
+  .section-title {
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 1.2rem 0 0.6rem;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    padding-bottom: 0.3rem;
+  }
+  .section-title:first-of-type { margin-top: 0; }
+
+  .control-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 0.8rem; margin-bottom: 0.75rem;
+  }
+  .control-row:last-child { margin-bottom: 0; }
+
+  label { font-size: 0.84rem; color: var(--muted); white-space: nowrap; }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px; outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--red-soft);
+    box-shadow: 0 0 10px rgba(238,118,115,0.5);
+    cursor: pointer; border: 2px solid rgba(255,255,255,0.9);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--red-soft);
+    box-shadow: 0 0 10px rgba(238,118,115,0.5);
+    cursor: pointer; border: 2px solid rgba(255,255,255,0.9);
+  }
+
+  .hint {
+    font-size: 0.74rem; color: var(--muted); opacity: 0.85;
+    margin-top: 0.7rem; text-align: center;
+  }
+
+  .value-badge {
+    font-size: 0.8rem; color: var(--red-soft);
+    min-width: 2.4em; text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .legend {
+    display: flex; gap: 1rem; margin-top: 0.6rem;
+    font-size: 0.78rem; color: var(--muted);
+  }
+  .legend span { display: flex; align-items: center; gap: 0.3rem; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1.5px solid; }
+  .dot.gray { background: transparent; border-color: var(--fish-gray); }
+  .dot.red { background: var(--red); border-color: var(--red); }
+
+  .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: rgba(255,255,255,0.12);
+    transition: .25s; border-radius: 22px;
+  }
+  .slider:before {
+    position: absolute; content: "";
+    height: 16px; width: 16px; left: 3px; bottom: 3px;
+    background: rgba(255,255,255,0.85);
+    transition: .25s; border-radius: 50%;
+  }
+  input:checked + .slider { background: var(--red-soft); }
+  input:checked + .slider:before { transform: translateX(18px); background: #fff; }
+
+  @media (max-width: 520px) {
+    .modal-panel { max-width: none; width: calc(100% - 1.5rem); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<canvas id="sea"></canvas>
+
+<div class="ui-layer">
+  <header>
+    <h1>Sakana Aquarium</h1>
+  </header>
+</div>
+
+<button class="fab" id="fabBtn" aria-label="設定を開く">⚙</button>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h2>水槽の設定</h2>
+      <button class="modal-close" id="modalClose" aria-label="閉じる">✕</button>
+    </div>
+
+    <div class="section-title">基本設定</div>
+    <div class="control-row"><label for="count">群れの数（灰）</label><span class="value-badge" id="countVal">18</span></div>
+    <input type="range" id="count" min="10" max="150" value="18">
+
+    <div class="control-row"><label for="speed">泳ぐ速さ</label><span class="value-badge" id="speedVal">0.7</span></div>
+    <input type="range" id="speed" min="0.3" max="2.5" step="0.1" value="0.7">
+
+    <div class="control-row"><label for="size">大きさ</label><span class="value-badge" id="sizeVal">0.7</span></div>
+    <input type="range" id="size" min="0.5" max="2.0" step="0.1" value="0.7">
+
+    <div class="section-title">生き物</div>
+    <div class="control-row">
+      <label for="toggleWhale">くじら（線画）</label>
+      <label class="switch"><input type="checkbox" id="toggleWhale"><span class="slider"></span></label>
+    </div>
+    <div class="control-row">
+      <label for="togglePenguin">ペンギン（線画）</label>
+      <label class="switch"><input type="checkbox" id="togglePenguin"><span class="slider"></span></label>
+    </div>
+
+    <div class="section-title">環境</div>
+    <div class="control-row">
+      <label for="toggleSeaweed">わかめ</label>
+      <label class="switch"><input type="checkbox" id="toggleSeaweed"><span class="slider"></span></label>
+    </div>
+    <div class="control-row">
+      <label for="toggleRocks">岩・サンゴ</label>
+      <label class="switch"><input type="checkbox" id="toggleRocks"><span class="slider"></span></label>
+    </div>
+    <div class="control-row">
+      <label for="toggleLight">光の筋</label>
+      <label class="switch"><input type="checkbox" id="toggleLight"><span class="slider"></span></label>
+    </div>
+
+    <div class="section-title">インタラクション</div>
+    <div class="control-row">
+      <label for="toggleFeed">餌やりモード（クリックで餌）</label>
+      <label class="switch"><input type="checkbox" id="toggleFeed"><span class="slider"></span></label>
+    </div>
+    <div class="control-row">
+      <label for="toggleRipple">波紋エフェクト</label>
+      <label class="switch"><input type="checkbox" id="toggleRipple"><span class="slider"></span></label>
+    </div>
+
+    <div class="section-title">雰囲気</div>
+    <div class="control-row">
+      <label for="toggleBGM">環境音（水音・気泡）</label>
+      <label class="switch"><input type="checkbox" id="toggleBGM"><span class="slider"></span></label>
+    </div>
+    <div class="control-row">
+      <label for="toggleRain">雨モード</label>
+      <label class="switch"><input type="checkbox" id="toggleRain"><span class="slider"></span></label>
+    </div>
+
+    <div class="legend">
+      <span><i class="dot gray"></i> 群れ</span>
+      <span><i class="dot red"></i> 逆走魚</span>
+    </div>
+    <p class="hint">カーソルを近づけると魚が逃げます</p>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('sea');
+  const ctx = canvas.getContext('2d');
+  let W, H, DPR;
+  const mouse = { x: -9999, y: -9999, active: false };
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; });
+  document.addEventListener('mouseleave', () => { mouse.active = false; });
+  document.addEventListener('touchstart', e => { if(e.touches.length){ mouse.x=e.touches[0].clientX; mouse.y=e.touches[0].clientY; mouse.active=true;} }, {passive:true});
+  document.addEventListener('touchmove', e => { if(e.touches.length){ mouse.x=e.touches[0].clientX; mouse.y=e.touches[0].clientY; mouse.active=true;} }, {passive:true});
+  document.addEventListener('touchend', () => { mouse.active = false; });
+
+  // Modal logic
+  const fabBtn = document.getElementById('fabBtn');
+  const modalOverlay = document.getElementById('modalOverlay');
+  const modalClose = document.getElementById('modalClose');
+  function openModal() { modalOverlay.classList.add('open'); }
+  function closeModal() { modalOverlay.classList.remove('open'); }
+  fabBtn.addEventListener('click', openModal);
+  modalClose.addEventListener('click', closeModal);
+  modalOverlay.addEventListener('click', e => { if (e.target === modalOverlay) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  // Toggle states
+  const toggles = {
+    whale: document.getElementById('toggleWhale'),
+    penguin: document.getElementById('togglePenguin'),
+    seaweed: document.getElementById('toggleSeaweed'),
+    rocks: document.getElementById('toggleRocks'),
+    light: document.getElementById('toggleLight'),
+    feed: document.getElementById('toggleFeed'),
+    ripple: document.getElementById('toggleRipple'),
+    bgm: document.getElementById('toggleBGM'),
+    rain: document.getElementById('toggleRain'),
+  };
+
+  const rand = (a,b) => a + Math.random() * (b-a);
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+
+  function randomSpawn() {
+    const mode = Math.floor(rand(0, 5));
+    let x, y, vx, vy;
+    const spd = rand(0.9, 1.8);
+    switch (mode) {
+      case 0: x = -40; y = rand(0, H); vx = spd; vy = rand(-0.3, 0.3); break;
+      case 1: x = rand(0, W); y = -40; vx = rand(-0.3, 0.3); vy = spd; break;
+      case 2: x = -40; y = H + 40; vx = spd * 0.75; vy = -spd * 0.75; break;
+      case 3: x = -40; y = -40; vx = spd * 0.75; vy = spd * 0.75; break;
+      case 4: x = W + 40; y = rand(0, H); vx = -spd; vy = rand(-0.3, 0.3); break;
+    }
+    return { x, y, vx, vy };
+  }
+
+  // ===================== AUDIO (MP3 ambient + rain) =====================
+  let audioCtx = null;
+  let rainNode = null;
+  let bgmAudio = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    return audioCtx;
+  }
+
+  function makeNoiseBuffer() {
+    if (!audioCtx) return null;
+    const len = audioCtx.sampleRate * 2;
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  function initBGM() {
+    if (bgmAudio) return;
+    bgmAudio = new Audio('audio/aquarium.mp3');
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0.5;
+    bgmAudio.preload = 'auto';
+    bgmAudio.addEventListener('error', () => {
+      console.warn('aquarium.mp3 not found or cannot play');
+    });
+  }
+
+  function startBGM() {
+    initBGM();
+    if (!bgmAudio) return;
+    bgmAudio.currentTime = 0;
+    const p = bgmAudio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(err => {
+        console.warn('Audio play failed (likely needs user interaction first):', err);
+      });
+    }
+  }
+
+  function stopBGM() {
+    if (bgmAudio) { bgmAudio.pause(); bgmAudio.currentTime = 0; }
+  }
+
+  function startRainSound() {
+    const ctx = ensureAudio(); if (!ctx || rainNode) return;
+    const buf = makeNoiseBuffer(); if (!buf) return;
+    const src = ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass'; filter.frequency.value = 500;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.02;
+    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.start(); rainNode = { src, gain, filter };
+  }
+  function stopRainSound() {
+    if (!rainNode) return;
+    try { rainNode.src.stop(); rainNode.src.disconnect(); rainNode.gain.disconnect(); rainNode.filter.disconnect(); } catch(e){}
+    rainNode = null;
+  }
+
+  toggles.bgm.addEventListener('change', () => { if(toggles.bgm.checked){ startBGM(); } else stopBGM(); });
+  toggles.rain.addEventListener('change', () => { if(toggles.rain.checked){ ensureAudio(); startRainSound(); } else stopRainSound(); });
+
+  // ===================== SEAWEED =====================
+  class Seaweed {
+    constructor(x) {
+      this.x = x;
+      this.segments = Math.floor(rand(6, 11));
+      this.segLen = rand(18, 28);
+      this.phase = rand(0, Math.PI * 2);
+      this.speed = rand(0.8, 1.6);
+    }
+    draw(t) {
+      ctx.strokeStyle = 'rgba(80, 160, 100, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      let px = this.x, py = H;
+      ctx.moveTo(px, py);
+      for (let i = 1; i <= this.segments; i++) {
+        const sway = Math.sin(t * this.speed + this.phase + i * 0.4) * (i * 2.5);
+        const x = this.x + sway;
+        const y = H - i * this.segLen;
+        ctx.lineTo(x, y);
+        px = x; py = y;
+      }
+      ctx.stroke();
+    }
+    avoidForce(fx, fy) {
+      let minD = Infinity, nx = this.x, ny = H;
+      for (let i = 0; i <= this.segments; i++) {
+        const sway = Math.sin(performance.now() * 0.001 * this.speed + this.phase + i * 0.4) * (i * 2.5);
+        const sx = this.x + sway;
+        const sy = H - i * this.segLen;
+        const d = Math.hypot(fx - sx, fy - sy);
+        if (d < minD) { minD = d; nx = sx; ny = sy; }
+      }
+      const d = Math.hypot(fx - nx, fy - ny);
+      if (d > 0 && d < 45) {
+        const f = (45 - d) / 45;
+        return { x: (fx - nx) / d * f * 1.2, y: (fy - ny) / d * f * 1.2 };
+      }
+      return { x: 0, y: 0 };
+    }
+  }
+  const seaweeds = Array.from({length: 7}, () => new Seaweed(rand(W*0.1, W*0.9)));
+
+  // ===================== ROCKS =====================
+  const rocks = [
+    { x: 0, y: H, pts: [[0,0],[30,-25],[70,-35],[110,-20],[140,0]] },
+    { x: W-140, y: H, pts: [[0,0],[35,-30],[80,-40],[120,-15],[140,0]] },
+  ];
+  function drawRocks() {
+    ctx.strokeStyle = 'rgba(120, 130, 150, 0.3)';
+    ctx.lineWidth = 1.2;
+    for (const r of rocks) {
+      ctx.beginPath();
+      ctx.moveTo(r.x + r.pts[0][0], r.y + r.pts[0][1]);
+      for (let i = 1; i < r.pts.length; i++) {
+        ctx.lineTo(r.x + r.pts[i][0], r.y + r.pts[i][1]);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(r.x + r.pts[1][0], r.y + r.pts[1][1]);
+      ctx.lineTo(r.x + r.pts[3][0], r.y + r.pts[3][1]);
+      ctx.stroke();
+    }
+  }
+  function rockAvoidForce(fx, fy) {
+    let ax = 0, ay = 0;
+    for (const r of rocks) {
+      for (const p of r.pts) {
+        const rx = r.x + p[0], ry = r.y + p[1];
+        const d = Math.hypot(fx - rx, fy - ry);
+        if (d > 0 && d < 50) {
+          const f = (50 - d) / 50;
+          ax += (fx - rx) / d * f * 1.0;
+          ay += (fy - ry) / d * f * 1.0;
+        }
+      }
+    }
+    return { x: ax, y: ay };
+  }
+
+  // ===================== LIGHT RAYS =====================
+  function drawLightRays(t) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'overlay';
+    for (let i = 0; i < 4; i++) {
+      const x = W * (0.15 + i * 0.22 + Math.sin(t * 0.0003 + i * 1.3) * 0.06);
+      const angle = Math.sin(t * 0.0002 + i) * 0.08;
+      const w = 60 + Math.sin(t * 0.00015 + i * 2) * 30;
+      ctx.save();
+      ctx.translate(x, 0);
+      ctx.rotate(angle);
+      const grad = ctx.createLinearGradient(-w, 0, w, H);
+      grad.addColorStop(0, 'rgba(200,220,240,0)');
+      grad.addColorStop(0.5, 'rgba(200,220,240,0.04)');
+      grad.addColorStop(1, 'rgba(200,220,240,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(-w, 0); ctx.lineTo(w, 0); ctx.lineTo(w * 0.5, H); ctx.lineTo(-w * 0.5, H);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // ===================== FOOD =====================
+  let foods = [];
+  function spawnFood(x, y) {
+    foods.push({ x, y, vy: rand(0.3, 0.8), life: 1.0 });
+  }
+  canvas.addEventListener('pointerdown', e => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    if (toggles.feed.checked) spawnFood(x, y);
+    if (toggles.ripple.checked) spawnRipple(x, y);
+  });
+
+  function updateFood() {
+    for (const f of foods) {
+      f.y += f.vy;
+      f.life -= 0.003;
+    }
+    foods = foods.filter(f => f.y < H + 10 && f.life > 0);
+  }
+  function drawFood() {
+    ctx.fillStyle = 'rgba(220, 180, 120, 0.7)';
+    for (const f of foods) {
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  function foodSeekForce(fx, fy) {
+    if (!foods.length) return { x: 0, y: 0 };
+    let nearest = null, minD = Infinity;
+    for (const f of foods) {
+      const d = Math.hypot(fx - f.x, fy - f.y);
+      if (d < minD) { minD = d; nearest = f; }
+    }
+    if (!nearest || minD > 200) return { x: 0, y: 0 };
+    const strength = 0.12 * (1 - minD / 200);
+    return {
+      x: (nearest.x - fx) / minD * strength,
+      y: (nearest.y - fy) / minD * strength
+    };
+  }
+
+  // ===================== RIPPLES =====================
+  let ripples = [];
+  function spawnRipple(x, y) {
+    ripples.push({ x, y, r: 0, maxR: rand(60, 100), alpha: 0.5, speed: rand(1.5, 2.5) });
+  }
+  function updateRipples() {
+    for (const r of ripples) {
+      r.r += r.speed;
+      r.alpha = 0.5 * (1 - r.r / r.maxR);
+    }
+    ripples = ripples.filter(r => r.r < r.maxR);
+  }
+  function drawRipples() {
+    for (const r of ripples) {
+      ctx.strokeStyle = `rgba(180, 210, 230, ${r.alpha})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  function rippleFleeForce(fx, fy) {
+    let ax = 0, ay = 0;
+    for (const r of ripples) {
+      const d = Math.hypot(fx - r.x, fy - r.y);
+      const ringW = 12;
+      if (d > r.r - ringW && d < r.r + ringW && d > 0) {
+        const f = 1.2 * (1 - r.r / r.maxR);
+        ax += (fx - r.x) / d * f;
+        ay += (fy - r.y) / d * f;
+      }
+    }
+    return { x: ax, y: ay };
+  }
+
+  // ===================== RAIN =====================
+  let raindrops = [];
+  function spawnRain() {
+    if (!toggles.rain.checked) return;
+    raindrops.push({ x: rand(-20, W + 20), y: -20, vy: rand(6, 11), len: rand(8, 16) });
+  }
+  function updateRain() {
+    if (toggles.rain.checked && Math.random() < 0.15) spawnRain();
+    for (const r of raindrops) {
+      r.y += r.vy;
+      if (r.y > rand(H * 0.3, H * 0.8)) {
+        if (toggles.ripple.checked) spawnRipple(r.x, r.y);
+        r.dead = true;
+      }
+    }
+    raindrops = raindrops.filter(r => !r.dead);
+  }
+  function drawRain() {
+    ctx.strokeStyle = 'rgba(180, 200, 220, 0.25)';
+    ctx.lineWidth = 1;
+    for (const r of raindrops) {
+      ctx.beginPath();
+      ctx.moveTo(r.x, r.y);
+      ctx.lineTo(r.x - 1, r.y + r.len);
+      ctx.stroke();
+    }
+  }
+
+  // ===================== WHALE (outline, reference-based) =====================
+  // Matches reference image: smooth streamlined body, belly patch line,
+  // pectoral fins below, horizontal tail fluke (up/down lobes), no dorsal fin emphasis
+  // Rounder snout since whales are mammals, not fish
+  class Whale {
+    constructor() {
+      this.reset();
+    }
+    reset() {
+      this.y = rand(H * 0.2, H * 0.6);
+      this.x = -W * 0.7;
+      this.vx = rand(0.25, 0.45);
+      this.phase = rand(0, Math.PI * 2);
+      // Bigger whale - more than half the screen
+      this.size = Math.min(W, H) * rand(0.42, 0.58);
+      this.spoutTimer = rand(300, 600);
+      this.spoutFrame = 0;
+    }
+    update() {
+      this.x += this.vx;
+      this.phase += 0.005;
+      this.spoutTimer--;
+      if (this.spoutTimer <= 0) {
+        this.spoutFrame = 50;
+        this.spoutTimer = rand(400, 800);
+      }
+      if (this.spoutFrame > 0) this.spoutFrame--;
+      if (this.x > W + this.size * 1.2) this.reset();
+    }
+    draw(t) {
+      const s = this.size;
+      const yOffset = Math.sin(this.phase) * 12;
+      const x = this.x;
+      const y = this.y + yOffset;
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(140, 160, 190, 0.35)';
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Main body outline - smooth streamlined shape matching reference
+      // Rounder snout (whales are mammals, mouth is rounded, not pointed like fish)
+      ctx.beginPath();
+      // Start at rounded nose (leftmost point, slightly higher for rounder look)
+      ctx.moveTo(x + s * 0.82, y - s * 0.08);
+      // Top curve: rounded head -> back -> tail peduncle
+      ctx.bezierCurveTo(
+        x + s * 0.55, y - s * 0.26,
+        x + s * 0.15, y - s * 0.30,
+        x - s * 0.45, y - s * 0.12
+      );
+      // Tail start
+      ctx.bezierCurveTo(
+        x - s * 0.68, y - s * 0.05,
+        x - s * 0.75, y,
+        x - s * 0.68, y + s * 0.05
+      );
+      // Bottom curve: tail peduncle -> belly -> throat
+      ctx.bezierCurveTo(
+        x - s * 0.45, y + s * 0.18,
+        x + s * 0.05, y + s * 0.24,
+        x + s * 0.42, y + s * 0.14
+      );
+      // Throat/belly up to rounded nose
+      ctx.bezierCurveTo(
+        x + s * 0.62, y + s * 0.08,
+        x + s * 0.72, y + s * 0.02,
+        x + s * 0.82, y - s * 0.08
+      );
+      ctx.closePath();
+      ctx.stroke();
+
+      // Belly patch line (like reference image) - rounder for whale's rounded jaw
+      ctx.beginPath();
+      ctx.moveTo(x + s * 0.68, y + s * 0.04);
+      ctx.bezierCurveTo(
+        x + s * 0.38, y + s * 0.18,
+        x + s * 0.05, y + s * 0.18,
+        x - s * 0.30, y + s * 0.08
+      );
+      ctx.stroke();
+
+      // Pectoral fin (below body, like reference)
+      ctx.beginPath();
+      ctx.moveTo(x + s * 0.18, y + s * 0.14);
+      ctx.bezierCurveTo(
+        x + s * 0.08, y + s * 0.40,
+        x - s * 0.02, y + s * 0.46,
+        x - s * 0.10, y + s * 0.30
+      );
+      ctx.bezierCurveTo(
+        x - s * 0.06, y + s * 0.20,
+        x + s * 0.05, y + s * 0.17,
+        x + s * 0.18, y + s * 0.14
+      );
+      ctx.closePath();
+      ctx.stroke();
+
+      // Horizontal tail fluke (up/down lobes like reference)
+      // Upper lobe
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.72, y - s * 0.02);
+      ctx.bezierCurveTo(
+        x - s * 0.95, y - s * 0.18,
+        x - s * 1.08, y - s * 0.12,
+        x - s * 1.05, y + s * 0.02
+      );
+      ctx.bezierCurveTo(
+        x - s * 0.98, y + s * 0.02,
+        x - s * 0.88, y - s * 0.02,
+        x - s * 0.78, y + s * 0.01
+      );
+      ctx.stroke();
+
+      // Lower lobe
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.72, y + s * 0.02);
+      ctx.bezierCurveTo(
+        x - s * 0.95, y + s * 0.18,
+        x - s * 1.08, y + s * 0.12,
+        x - s * 1.05, y - s * 0.02
+      );
+      ctx.bezierCurveTo(
+        x - s * 0.98, y - s * 0.02,
+        x - s * 0.88, y + s * 0.02,
+        x - s * 0.78, y - s * 0.01
+      );
+      ctx.stroke();
+
+      // Small eye (positioned for rounder head)
+      ctx.fillStyle = 'rgba(140, 160, 190, 0.45)';
+      ctx.beginPath();
+      ctx.arc(x + s * 0.58, y - s * 0.10, s * 0.025, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Blowhole spout
+      if (this.spoutFrame > 0) {
+        const spoutAlpha = this.spoutFrame / 50;
+        ctx.strokeStyle = `rgba(200, 220, 240, ${0.2 * spoutAlpha})`;
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 6; i++) {
+          const sx = x + s * 0.32 + rand(-s * 0.08, s * 0.08);
+          const sy = y - s * 0.22 - (50 - this.spoutFrame) * 2 - rand(0, s * 0.1);
+          const sr = rand(s * 0.02, s * 0.05) * spoutAlpha;
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+    }
+  }
+  const whale = new Whale();
+
+  // ===================== PENGUIN (swimming outline) =====================
+  // Penguins swim like birds - fast, direct, diagonal trajectories.
+  // Less wing flapping, more streamlined gliding with occasional strokes.
+  // No bobbing - they shoot through water like torpedoes.
+  class Penguin {
+    constructor() {
+      this.init();
+    }
+    init() {
+      // Diagonal swimming: from upper area to opposite lower area
+      const mode = Math.floor(rand(0, 4));
+      const spd = rand(2.0, 3.5); // fast shooting speed
+      switch (mode) {
+        case 0: // top-left -> bottom-right
+          this.x = -60; this.y = rand(0, H * 0.3);
+          this.vx = spd; this.vy = spd * rand(0.4, 0.7);
+          break;
+        case 1: // top-right -> bottom-left
+          this.x = W + 60; this.y = rand(0, H * 0.3);
+          this.vx = -spd; this.vy = spd * rand(0.4, 0.7);
+          break;
+        case 2: // bottom-left -> top-right
+          this.x = -60; this.y = rand(H * 0.7, H);
+          this.vx = spd; this.vy = -spd * rand(0.4, 0.7);
+          break;
+        case 3: // bottom-right -> top-left
+          this.x = W + 60; this.y = rand(H * 0.7, H);
+          this.vx = -spd; this.vy = -spd * rand(0.4, 0.7);
+          break;
+      }
+      this.size = rand(18, 24);
+      this.maxSpeed = spd;
+      this.flapPhase = rand(0, Math.PI * 2);
+      this.flapSpeed = rand(2.5, 4); // slower, less frantic flapping
+      this.bankAngle = 0;
+      this.targetBank = 0;
+      this.glideTimer = rand(30, 80); // periods of gliding between strokes
+    }
+    update() {
+      // Slow gentle flapping - not frantic
+      this.flapPhase += this.flapSpeed * 0.016;
+      this.glideTimer--;
+
+      // Very gentle course correction - mostly straight lines
+      const turn = Math.sin(this.flapPhase * 0.2) * 0.015;
+      const speed = Math.hypot(this.vx, this.vy) || 0.1;
+      const angle = Math.atan2(this.vy, this.vx) + turn;
+      this.vx = Math.cos(angle) * speed;
+      this.vy = Math.sin(angle) * speed;
+
+      // Banking follows the diagonal direction naturally
+      this.targetBank = Math.atan2(this.vy, this.vx) * 30 / Math.PI;
+      this.bankAngle += (this.targetBank - this.bankAngle) * 0.05;
+
+      // NO bobbing - penguins don't bob, they glide smoothly
+
+      // Maintain speed - never slow down, shoot through water
+      const currentSpeed = Math.hypot(this.vx, this.vy);
+      if (currentSpeed < this.maxSpeed * 0.8) {
+        this.vx = (this.vx / currentSpeed) * this.maxSpeed * 0.8;
+        this.vy = (this.vy / currentSpeed) * this.maxSpeed * 0.8;
+      }
+
+      this.x += this.vx;
+      this.y += this.vy;
+
+      // Wrap around and respawn with new diagonal trajectory
+      const m = 100;
+      if (this.x < -m || this.x > W + m || this.y < -m || this.y > H + m) {
+        this.init();
+      }
+    }
+    draw() {
+      const s = this.size;
+      const facingRight = this.vx >= 0;
+      const dir = facingRight ? 1 : -1;
+
+      // Gentle flap - not frantic
+      const flap = this.flapPhase % (Math.PI * 2);
+      const flapNorm = Math.sin(flap) * 0.6; // reduced amplitude
+
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.scale(dir, 1);
+      ctx.rotate(this.bankAngle * Math.PI / 180);
+
+      ctx.strokeStyle = 'rgba(170, 185, 205, 0.5)';
+      ctx.lineWidth = 1.2;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+      // Body: streamlined fusiform shape - more elongated for speed
+      ctx.beginPath();
+      ctx.moveTo(s * 0.9, 0);
+      ctx.bezierCurveTo(s * 0.42, -s * 0.38, -s * 0.38, -s * 0.42, -s * 0.78, -s * 0.1);
+      ctx.bezierCurveTo(-s * 0.92, 0, -s * 0.92, 0, -s * 0.78, s * 0.1);
+      ctx.bezierCurveTo(-s * 0.38, s * 0.42, s * 0.42, s * 0.38, s * 0.9, 0);
+      ctx.closePath();
+      ctx.stroke();
+
+      // White belly patch
+      ctx.strokeStyle = 'rgba(200, 210, 220, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(s * 0.02, s * 0.04, s * 0.26, s * 0.3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // BIGGER cute bird-like head - round and prominent
+      ctx.strokeStyle = 'rgba(170, 185, 205, 0.5)';
+      ctx.beginPath();
+      ctx.moveTo(s * 0.5, -s * 0.32);
+      ctx.bezierCurveTo(s * 0.62, -s * 0.55, s * 0.88, -s * 0.52, s * 0.98, -s * 0.3);
+      ctx.bezierCurveTo(s * 1.02, -s * 0.14, s * 0.94, s * 0.04, s * 0.76, s * 0.04);
+      ctx.bezierCurveTo(s * 0.58, s * 0.04, s * 0.44, -s * 0.1, s * 0.5, -s * 0.32);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Beak - small and cute, slightly rounded
+      ctx.beginPath();
+      ctx.moveTo(s * 0.92, -s * 0.24);
+      ctx.lineTo(s * 1.1, -s * 0.18);
+      ctx.lineTo(s * 0.92, -s * 0.12);
+      ctx.closePath();
+      ctx.stroke();
+
+      // BIGGER cute eye
+      ctx.fillStyle = 'rgba(170, 185, 205, 0.7)';
+      ctx.beginPath();
+      ctx.arc(s * 0.82, -s * 0.24, s * 0.055, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Wings: gentle gliding motion, not frantic flapping
+      ctx.strokeStyle = 'rgba(170, 185, 205, 0.5)';
+      const wingAmp = s * 0.15; // much smaller amplitude - gliding look
+      const wingY = flapNorm * wingAmp;
+
+      // Far wing (subtle movement)
+      ctx.beginPath();
+      ctx.moveTo(s * 0.05, -s * 0.12);
+      ctx.quadraticCurveTo(
+        -s * 0.3,
+        -s * 0.3 + wingY * 0.5,
+        -s * 0.12,
+        -s * 0.02 + wingY
+      );
+      ctx.stroke();
+
+      // Near wing (subtle movement)
+      ctx.beginPath();
+      ctx.moveTo(s * 0.08, s * 0.04);
+      ctx.quadraticCurveTo(
+        -s * 0.22,
+        s * 0.22 + wingY,
+        s * 0.02,
+        s * 0.32 + wingY * 0.5
+      );
+      ctx.stroke();
+
+      // Feet tucked tight as rudders - minimal movement
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.78, -s * 0.04);
+      ctx.lineTo(-s * 1.0, -s * 0.08);
+      ctx.moveTo(-s * 0.78, s * 0.04);
+      ctx.lineTo(-s * 1.0, s * 0.08);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+  const penguins = Array.from({length: 3}, () => new Penguin());
+
+  // ===================== FISH =====================
+  function drawOutlineFish(ctx, x, y, angle, size, color, isRed, glowIntensity) {
+    const s = size;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    if (isRed || glowIntensity > 0) {
+      ctx.shadowColor = isRed ? color : 'rgba(200,220,240,0.6)';
+      ctx.shadowBlur = isRed ? 14 : glowIntensity * 20;
+    }
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = isRed ? 1.6 : 1.2;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+    ctx.beginPath();
+    ctx.moveTo(s * 0.9, 0);
+    ctx.bezierCurveTo(s * 0.4, -s * 0.48, -s * 0.45, -s * 0.48, -s * 0.8, -s * 0.18);
+    ctx.bezierCurveTo(-s * 0.95, 0, -s * 0.95, 0, -s * 0.8, s * 0.18);
+    ctx.bezierCurveTo(-s * 0.45, s * 0.48, s * 0.4, s * 0.48, s * 0.9, 0);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.78, -s * 0.1);
+    ctx.lineTo(-s * 1.18, -s * 0.42);
+    ctx.moveTo(-s * 0.78, s * 0.1);
+    ctx.lineTo(-s * 1.18, s * 0.42);
+    ctx.moveTo(-s * 0.8, 0);
+    ctx.lineTo(-s * 1.05, 0);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.05, -s * 0.4);
+    ctx.quadraticCurveTo(-s * 0.28, -s * 0.68, -s * 0.45, -s * 0.38);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(s * 0.08, s * 0.16);
+    ctx.quadraticCurveTo(-s * 0.18, s * 0.52, -s * 0.28, s * 0.24);
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(s * 0.42, -s * 0.1, s * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = isRed ? 'rgba(255,200,200,0.8)' : 'rgba(200,210,220,0.7)';
+    ctx.beginPath();
+    ctx.arc(s * 0.44, -s * 0.13, s * 0.035, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  class Fish {
+    constructor(isRed) {
+      this.isRed = isRed;
+      this.foodEaten = 0;
+      this.growthLevel = 0;
+      this.init();
+    }
+    init() {
+      const spawn = randomSpawn();
+      this.x = spawn.x; this.y = spawn.y;
+      this.vx = spawn.vx; this.vy = spawn.vy;
+      this.baseSize = 13;
+      this.size = this.baseSize;
+      this.maxSpeed = rand(1.4, 2.4);
+      this.neighborDist = rand(80, 130);
+      this.wanderPhase = rand(0, Math.PI * 2);
+    }
+    eat() {
+      this.foodEaten++;
+      if (this.foodEaten >= 5 && this.growthLevel === 0) {
+        this.growthLevel = 1;
+        this.baseSize *= 2;
+        this.size = this.baseSize;
+      }
+      this.vx *= 1.15; this.vy *= 1.15;
+    }
+    update(fishes, speedMul, sizeMul) {
+      let sepX=0, sepY=0, aliX=0, aliY=0, cohX=0, cohY=0;
+      let sepCount=0, aliCount=0, cohCount=0;
+
+      const mySize = this.baseSize * sizeMul;
+      const targetDist = mySize * 1.5;
+      const perception = this.neighborDist * sizeMul;
+
+      for (const other of fishes) {
+        if (other === this) continue;
+        const d = dist(this, other);
+        const otherSize = other.baseSize * sizeMul;
+        const avgSize = (mySize + otherSize) * 0.5;
+        const desiredGap = avgSize * 1.5;
+
+        if (d > 0 && d < desiredGap * 2.0) {
+          const closeness = desiredGap / Math.max(d, 1);
+          const push = Math.pow(closeness, 2);
+          sepX += (this.x - other.x) / d * push;
+          sepY += (this.y - other.y) / d * push;
+          sepCount++;
+        }
+        if (!this.isRed && d > 0 && d < perception) {
+          aliX += other.vx; aliY += other.vy; aliCount++;
+          cohX += other.x; cohY += other.y; cohCount++;
+        }
+      }
+
+      let ax = 0, ay = 0;
+      if (sepCount > 0) { ax += (sepX/sepCount)*0.7; ay += (sepY/sepCount)*0.7; }
+
+      for (const other of fishes) {
+        if (other === this) continue;
+        const d = dist(this, other);
+        const otherSize = other.baseSize * sizeMul;
+        const avgSize = (mySize + otherSize) * 0.5;
+        const hardMin = avgSize * 1.3;
+        if (d > 0 && d < hardMin) {
+          const overlap = hardMin - d;
+          const nx = (this.x - other.x)/d;
+          const ny = (this.y - other.y)/d;
+          this.x += nx * overlap * 0.6;
+          this.y += ny * overlap * 0.6;
+        }
+      }
+
+      if (!this.isRed) {
+        if (aliCount > 0) {
+          ax += ((aliX/aliCount)-this.vx)*0.035;
+          ay += ((aliY/aliCount)-this.vy)*0.035;
+        }
+        if (cohCount > 0) {
+          ax += ((cohX/cohCount)-this.x)*0.0035;
+          ay += ((cohY/cohCount)-this.y)*0.0035;
+        }
+      }
+
+      if (mouse.active) {
+        const d = dist(this, mouse);
+        const avoidR = 140 * sizeMul;
+        if (d < avoidR && d > 0) {
+          const f = (avoidR - d)/avoidR;
+          ax += (this.x - mouse.x)/d * f * 1.0;
+          ay += (this.y - mouse.y)/d * f * 1.0;
+        }
+      }
+
+      if (toggles.seaweed.checked) {
+        for (const sw of seaweeds) {
+          const f = sw.avoidForce(this.x, this.y);
+          ax += f.x; ay += f.y;
+        }
+      }
+
+      if (toggles.rocks.checked) {
+        const f = rockAvoidForce(this.x, this.y);
+        ax += f.x; ay += f.y;
+      }
+
+      if (toggles.feed.checked) {
+        const f = foodSeekForce(this.x, this.y);
+        ax += f.x; ay += f.y;
+        for (let i = foods.length - 1; i >= 0; i--) {
+          if (Math.hypot(this.x - foods[i].x, this.y - foods[i].y) < 12 * sizeMul * (this.growthLevel + 1)) {
+            foods.splice(i, 1);
+            this.eat();
+            break;
+          }
+        }
+      }
+
+      if (toggles.ripple.checked) {
+        const f = rippleFleeForce(this.x, this.y);
+        ax += f.x; ay += f.y;
+      }
+
+      if (this.isRed) {
+        let avgVx=0, avgVy=0, count=0;
+        for (const other of fishes) {
+          if (!other.isRed) { avgVx += other.vx; avgVy += other.vy; count++; }
+        }
+        if (count > 0) {
+          avgVx /= count; avgVy /= count;
+          ax += (-avgVx*1.5 - this.vx)*0.05;
+          ay += (-avgVy*1.5 - this.vy)*0.05;
+        }
+        this.wanderPhase += 0.02;
+        ax += Math.sin(this.wanderPhase)*0.02;
+        ay += Math.cos(this.wanderPhase*0.6)*0.02;
+      } else {
+        this.wanderPhase += 0.015;
+        ax += Math.sin(this.wanderPhase)*0.015;
+        ay += Math.cos(this.wanderPhase*0.7)*0.015;
+      }
+
+      this.vx += ax; this.vy += ay;
+      const speed = Math.hypot(this.vx, this.vy);
+      const limit = this.maxSpeed * speedMul;
+      if (speed > limit) { this.vx = (this.vx/speed)*limit; this.vy = (this.vy/speed)*limit; }
+      if (speed < 0.3*speedMul) {
+        const a = Math.atan2(this.vy, this.vx) || 0;
+        this.vx = Math.cos(a)*0.3*speedMul;
+        this.vy = Math.sin(a)*0.3*speedMul;
+      }
+
+      this.x += this.vx * speedMul; this.y += this.vy * speedMul;
+      const m = 60;
+      if (this.x < -m) this.x = W + m;
+      if (this.x > W + m) this.x = -m;
+      if (this.y < -m) this.y = H + m;
+      if (this.y > H + m) this.y = -m;
+    }
+    draw(ctx, sizeMul) {
+      const angle = Math.atan2(this.vy, this.vx);
+      const s = this.baseSize * sizeMul;
+      const color = this.isRed ? '#e10600' : '#4a5a6e';
+      const glow = this.growthLevel;
+      drawOutlineFish(ctx, this.x, this.y, angle, s, color, this.isRed, glow);
+    }
+  }
+
+  let fishes = [];
+  function setFishCount(n) {
+    const target = clamp(Math.round(n), 10, 150);
+    const red = fishes.filter(f => f.isRed);
+    const black = fishes.filter(f => !f.isRed);
+    while (black.length < target) { const f = new Fish(false); black.push(f); }
+    if (black.length > target) black.length = target;
+    fishes = [...black, ...red];
+  }
+  for (let i = 0; i < 18; i++) fishes.push(new Fish(false));
+  fishes.push(new Fish(true));
+
+  // ===================== BUBBLES =====================
+  const bubbles = Array.from({ length: 20 }, () => ({
+    x: rand(0, W), y: rand(0, H), r: rand(1.2, 3.5),
+    spd: rand(0.2, 0.8), w: rand(0, Math.PI*2), ws: rand(0.8, 2.2)
+  }));
+  function drawBubbles() {
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    for (const b of bubbles) {
+      b.y -= b.spd; b.w += b.ws*0.016;
+      const x = b.x + Math.sin(b.w)*10;
+      if (b.y < -10) { b.y = H+10; b.x = rand(0,W); }
+      ctx.beginPath(); ctx.arc(x,b.y,b.r,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath(); ctx.arc(x-b.r*0.25,b.y-b.r*0.25,b.r*0.2,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    }
+  }
+
+  // ===================== UI BINDING =====================
+  let speedMul = 0.7, sizeMul = 0.7;
+  const countIn = document.getElementById('count'), speedIn = document.getElementById('speed'), sizeIn = document.getElementById('size');
+  const countVal = document.getElementById('countVal'), speedVal = document.getElementById('speedVal'), sizeVal = document.getElementById('sizeVal');
+  countIn.addEventListener('input', e => { const v = parseInt(e.target.value,10); countVal.textContent=v; setFishCount(v); });
+  speedIn.addEventListener('input', e => { speedMul = parseFloat(e.target.value); speedVal.textContent = speedMul.toFixed(1); });
+  sizeIn.addEventListener('input', e => { sizeMul = parseFloat(e.target.value); sizeVal.textContent = sizeMul.toFixed(1); });
+
+  // ===================== MAIN LOOP =====================
+  function frame() {
+    ctx.clearRect(0,0,W,H);
+    const t = performance.now();
+
+    if (toggles.light.checked) drawLightRays(t);
+    if (toggles.rocks.checked) drawRocks();
+    if (toggles.seaweed.checked) {
+      for (const sw of seaweeds) sw.draw(t * 0.001);
+    }
+
+    // Whale (background layer)
+    if (toggles.whale.checked) {
+      whale.update();
+      whale.draw(t);
+    }
+
+    updateFood();
+    if (toggles.feed.checked) drawFood();
+    updateRipples();
+    if (toggles.ripple.checked) drawRipples();
+    updateRain();
+    if (toggles.rain.checked) drawRain();
+
+    // Penguins (swimming in the water)
+    if (toggles.penguin.checked) {
+      for (const p of penguins) {
+        p.update();
+        p.draw();
+      }
+    }
+
+    for (const f of fishes) f.update(fishes, speedMul, sizeMul);
+    for (const f of fishes) f.draw(ctx, sizeMul);
+
+    drawBubbles();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
