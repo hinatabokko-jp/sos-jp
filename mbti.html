@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>みんなでMBTI性格診断 ✨ 16タイプ動物キャラ診断</title>
+  <title>みんなでMBTI診断 ✨</title>
   <style>
     /* ==========================================================================
        カラー変数・基本設定（目に優しいダークモード×クールブルー＆パステルアクセント）
@@ -20,6 +20,8 @@
       --accent-purple: #a78bfa;
       --accent-pink: #f472b6;
       --accent-amber: #fbbf24;
+      --accent-green: #34d399;
+      --group-color: var(--accent-blue);
       --border-color: rgba(148, 163, 184, 0.2);
       --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
       --radius-lg: 20px;
@@ -120,13 +122,6 @@
     /* ==========================================================================
        スタート画面
        ========================================================================== */
-    .hero-icons {
-      font-size: 2.6rem;
-      text-align: center;
-      margin-bottom: 12px;
-      letter-spacing: 8px;
-    }
-
     .intro-text {
       text-align: center;
       color: var(--text-sub);
@@ -269,7 +264,7 @@
 
     .progress-bar-fill {
       height: 100%;
-      width: 5%;
+      width: 3%;
       background: linear-gradient(90deg, #38bdf8, #2dd4bf);
       border-radius: 999px;
       transition: width 0.35s ease;
@@ -357,6 +352,21 @@
     /* ==========================================================================
        結果画面
        ========================================================================== */
+    /* グループのイメージカラーは #screen-result に --group-color として設定される */
+    #screen-result {
+      --group-color: var(--accent-blue);
+    }
+
+    #screen-result .card {
+      border: 2px solid var(--group-color);
+      border-color: color-mix(in oklab, var(--group-color) 75%, transparent);
+      box-shadow:
+        var(--shadow-card),
+        0 0 0 4px color-mix(in oklab, var(--group-color) 10%, transparent),
+        0 0 40px -12px color-mix(in oklab, var(--group-color) 85%, transparent);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
     .result-header {
       text-align: center;
       padding-bottom: 20px;
@@ -371,37 +381,58 @@
       margin-bottom: 6px;
     }
 
-    .result-animal-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 92px;
-      height: 92px;
-      font-size: 3.4rem;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(167, 139, 250, 0.2));
-      border: 2px solid rgba(56, 189, 248, 0.4);
-      border-radius: 50%;
-      margin: 10px auto 12px;
-      box-shadow: 0 0 25px rgba(56, 189, 248, 0.25);
-    }
-
     .result-code {
       display: inline-block;
-      font-size: 0.95rem;
+      font-size: clamp(2.2rem, 9vw, 3.2rem);
       font-weight: 800;
-      letter-spacing: 0.12em;
+      line-height: 1.1;
+      letter-spacing: 0.14em;
       color: var(--bg-main);
       background: linear-gradient(135deg, #38bdf8, #2dd4bf);
-      padding: 3px 14px;
+      padding: 6px 20px 9px 26px;
       border-radius: 999px;
+      margin-bottom: 0;
+      box-shadow: 0 10px 26px -10px rgba(56, 189, 248, 0.7);
+    }
+
+    .result-typename {
+      font-size: clamp(1.6rem, 6vw, 2.2rem);
+      font-weight: 800;
+      /* ふりがな（ルビ）1行ぶんの縦幅をあけて、コードとの間を広くとる */
+      margin-top: clamp(2.2rem, 6vw, 2.2rem);
+      line-height: 1.3;
+      color: var(--text-main);
+      letter-spacing: 0.06em;
       margin-bottom: 8px;
     }
 
-    .result-title {
-      font-size: clamp(1.5rem, 5vw, 2rem);
-      font-weight: 800;
-      color: var(--text-main);
-      margin-bottom: 6px;
+    .result-typename ruby rt {
+      font-size: 0.52em;
+    }
+
+    .group-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 5px 14px;
+      font-size: 0.84rem;
+      font-weight: bold;
+      color: var(--group-color);
+      background-color: rgba(148, 163, 184, 0.18);
+      background-color: color-mix(in oklab, var(--group-color) 16%, transparent);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-color: color-mix(in oklab, var(--group-color) 45%, transparent);
+      border-radius: 999px;
+    }
+
+    .group-dot {
+      flex-shrink: 0;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--group-color);
+      box-shadow: 0 0 10px var(--group-color);
     }
 
     .result-catchphrase {
@@ -567,7 +598,7 @@
   <div class="app-container">
     <header>
       <div class="app-badge">家族みんなで楽しめる性格タイプ診断</div>
-      <h1>16タイプ動物キャラ診断 ✨</h1>
+      <h1>MBTI診断 ✨</h1>
     </header>
 
     <!-- ======================================================================
@@ -575,10 +606,9 @@
          ====================================================================== -->
     <section id="screen-start" class="screen active">
       <div class="card">
-        <div class="hero-icons">🐬🦉🦁🐢</div>
         <p class="intro-text">
-          20個のしつもんに答えるだけで、あなたの<strong>「心のタイプ」</strong>と<br>
-          <strong>「ぴったりな動物キャラクター」</strong>がわかるよ！<br>
+          30個のしつもんに答えるだけで、<br>
+          あなたの<strong>「心のタイプ」</strong>がわかるよ！<br>
           おうちの人やお友だちと、順番にやってみよう！
         </p>
 
@@ -602,7 +632,7 @@
           </div>
           <div class="tips-item">
             <span>⏱️</span>
-            <span>かかる時間は<strong>約2〜3分</strong>（ぜんぶで20問）です。</span>
+            <span>かかる時間は<strong>約3〜4分</strong>（ぜんぶで30問）です。</span>
           </div>
         </div>
 
@@ -618,8 +648,8 @@
     <section id="screen-quiz" class="screen">
       <div class="card">
         <div class="progress-header">
-          <span id="progress-count" class="progress-count">第 1 問 / 全 20 問</span>
-          <span id="progress-percent" class="progress-percent">5%</span>
+          <span id="progress-count" class="progress-count">第 1 問 / 全 30 問</span>
+          <span id="progress-percent" class="progress-percent">3%</span>
         </div>
         <div class="progress-bar-bg">
           <div id="progress-bar-fill" class="progress-bar-fill"></div>
@@ -667,10 +697,13 @@
       <div class="card">
         <div class="result-header">
           <div id="result-user" class="result-user">あなたのタイプは…！</div>
-          <div id="result-animal-badge" class="result-animal-badge">🐬</div>
           <div><span id="result-code" class="result-code">ENFP</span></div>
-          <h2 id="result-title" class="result-title">わくわく冒険家 イルカ</h2>
+          <h2 id="result-typename" class="result-typename"><ruby>運動家<rt>うんどうか</rt></ruby></h2>
           <p id="result-catchphrase" class="result-catchphrase">「たのしそう！」を見つけ出す天才</p>
+          <div id="result-group-badge" class="group-badge">
+            <span class="group-dot"></span>
+            <span id="result-group-name">外交官グループ（緑）</span>
+          </div>
         </div>
 
         <!-- 4つの心のバランス -->
@@ -717,13 +750,14 @@
   <script>
     /**
      * ==========================================================================
-     * 1. 質問データ（全20問：4つの軸 × 各5問）
+     * 1. 質問データ（全30問：E-I 8問 / S-N 8問 / T-F 7問 / J-P 7問）
      * axis: 'EI' | 'SN' | 'TF' | 'JP'
      * direction: 1 のとき「そう思う」で左側(E, S, T, J)に加点、-1 のとき右側(I, N, F, P)に加点
      * ==========================================================================
      */
     const QUESTIONS = [
-      // --- E（外向） vs I（内向）：エネルギーの向き（5問） ---
+      // ※もとの20問の順番と文面はそのまま、各軸のうしろに10問を追加
+      // --- E（外向）vs I（内向）：エネルギーの向き（8問） ---
       {
         emoji: "🎉",
         text: "お休みの日は、お友だちや家族とみんなでワイワイ出かけると元気がわいてくる！",
@@ -754,8 +788,25 @@
         axis: "EI",
         direction: 1
       },
-
-      // --- S（感覚） vs N（直観）：ものの見方・興味の持ち方（5問） ---
+      {
+        emoji: "🤫",
+        text: "先生がしつもんしたとき、まわりを見てから手をあげることが多い。",
+        axis: "EI",
+        direction: -1
+      },
+      {
+        emoji: "🍀",
+        text: "休み時間は、教室や友だちの輪でおしゃべりしているとあっという間に時間がすぎる。",
+        axis: "EI",
+        direction: 1
+      },
+      {
+        emoji: "🔦",
+        text: "めずらしい遊びを見つけたら、まず自分ひとりでこっそり試してから人に教えたくなる。",
+        axis: "EI",
+        direction: -1
+      },
+      // --- S（感覚）vs N（直観）：ものの見方・興味の持ち方（8問） ---
       {
         emoji: "🔍",
         text: "お話や説明を聞くときは、「いつ・どこで・なにをしたか」をハッキリ知りたい。",
@@ -786,8 +837,25 @@
         axis: "SN",
         direction: 1
       },
-
-      // --- T（思考） vs F（感情）：決め方の基準（5問） ---
+      {
+        emoji: "🌌",
+        text: "「10年後の未来はどうなっているかな？」と考えるのがわくわくする。",
+        axis: "SN",
+        direction: -1
+      },
+      {
+        emoji: "📖",
+        text: "図かんを読むなら、絵だけより、くわしく書いてある説明のページをじっくり読むのが好き。",
+        axis: "SN",
+        direction: 1
+      },
+      {
+        emoji: "🎮",
+        text: "新しいゲームは、まず決められたルールを覚えてから遊ぶほうが楽しい。",
+        axis: "SN",
+        direction: 1
+      },
+      // --- T（思考）vs F（感情）：決め方の基準（7問） ---
       {
         emoji: "⚖️",
         text: "ゲームやスポーツのルールは、仲良しの友だちであっても公平に守るべきだと思う。",
@@ -818,8 +886,19 @@
         axis: "TF",
         direction: 1
       },
-
-      // --- J（判断） vs P（知覚）：行動のスタイル（5問） ---
+      {
+        emoji: "🫶",
+        text: "テストの点数より、「お友だちと仲良くできたか」のほうが気になる。",
+        axis: "TF",
+        direction: -1
+      },
+      {
+        emoji: "🧠",
+        text: "グループで話し合うときは、だれが言ったかよりも「その考えは正しいか」で決めたい。",
+        axis: "TF",
+        direction: 1
+      },
+      // --- J（判断）vs P（知覚）：行動のスタイル（7問） ---
       {
         emoji: "📅",
         text: "宿題やお手伝いは、遊ぶ前にさっさと終わらせてスッキリしたい！",
@@ -849,7 +928,19 @@
         text: "机の上やカバンの中は、どこに何があるか決まっていて整理されているほうが好き。",
         axis: "JP",
         direction: 1
-      }
+      },
+      {
+        emoji: "🗓️",
+        text: "旅行や遠足の予定は、細かい時間まで決まっているほうが安心する。",
+        axis: "JP",
+        direction: 1
+      },
+      {
+        emoji: "✏️",
+        text: "宿題は、好きな科目から気分にまかせて手をつけることが多い。",
+        axis: "JP",
+        direction: -1
+      },
     ];
 
     /**
@@ -859,181 +950,172 @@
      */
     const TYPE_PROFILES = {
       ISTJ: {
-        emoji: "🐢",
-        title: "コツコツ努力家 カメ",
         catchphrase: "約束はぜったい守る！みんなが頼りにするしっかり者",
         trait: "ルールや約束をきちんと守り、任されたことを最後までやりとげるまじめな性格です。あわてず一歩ずつ進むので、まわりから「あなたがいれば安心！」ととても信頼されています。",
         strength: "計画を立ててコツコツ続ける力、細かいところにもよく気づく観察力、ウソをつかない誠実さ。",
         hint: "いつもがんばり屋さんなので、たまには「まあいっか！」と肩の力を抜いてリラックスする時間も作ってみてね。",
         matchCode: "ESFP",
-        matchName: "人気者エンターテイナー ペンギン 🐧",
-        matchDesc: "まじめなあなたに、ペンギンタイプが明るい笑顔と楽しいサプライズを運んでくれます！"
+        matchDesc: "まじめなあなたに、エンターテイナータイプが明るい笑顔と楽しいサプライズを運んでくれます！"
       },
       ISFJ: {
-        emoji: "🦌",
-        title: "思いやりサポーター シカ",
         catchphrase: "まわりの笑顔がいちばんの宝物！心やさしい守り手",
         trait: "まわりの人のちょっとした変化にすぐ気づき、そっと手を差し伸べられるやさしい性格です。目立とうとしなくても、あなたの気くばりのおかげでクラスや家族が温かくなっています。",
         strength: "人の気持ちを大切にするやさしさ、ていねいに物事を進める力、困っている人を放っておけない行動力。",
         hint: "人のためにがんばりすぎてつかれることがあるかも。自分の「やりたいこと」も遠慮せずに伝えてみよう！",
         matchCode: "ESTP",
-        matchName: "チャレンジ冒険王 チーター 🐆",
-        matchDesc: "やさしいあなたを、チータータイプがぐいぐい引っ張って新しい世界を見せてくれます！"
+        matchDesc: "やさしいあなたを、起業家タイプがぐいぐい引っ張って新しい世界を見せてくれます！"
       },
       INFJ: {
-        emoji: "🦉",
-        title: "やさしい見守り役 フクロウ",
         catchphrase: "心の奥まで見通す、静かで温かいアイデアマン",
         trait: "ふだんは落ち着いていて穏やかですが、心の中ではいろいろなことを深く考えています。「みんなが幸せになるにはどうしたらいいかな？」と想像するのが得意な、やさしい知恵袋です。",
         strength: "人の気持ちを深く理解する共感力、先のことをイメージする想像力、大切な人のために努力できる芯の強さ。",
         hint: "ひとりで考えこみすぎたら、信頼できる家族や友だちに気持ちを話すと心がスッと軽くなるよ。",
         matchCode: "ENFP",
-        matchName: "わくわく冒険家 イルカ 🐬",
-        matchDesc: "イルカタイプの明るさとエネルギーが、あなたの素敵なアイデアを一緒に形にしてくれます！"
+        matchDesc: "運動家タイプの明るさとエネルギーが、あなたの素敵なアイデアを一緒に形にしてくれます！"
       },
       INTJ: {
-        emoji: "🐺",
-        title: "クールな作戦マスター オオカミ",
         catchphrase: "ゴールまでの作戦はバッチリ！ひらめきと知恵のリーダー",
         trait: "「どうすればもっと良くなるかな？」と考えるのが大好きな研究家タイプです。自分の考えをしっかり持っていて、むずかしい問題でも作戦を立ててクリアしていく力があります。",
         strength: "先を見通して作戦を立てる力、集中して物事を深く調べる探究心、自分の意見をしっかり持てる自立心。",
         hint: "自分の考えを言葉にしてまわりと分け合うと、もっとたくさんの仲間が応援してくれるようになるよ！",
         matchCode: "ENFP",
-        matchName: "わくわく冒険家 イルカ 🐬",
-        matchDesc: "クールなあなたの作戦を、イルカタイプが楽しく盛り上げて最高のチームになれます！"
+        matchDesc: "クールなあなたの作戦を、運動家タイプが楽しく盛り上げて最高のチームになれます！"
       },
       ISTP: {
-        emoji: "🐈",
-        title: "器用なひらめき職人 ネコ",
         catchphrase: "ピンチでも冷静！手を動かして解決するクールな達人",
         trait: "自分のペースを大切にする自由人です。工作やゲーム、スポーツなど、実際にさわったり動かしたりしながら「なるほど、こうなってるのか！」とコツをつかむのがとても上手です。",
         strength: "ピンチでもあわてない冷静さ、道具やルールを使いこなす器用さ、ムダをはぶいてスピーディに動く力。",
         hint: "まわりの人に「今こんなことを考えてるよ」と少しだけ教えてあげると、誤解されずにさらに仲良くなれるよ！",
         matchCode: "ESFJ",
-        matchName: "みんなのまとめ役 イヌ 🐶",
-        matchDesc: "マイペースなあなたを、イヌタイプが温かく見守りながらサポートしてくれます！"
+        matchDesc: "マイペースなあなたを、領事タイプが温かく見守りながらサポートしてくれます！"
       },
       ISFP: {
-        emoji: "🐇",
-        title: "マイペース芸術家 ウサギ",
         catchphrase: "「好き！」の気持ちを大切にする、やさしいセンスの持ち主",
         trait: "おだやかでやさしい雰囲気を持ち、絵や音楽、自然など「きれいだな・楽しいな」と感じる心が豊かなタイプです。人をきめつけず、それぞれの個性をそのまま受け入れられます。",
         strength: "豊かな感性とセンス、今この瞬間を楽しむ力、相手を思いやるやさしい空気づくり。",
         hint: "「これが好き！」「こうしたい！」という気持ちをもっと自信を持って表に出してみよう！",
         matchCode: "ENFJ",
-        matchName: "太陽の応援団長 ライオン 🦁",
-        matchDesc: "ライオンタイプがあなたの素敵なセンスを見つけて、たくさんほめて伸ばしてくれます！"
+        matchDesc: "主人公タイプがあなたの素敵なセンスを見つけて、たくさんほめて伸ばしてくれます！"
       },
       INFP: {
-        emoji: "🦄",
-        title: "ゆめみる物語作家 ユニコーン",
         catchphrase: "豊かな想像力とやさしい心で、世界をカラフルにいろどる人",
         trait: "頭の中に楽しい物語やアイデアがたくさん広がっているロマンチストです。自分の「大切な気持ち」をとても大事にしていて、困っている人や動物にそっとよりそう優しさがあります。",
         strength: "豊かな想像力と創造力、人の痛みに気づける深い優しさ、自分の信じる道を大切にする純粋さ。",
         hint: "頭の中の素敵なアイデアを、絵や日記、工作など少しずつ形にしてみるともっと楽しくなるよ！",
         matchCode: "ENFJ",
-        matchName: "太陽の応援団長 ライオン 🦁",
-        matchDesc: "やさしいあなたを、ライオンタイプが力強く応援して夢をかなえる手伝いをしてくれます！"
+        matchDesc: "やさしいあなたを、主人公タイプが力強く応援して夢をかなえる手伝いをしてくれます！"
       },
       INTP: {
-        emoji: "🦊",
-        title: "ふしぎ大好き博士 キツネ",
         catchphrase: "「なんで？どうして？」が止まらない！知恵と発想の発明家",
         trait: "気になったことがあると、「どうしてそうなるんだろう？」と納得いくまで考えたくなる好奇心いっぱいの博士タイプです。ほかの人が思いつかないユニークなアイデアを生み出します。",
         strength: "ものごとの仕組みを見抜く思考力、ユニークな発想力、知識をどんどん吸収する好奇心。",
         hint: "考えるのが楽しすぎて準備を忘れちゃうこともあるかも？大事な予定だけはメモしておくと安心だね！",
         matchCode: "ENTJ",
-        matchName: "頼れるキャプテン ワシ 🦅",
-        matchDesc: "あなたのすごいアイデアを、ワシタイプが現実の計画にして一緒に成功させてくれます！"
+        matchDesc: "あなたのすごいアイデアを、指揮官タイプが現実の計画にして一緒に成功させてくれます！"
       },
       ESTP: {
-        emoji: "🐆",
-        title: "チャレンジ冒険王 チーター",
         catchphrase: "考えるよりまず行動！スリルと楽しさを見つけるスピードスター",
         trait: "じっとしているより、体を動かしたり新しいことにチャレンジしたりするのが大好き！どんな場面でもパッと対応できる行動力があり、まわりの人をワクワクさせるムードメーカーです。",
         strength: "すぐに行動できるスピード感、どんな状況も楽しむポジティブさ、まわりを巻きこむエネルギー。",
         hint: "勢いで進むのも素敵だけど、大切な場面では「ちょっとだけ一呼吸」おいて確認するとさらに完璧！",
         matchCode: "ISFJ",
-        matchName: "思いやりサポーター シカ 🦌",
-        matchDesc: "あなたの行動力と、シカタイプの細やかな気くばりが合わさると最強のペアになります！"
+        matchDesc: "あなたの行動力と、擁護者タイプの細やかな気くばりが合わさると最強のペアになります！"
       },
       ESFP: {
-        emoji: "🐧",
-        title: "人気者エンターテイナー ペンギン",
         catchphrase: "みんなを笑顔にする天才！毎日をお祭りみたいに楽しむ人",
         trait: "明るい笑顔と元気なパワーで、いるだけでその場がパッと華やかになる人気者です。お友だちと楽しくすごすことが大好きで、みんなを喜ばせるアイデアを次々に思いつきます。",
         strength: "まわりを明るくする笑顔と社交性、今を思いきり楽しむ力、人を楽しませるサービス精神。",
         hint: "楽しいことがいっぱいで後回しにしがちな宿題や片づけは、「10分だけやる！」と決めるとすぐ終わるよ！",
         matchCode: "ISTJ",
-        matchName: "コツコツ努力家 カメ 🐢",
-        matchDesc: "カメタイプがしっかりサポートしてくれるので、あなたは安心して思いきり輝けます！"
+        matchDesc: "管理者タイプがしっかりサポートしてくれるので、あなたは安心して思いきり輝けます！"
       },
       ENFP: {
-        emoji: "🐬",
-        title: "わくわく冒険家 イルカ",
         catchphrase: "「たのしそう！」を見つけ出す天才！自由とひらめきのムードメーカー",
         trait: "好奇心がいっぱいで、新しいことや楽しいことを見つけるのが大得意！人なつっこくて誰とでもすぐ仲良くなれるので、まわりにはいつも笑顔の輪が広がっています。",
         strength: "豊かなひらめきと想像力、誰とでも仲良くなれるコミュニケーション力、まわりを元気にする明るさ。",
         hint: "いろんなことに興味がわくぶん、途中で気が変わっちゃうことも。1つだけでも「最後までやりきる！」と決めると自信がつくよ！",
         matchCode: "INFJ",
-        matchName: "やさしい見守り役 フクロウ 🦉",
-        matchDesc: "フクロウタイプがあなたのアイデアをじっくり聞いて、素敵な形にまとめてくれます！"
+        matchDesc: "提唱者タイプがあなたのアイデアをじっくり聞いて、素敵な形にまとめてくれます！"
       },
       ENTP: {
-        emoji: "🐒",
-        title: "ひらめき発明王 サル",
         catchphrase: "「こうしたらもっと面白くない？」常識をこえるアイデアマン",
         trait: "知恵がまわって、ゲームやクイズ、新しい遊び方を考えるのが大好きな発明家タイプです。「なんでこう決まってるんだろう？」と疑問を持ち、もっと楽しくする工夫を次々に見つけます。",
         strength: "あっと驚くアイデアを生み出す発想力、頭を柔らかくして考える力、ピンチをチャンスに変える機転。",
         hint: "おしゃべりや議論が楽しくてつい言いすぎちゃうときは、相手の気持ちにもちょっと目を向けてみよう！",
         matchCode: "INFJ",
-        matchName: "やさしい見守り役 フクロウ 🦉",
-        matchDesc: "あなたの自由な発想を、フクロウタイプが温かく受け止めて良い方向に導いてくれます！"
+        matchDesc: "あなたの自由な発想を、提唱者タイプが温かく受け止めて良い方向に導いてくれます！"
       },
       ESTJ: {
-        emoji: "🐻",
-        title: "しっかりリーダー クマ",
         catchphrase: "みんなをまとめる頼れる大黒柱！ルールと正義のキャプテン",
         trait: "責任感が強く、目標に向かってテキパキと物事を進めるリーダータイプです。困っているグループがあれば「よし、こうしよう！」と声をかけて、みんなを正しい方向へ導きます。",
         strength: "みんなをまとめるリーダーシップ、約束や時間を守る誠実さ、目標をやりぬく実行力。",
         hint: "人によって進むスピードややり方がちがうこともあるよ。「そんな考え方もあるんだね」と受け入れるとさらに素敵なリーダーに！",
         matchCode: "ISFP",
-        matchName: "マイペース芸術家 ウサギ 🐇",
-        matchDesc: "ウサギタイプのやわらかい優しさが、がんばり屋のあなたをホッと癒やしてくれます！"
+        matchDesc: "冒険家タイプのやわらかい優しさが、がんばり屋のあなたをホッと癒やしてくれます！"
       },
       ESFJ: {
-        emoji: "🐶",
-        title: "みんなのまとめ役 イヌ",
         catchphrase: "「みんな仲良しがいちばん！」気くばり上手なクラスの太陽",
         trait: "お友だちや家族のことが大好きで、みんなが楽しく仲良くすごせるように自然と動ける優しいリーダーです。お礼やあいさつもきちんとできて、まわりからとても愛されます。",
         strength: "まわりをよく見て気くばりする力、チームを仲良くまとめる協力性、約束を守るまじめさ。",
         hint: "みんなに気をくばりすぎて自分がガマンしすぎないように、自分の好きなことも思いきり楽しんでね！",
         matchCode: "ISTP",
-        matchName: "器用なひらめき職人 ネコ 🐈",
-        matchDesc: "ネコタイプのクールで頼もしい行動力が、いつもがんばるあなたを助けてくれます！"
+        matchDesc: "巨匠タイプのクールで頼もしい行動力が、いつもがんばるあなたを助けてくれます！"
       },
       ENFJ: {
-        emoji: "🦁",
-        title: "太陽の応援団長 ライオン",
         catchphrase: "みんなのいいところを見つけて伸ばす、熱くてやさしいリーダー",
         trait: "人の良いところを見つけるのが上手で、「あなたならできるよ！」と心から応援できる温かいリーダーです。みんなと一緒に力を合わせて目標を達成することに大きな喜びを感じます。",
         strength: "人を励まし勇気づける力、相手の気持ちに共感するやさしさ、みんなを引っ張る情熱。",
         hint: "ほかの人のためにたくさんエネルギーを使うタイプだから、しっかり睡眠と休息をとってパワーを充電しよう！",
         matchCode: "INFP",
-        matchName: "ゆめみる物語作家 ユニコーン 🦄",
-        matchDesc: "ユニコーンタイプの豊かな想像力と優しさが、あなたの熱い想いとぴったり響き合います！"
+        matchDesc: "仲介者タイプの豊かな想像力と優しさが、あなたの熱い想いとぴったり響き合います！"
       },
       ENTJ: {
-        emoji: "🦅",
-        title: "頼れるキャプテン ワシ",
         catchphrase: "大きな夢に向かって一直線！未来を切りひらく指揮官",
         trait: "高い目標に向かって作戦を立て、みんなを引っ張っていく力強いキャプテンです。「どうすれば成功できるか？」をすばやく考え、むずかしいことにも堂々と立ち向かいます。",
         strength: "目標を達成する強い意志、全体を見渡して作戦を立てる力、決断力と行動力。",
         hint: "ゴールに向かって進む途中で、まわりの人の「気持ち」や「ペース」にも少し耳をかたむけると最高のチームになるよ！",
         matchCode: "INTP",
-        matchName: "ふしぎ大好き博士 キツネ 🦊",
-        matchDesc: "キツネタイプの鋭い知恵とアイデアが、あなたの大きな目標達成を強力にサポートします！"
+        matchDesc: "論理学者タイプの鋭い知恵とアイデアが、あなたの大きな目標達成を強力にサポートします！"
       }
+    };
+
+    /**
+     * ==========================================================================
+     * 2-2. タイプ名（〇〇者）とグループのイメージカラー
+     * ==========================================================================
+     */
+    const TYPE_NAMES = {
+      ISTJ: { name: "管理者", kana: "かんりしゃ" },
+      ISFJ: { name: "擁護者", kana: "ようごしゃ" },
+      INFJ: { name: "提唱者", kana: "ていしょうしゃ" },
+      INTJ: { name: "建築家", kana: "けんちくか" },
+      ISTP: { name: "巨匠", kana: "きょしょう" },
+      ISFP: { name: "冒険家", kana: "ぼうけんか" },
+      INFP: { name: "仲介者", kana: "ちゅうかいしゃ" },
+      INTP: { name: "論理学者", kana: "ろんりがくしゃ" },
+      ESTP: { name: "起業家", kana: "きぎょうか" },
+      ESFP: { name: "エンターテイナー", kana: "えんたーていなー" },
+      ENFP: { name: "運動家", kana: "うんどうか" },
+      ENTP: { name: "討論者", kana: "とうろんしゃ" },
+      ESTJ: { name: "幹部", kana: "かんぶ" },
+      ESFJ: { name: "領事", kana: "りょうじ" },
+      ENFJ: { name: "主人公", kana: "しゅじんこう" },
+      ENTJ: { name: "指揮官", kana: "しきかん" }
+    };
+
+    // よくあるMBTI診断と同じ4グループ（16タイプを4つに分けたもの）
+    const GROUP_INFO = {
+      analyst:  { label: "分析家", colorName: "紫", colorVar: "--accent-purple" },
+      diplomat: { label: "外交官", colorName: "緑", colorVar: "--accent-green" },
+      sentinel: { label: "番人",   colorName: "青", colorVar: "--accent-blue" },
+      explorer: { label: "探検家", colorName: "黄", colorVar: "--accent-amber" }
+    };
+
+    const TYPE_GROUP_KEY = {
+      INTJ: "analyst", INTP: "analyst", ENTJ: "analyst", ENTP: "analyst",
+      INFJ: "diplomat", INFP: "diplomat", ENFJ: "diplomat", ENFP: "diplomat",
+      ISTJ: "sentinel", ISFJ: "sentinel", ESTJ: "sentinel", ESFJ: "sentinel",
+      ISTP: "explorer", ISFP: "explorer", ESTP: "explorer", ESFP: "explorer"
     };
 
     /**
@@ -1165,7 +1247,7 @@
      */
     function calculateAndShowResult() {
       // 各軸のスコア（プラスなら左側の文字、マイナスなら右側の文字）
-      // 1軸につき5問、各問最大2点なので理論上の範囲は -10 〜 +10
+      // 各問最大2点なので理論上の範囲は E-I・S-N が ±16、T-F・J-P が ±14
       const axisScores = {
         EI: 0,
         SN: 0,
@@ -1190,9 +1272,20 @@
       // ニックネーム反映
       const displayName = userNickname ? `${userNickname}さんのタイプは…！` : "あなたのタイプは…！";
       document.getElementById("result-user").textContent = displayName;
-      document.getElementById("result-animal-badge").textContent = profile.emoji;
       document.getElementById("result-code").textContent = mbtiCode;
-      document.getElementById("result-title").textContent = profile.title;
+
+      // 〇〇者というタイプ名（ふりがなつき）
+      const typeName = TYPE_NAMES[mbtiCode];
+      document.getElementById("result-typename").innerHTML =
+        `<ruby>${typeName.name}<rt>${typeName.kana}</rt></ruby>`;
+
+      // グループのイメージカラー
+      const group = GROUP_INFO[TYPE_GROUP_KEY[mbtiCode]];
+      document.getElementById("result-group-name").textContent =
+        `${group.label}グループ（${group.colorName}）`;
+      // 枠の色にも使えるよう、結果画面全体にグループカラーを設定
+      screenResult.style.setProperty("--group-color", `var(${group.colorVar})`);
+
       document.getElementById("result-catchphrase").textContent = `「${profile.catchphrase}」`;
 
       // 詳細テキスト反映
@@ -1200,19 +1293,21 @@
       document.getElementById("result-strength").textContent = profile.strength;
       document.getElementById("result-hint").textContent = profile.hint;
       document.getElementById("result-match-desc").textContent = profile.matchDesc;
-      document.getElementById("result-match-badge").textContent = `✨ ${profile.matchName}（${profile.matchCode}）`;
+      document.getElementById("result-match-badge").textContent =
+        `✨ ${TYPE_NAMES[profile.matchCode].name}（${profile.matchCode}）`;
 
       // 4つの指標のパーセンテージバーを描画
       renderAxesBars(axisScores);
 
       // シェア・コピー用テキスト生成
-      const namePrefix = userNickname ? `【${userNickname}のMBTI診断結果】` : "【MBTI動物キャラ診断結果】";
+      const namePrefix = userNickname ? `【${userNickname}のMBTI診断結果】` : "【MBTI診断結果】";
       lastResultSummaryText = 
 `${namePrefix}
-タイプ：${mbtiCode}（${profile.title} ${profile.emoji}）
+タイプ：${mbtiCode}（${typeName.name}）
+グループ：${group.label}グループ（イメージカラー：${group.colorName}）
 キャッチコピー：「${profile.catchphrase}」
 強み：${profile.strength}
-相性バッチリ：${profile.matchName}（${profile.matchCode}）`;
+相性バッチリ：${TYPE_NAMES[profile.matchCode].name}（${profile.matchCode}）`;
 
       showScreen(screenResult);
     }
@@ -1252,9 +1347,13 @@
       container.innerHTML = "";
 
       axesMeta.forEach(item => {
-        const score = scores[item.key]; // -10 〜 +10
-        // 0点のとき50%、±10点のとき95%/5%になるようにマッピング
-        let leftPercent = Math.round(50 + (score / 10) * 45);
+        const score = scores[item.key];
+        // その軸の満点（設問数 × 2点）を計算
+        const axisMax = QUESTIONS
+          .filter(q => q.axis === item.key)
+          .reduce((sum, q) => sum + 2, 0);
+        // 0点のとき50%、満点のとき95%/5%になるようにマッピング
+        let leftPercent = Math.round(50 + (score / axisMax) * 45);
         // 同点(0)でどちらかに決まった場合は51% vs 49%にして分かりやすくする
         if (leftPercent === 50) leftPercent = 51;
         const rightPercent = 100 - leftPercent;
