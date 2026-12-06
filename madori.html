@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>間取りづくり — おうち設計シミュレーター</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f0e8;
+  --surface: #fffdf8;
+  --ink: #2c2416;
+  --muted: #7a6e5f;
+  --accent: #c17817;
+  --accent-weak: color-mix(in oklab, var(--accent) 12%, var(--surface));
+  --line: color-mix(in oklab, var(--ink) 12%, transparent);
+  --grid-major: #c8c2b6;
+  --grid-minor: rgba(200, 194, 182, 0.35);
+  --room-fill: #e8e0d4;
+  --room-stroke: #5c4d3c;
+  --wall: #4a3f35;
+  --door: #8b7355;
+  --window: #a8c4d9;
+  --furniture: #b8a99a;
+  --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px -12px rgba(0,0,0,0.18);
+  --radius: 12px;
+  --canvas-bg: #faf8f3;
+  --canvas-grid-major: rgba(160, 152, 140, 0.35);
+  --canvas-grid-minor: rgba(180, 175, 165, 0.15);
+  --canvas-border: #5c4d3c;
+  --label-text: #3d3226;
+  --size-text: #7a6e5f;
+}
+
+[data-theme="dark"] {
+  --bg: #1a1814;
+  --surface: #2a2620;
+  --ink: #e8e0d4;
+  --muted: #a89a88;
+  --accent: #d4953a;
+  --accent-weak: color-mix(in oklab, var(--accent) 15%, var(--surface));
+  --line: color-mix(in oklab, var(--ink) 15%, transparent);
+  --grid-major: #4a443c;
+  --grid-minor: rgba(120, 112, 100, 0.2);
+  --room-fill: #3d3630;
+  --room-stroke: #a89a88;
+  --wall: #c4b8a8;
+  --door: #a09080;
+  --window: #7a9ab0;
+  --furniture: #9a8b7a;
+  --shadow: 0 1px 2px rgba(0,0,0,0.2), 0 8px 24px -12px rgba(0,0,0,0.5);
+  --canvas-bg: #2a2620;
+  --canvas-grid-major: rgba(160, 150, 135, 0.18);
+  --canvas-grid-minor: rgba(160, 150, 135, 0.08);
+  --canvas-border: #a89a88;
+  --label-text: #d4c8b8;
+  --size-text: #a89a88;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 0.6rem 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+header h1 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+header h1::before {
+  content: "";
+  display: inline-block;
+  width: 22px; height: 22px;
+  background: var(--accent);
+  border-radius: 4px;
+  opacity: 0.85;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0.35rem 0.9rem;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn:hover { background: var(--accent-weak); border-color: var(--accent); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-danger { background: #b23a2e; color: #fff; border-color: #b23a2e; }
+
+.btn-small {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.72rem;
+  border-radius: 6px;
+}
+
+main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 220px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.sidebar-section {
+  padding: 0.9rem 0.8rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.sidebar-section h3 {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.6rem;
+}
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.tool-btn {
+  aspect-ratio: 1;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  font-size: 0.65rem;
+  color: var(--ink);
+  transition: all 0.12s ease;
+  padding: 0.2rem;
+}
+
+.tool-btn:hover { border-color: var(--accent); background: var(--accent-weak); }
+.tool-btn.active { border-color: var(--accent); background: var(--accent-weak); box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 25%, transparent); }
+
+.tool-icon {
+  width: 24px; height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tool-icon svg { width: 100%; height: 100%; }
+
+/* Canvas area */
+.canvas-wrap {
+  flex: 1;
+  position: relative;
+  overflow: auto;
+  background: var(--canvas-bg);
+  transition: background 0.3s ease;
+}
+
+#floorCanvas {
+  position: absolute;
+  top: 40px; left: 40px;
+  background: rgba(255,255,255,0.35);
+  border: 2px solid var(--canvas-border);
+  border-radius: 2px;
+  box-shadow: var(--shadow);
+  cursor: crosshair;
+  transition: border-color 0.3s ease;
+}
+
+/* Properties panel */
+.props-panel {
+  position: fixed;
+  right: 16px; top: 64px;
+  width: 220px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1rem;
+  z-index: 20;
+  display: none;
+  user-select: none;
+}
+
+.props-panel.visible { display: block; }
+
+.props-panel h4 {
+  font-size: 0.85rem;
+  margin-bottom: 0.7rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--line);
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.props-panel h4:active {
+  cursor: grabbing;
+}
+
+.props-panel h4::before {
+  content: "⋮⋮";
+  color: var(--muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+}
+
+.prop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.prop-row label { color: var(--muted); }
+
+.prop-row input[type="number"] {
+  width: 70px;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+
+.prop-row input[type="color"] {
+  width: 50px; height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.prop-row input[type="text"] {
+  width: 100px;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+
+.prop-actions {
+  margin-top: 0.8rem;
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.prop-actions .btn { flex: 1; font-size: 0.75rem; padding: 0.3rem; min-width: 50px; }
+
+/* Tatami preset buttons */
+.tatami-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+}
+
+.tatami-grid .btn {
+  font-size: 0.7rem;
+  padding: 0.25rem 0.2rem;
+}
+
+/* Wall type selector */
+.wall-type-row {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.wall-type-row .btn {
+  flex: 1;
+  font-size: 0.72rem;
+  padding: 0.3rem;
+}
+
+.wall-type-row .btn.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+/* Scale indicator */
+.scale-bar {
+  position: fixed;
+  bottom: 16px; left: 240px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  z-index: 20;
+}
+
+/* Help text */
+.help-text {
+  position: fixed;
+  bottom: 16px; right: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  z-index: 20;
+  max-width: 280px;
+  line-height: 1.6;
+}
+
+/* Context menu */
+.ctx-menu {
+  position: fixed;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  z-index: 200;
+  display: none;
+  min-width: 150px;
+  overflow: hidden;
+}
+
+.ctx-menu-item {
+  padding: 0.5rem 0.9rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.ctx-menu-item:hover { background: var(--accent-weak); }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .sidebar { width: 180px; }
+  .tool-grid { grid-template-columns: repeat(2, 1fr); }
+  .props-panel { width: 180px; right: 8px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>間取りづくり</h1>
+  <div class="header-actions">
+    <button class="btn" id="themeBtn" onclick="app.toggleTheme()">🌙 ダーク</button>
+    <button class="btn" onclick="app.saveToFile()">セーブ</button>
+    <button class="btn" onclick="app.loadFromFile()">ロード</button>
+    <button class="btn" onclick="app.clearAll()">すべて消去</button>
+    <button class="btn btn-primary" onclick="app.exportImage()">画像で保存</button>
+  </div>
+  <input type="file" id="loadFileInput" accept=".json" style="display:none" onchange="app.handleFileLoad(event)">
+</header>
+
+<main>
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <h3>部屋・空間</h3>
+      <div class="tool-grid">
+        <button class="tool-btn" data-type="room" data-subtype="room" title="部屋">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" fill="#e8e0d4" stroke="#5c4d3c" stroke-width="1.5"/></svg></div>
+          <span>部屋</span>
+        </button>
+        <button class="tool-btn" data-type="room" data-subtype="toilet" title="トイレ">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2" fill="#d4e0e8" stroke="#5c4d3c" stroke-width="1.5"/></svg></div>
+          <span>トイレ</span>
+        </button>
+        <button class="tool-btn" data-type="room" data-subtype="bath" title="お風呂">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2" fill="#c8d8e8" stroke="#5c4d3c" stroke-width="1.5"/></svg></div>
+          <span>お風呂</span>
+        </button>
+        <button class="tool-btn" data-type="room" data-subtype="kitchen" title="キッチン">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" fill="#e8ddd4" stroke="#5c4d3c" stroke-width="1.5"/><line x1="8" y1="6" x2="8" y2="18" stroke="#5c4d3c" stroke-width="1"/></svg></div>
+          <span>キッチ</span>
+        </button>
+        <button class="tool-btn" data-type="room" data-subtype="entrance" title="玄関">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" fill="#e0d8cc" stroke="#5c4d3c" stroke-width="1.5"/><line x1="6" y1="16" x2="18" y2="16" stroke="#5c4d3c" stroke-width="1"/></svg></div>
+          <span>玄関</span>
+        </button>
+        <button class="tool-btn" data-type="room" data-subtype="hallway" title="廊下">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="20" fill="#ddd5c8" stroke="#5c4d3c" stroke-width="1.5"/></svg></div>
+          <span>廊下</span>
+        </button>
+        <button class="tool-btn" data-type="room" data-subtype="stairs" title="階段">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><polyline points="4,20 8,20 8,14 12,14 12,8 16,8 16,2 20,2" fill="none" stroke="#5c4d3c" stroke-width="2"/></svg></div>
+          <span>階段</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>仕切り</h3>
+      <div class="tool-grid">
+        <button class="tool-btn" data-type="divider" data-subtype="wall-external" title="外壁">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><line x1="4" y1="12" x2="20" y2="12" stroke="#4a3f35" stroke-width="4"/></svg></div>
+          <span>外壁</span>
+        </button>
+        <button class="tool-btn" data-type="divider" data-subtype="wall-internal" title="内壁">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><line x1="4" y1="12" x2="20" y2="12" stroke="#6b5b4a" stroke-width="2.5"/></svg></div>
+          <span>内壁</span>
+        </button>
+        <button class="tool-btn" data-type="divider" data-subtype="sliding" title="引き戸">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="8" fill="none" stroke="#8b7355" stroke-width="1.5"/><line x1="12" y1="8" x2="12" y2="16" stroke="#8b7355" stroke-width="1" stroke-dasharray="2,1"/></svg></div>
+          <span>引き戸</span>
+        </button>
+        <button class="tool-btn" data-type="divider" data-subtype="swing" title="開き戸">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="8" height="12" fill="none" stroke="#8b7355" stroke-width="1.5"/><path d="M14,6 Q20,12 14,18" fill="none" stroke="#8b7355" stroke-width="1" stroke-dasharray="2,2"/></svg></div>
+          <span>開き戸</span>
+        </button>
+        <button class="tool-btn" data-type="divider" data-subtype="window" title="窓">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="6" fill="#a8c4d9" stroke="#5c4d3c" stroke-width="1.5"/><line x1="12" y1="9" x2="12" y2="15" stroke="#5c4d3c" stroke-width="1"/></svg></div>
+          <span>窓</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>家具</h3>
+      <div class="tool-grid">
+        <button class="tool-btn" data-type="furniture" data-subtype="sofa" title="ソファ">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="8" rx="2" fill="#b8a99a" stroke="#5c4d3c" stroke-width="1.2"/></svg></div>
+          <span>ソファ</span>
+        </button>
+        <button class="tool-btn" data-type="furniture" data-subtype="bed" title="ベッド">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="10" rx="1" fill="#c8b8a8" stroke="#5c4d3c" stroke-width="1.2"/><line x1="4" y1="13" x2="20" y2="13" stroke="#5c4d3c" stroke-width="1"/></svg></div>
+          <span>ベッド</span>
+        </button>
+        <button class="tool-btn" data-type="furniture" data-subtype="desk" title="机">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="10" fill="none" stroke="#5c4d3c" stroke-width="1.5"/><line x1="4" y1="12" x2="20" y2="12" stroke="#5c4d3c" stroke-width="1"/></svg></div>
+          <span>机</span>
+        </button>
+        <button class="tool-btn" data-type="furniture" data-subtype="table" title="テーブル">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="5" y="9" width="14" height="8" rx="1" fill="#d4c8b8" stroke="#5c4d3c" stroke-width="1.2"/></svg></div>
+          <span>テーブル</span>
+        </button>
+        <button class="tool-btn" data-type="furniture" data-subtype="vanity" title="洗面台">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="6" y="10" width="12" height="8" rx="1" fill="#c8d4e0" stroke="#5c4d3c" stroke-width="1.2"/><circle cx="12" cy="7" r="2.5" fill="none" stroke="#5c4d3c" stroke-width="1.2"/></svg></div>
+          <span>洗面台</span>
+        </button>
+        <button class="tool-btn" data-type="furniture" data-subtype="tv" title="テレビ">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="10" rx="1" fill="#3a3a3a" stroke="#5c4d3c" stroke-width="1.2"/><line x1="12" y1="14" x2="12" y2="18" stroke="#5c4d3c" stroke-width="1.5"/><line x1="9" y1="18" x2="15" y2="18" stroke="#5c4d3c" stroke-width="1.5"/></svg></div>
+          <span>テレビ</span>
+        </button>
+        <button class="tool-btn" data-type="furniture" data-subtype="shelf" title="棚">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="1" fill="none" stroke="#5c4d3c" stroke-width="1.5"/><line x1="5" y1="10" x2="19" y2="10" stroke="#5c4d3c" stroke-width="1"/><line x1="5" y1="16" x2="19" y2="16" stroke="#5c4d3c" stroke-width="1"/></svg></div>
+          <span>棚</span>
+        </button>
+        <button class="tool-btn" data-type="furniture" data-subtype="washer" title="洗濯機">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2" fill="#d0dce8" stroke="#5c4d3c" stroke-width="1.5"/><circle cx="12" cy="13" r="4" fill="none" stroke="#5c4d3c" stroke-width="1.2"/><line x1="8" y1="6" x2="16" y2="6" stroke="#5c4d3c" stroke-width="1"/></svg></div>
+          <span>洗濯機</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>操作</h3>
+      <div class="tool-grid">
+        <button class="tool-btn active" data-type="select" title="選択">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><path d="M3,3 L10,21 L13,13 L21,10 Z" fill="none" stroke="#5c4d3c" stroke-width="1.5"/></svg></div>
+          <span>選択</span>
+        </button>
+        <button class="tool-btn" data-type="delete" title="削除">
+          <div class="tool-icon"><svg viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18" stroke="#b23a2e" stroke-width="2"/><line x1="18" y1="6" x2="6" y2="18" stroke="#b23a2e" stroke-width="2"/></svg></div>
+          <span>削除</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="floorCanvas" width="900" height="700"></canvas>
+  </div>
+</main>
+
+<div class="props-panel" id="propsPanel">
+  <h4 id="propTitle">プロパティ</h4>
+
+  <div class="prop-row">
+    <label>ラベル</label>
+    <input type="text" id="propLabel" placeholder="部屋名">
+  </div>
+
+  <div class="prop-row">
+    <label>幅 (cm)</label>
+    <input type="number" id="propWidth" min="10" max="1000" step="5">
+  </div>
+  <div class="prop-row">
+    <label>高さ (cm)</label>
+    <input type="number" id="propHeight" min="10" max="1000" step="5">
+  </div>
+
+  <!-- Tatami presets -- show only for rooms -->
+  <div id="tatamiSection" style="display:none;">
+    <div class="prop-row" style="margin-top:0.6rem;">
+      <label style="font-size:0.75rem;color:var(--muted);">畳数プリセット</label>
+    </div>
+    <div class="tatami-grid">
+      <button class="btn btn-small" onclick="app.setTatamiSize(4.5)">4.5畳</button>
+      <button class="btn btn-small" onclick="app.setTatamiSize(6)">6畳</button>
+      <button class="btn btn-small" onclick="app.setTatamiSize(8)">8畳</button>
+      <button class="btn btn-small" onclick="app.setTatamiSize(10)">10畳</button>
+      <button class="btn btn-small" onclick="app.setTatamiSize(12)">12畳</button>
+    </div>
+  </div>
+
+  <!-- Wall type selector -- show only for walls -->
+  <div id="wallTypeSection" style="display:none;">
+    <div class="prop-row" style="margin-top:0.6rem;">
+      <label style="font-size:0.75rem;color:var(--muted);">壁の種類</label>
+    </div>
+    <div class="wall-type-row">
+      <button class="btn btn-small" id="btnExternal" onclick="app.setWallType('wall-external')">外壁 20cm</button>
+      <button class="btn btn-small" id="btnInternal" onclick="app.setWallType('wall-internal')">内壁 15cm</button>
+    </div>
+  </div>
+
+  <div class="prop-row" style="margin-top:0.6rem;">
+    <label>色</label>
+    <input type="color" id="propColor">
+  </div>
+
+  <div class="prop-row">
+    <label>回転</label>
+    <span id="rotDisplay" style="font-size:0.8rem;color:var(--muted);">0°</span>
+  </div>
+
+  <div class="prop-actions">
+    <button class="btn" onclick="app.rotateSelected(90)" title="時計回り90度">↻ 90°</button>
+    <button class="btn" onclick="app.rotateSelected(-90)" title="反時計回り90度">↺ 90°</button>
+    <button class="btn btn-danger" onclick="app.deleteSelected()">削除</button>
+    <button class="btn" onclick="app.duplicateSelected()">複製</button>
+  </div>
+</div>
+
+<div class="scale-bar">1マス = 50cm（細線 = 5cm）</div>
+
+<div class="help-text">
+  ツールを選んでキャンバスをクリックして配置 → 自動で選択モードに戻ります。<br>
+  ドラッグで移動、右下の丸でリサイズ。<br>
+  選択後 ↻↺ ボタンで90度回転。<br>
+  右クリックでメニュー。
+</div>
+
+<div class="ctx-menu" id="ctxMenu">
+  <div class="ctx-menu-item" onclick="app.bringToFront()">最前面へ</div>
+  <div class="ctx-menu-item" onclick="app.sendToBack()">最背面へ</div>
+  <div class="ctx-menu-item" onclick="app.rotateSelected(90)">90度回転 ↻</div>
+  <div class="ctx-menu-item" onclick="app.rotateSelected(-90)">90度回転 ↺</div>
+  <div class="ctx-menu-item" onclick="app.duplicateSelected()">複製</div>
+  <div class="ctx-menu-item" onclick="app.deleteSelected()">削除</div>
+</div>
+
+<script>
+// ============================================================
+// Floor Plan Designer v3
+// ============================================================
+
+// 1畳 = 95.5cm x 95.5cm (user's convention)
+const TATAMI_SIZE = 95.5;
+
+// Grid: 5cm per snap, 50cm per major visual grid line
+const SNAP_CM = 5;
+const MAJOR_GRID_CM = 50;
+const PX_PER_CM = 0.4; // 5cm = 2px, 50cm = 20px
+
+const SNAP_PX = SNAP_CM * PX_PER_CM;      // 2px
+const MAJOR_GRID_PX = MAJOR_GRID_CM * PX_PER_CM; // 20px
+
+const WALL_THICKNESS = {
+  'wall-external': 20,
+  'wall-internal': 15,
+};
+
+const DEFAULT_COLORS = {
+  room: '#e8e0d4',
+  toilet: '#d4e0e8',
+  bath: '#c8d8e8',
+  kitchen: '#e8ddd4',
+  entrance: '#e0d8cc',
+  hallway: '#ddd5c8',
+  stairs: '#d8d0c4',
+  'wall-external': '#4a3f35',
+  'wall-internal': '#6b5b4a',
+  sliding: '#c8b8a0',
+  swing: '#c8b8a0',
+  window: '#a8c4d9',
+  sofa: '#b8a99a',
+  bed: '#c8b8a8',
+  desk: '#d4c8b8',
+  table: '#d4c8b8',
+  vanity: '#c8d4e0',
+  tv: '#3a3a3a',
+  shelf: '#c4b8a8',
+  washer: '#d0dce8',
+};
+
+// Default sizes in cm
+const DEFAULT_SIZES_CM = {
+  room: { w: 360, h: 360 },
+  toilet: { w: 120, h: 100 },
+  bath: { w: 160, h: 120 },
+  kitchen: { w: 200, h: 150 },
+  entrance: { w: 140, h: 120 },
+  hallway: { w: 100, h: 300 },
+  stairs: { w: 80, h: 200 },
+  'wall-external': { w: 200, h: 20 },
+  'wall-internal': { w: 200, h: 15 },
+  sliding: { w: 100, h: 6 },
+  swing: { w: 80, h: 6 },
+  window: { w: 120, h: 8 },
+  sofa: { w: 160, h: 70 },
+  bed: { w: 140, h: 200 },
+  desk: { w: 120, h: 60 },
+  table: { w: 120, h: 80 },
+  vanity: { w: 100, h: 60 },
+  tv: { w: 120, h: 20 },
+  shelf: { w: 80, h: 40 },
+  washer: { w: 65, h: 70 },
+};
+
+const LABELS = {
+  room: '部屋', toilet: 'トイレ', bath: 'お風呂', kitchen: 'キッチン',
+  entrance: '玄関', hallway: '廊下', stairs: '階段',
+  'wall-external': '外壁', 'wall-internal': '内壁',
+  sliding: '引き戸', swing: '開き戸', window: '窓',
+  sofa: 'ソファ', bed: 'ベッド', desk: '机', table: 'テーブル', vanity: '洗面台',
+  tv: 'テレビ', shelf: '棚', washer: '洗濯機',
+};
+
+// Tatami preset sizes (cm)
+const TATAMI_PRESETS = {
+  4.5:  { w: 270, h: 270 },   // 2.7m × 2.7m
+  6:    { w: 270, h: 360 },   // 2.7m × 3.6m
+  8:    { w: 360, h: 360 },   // 3.6m × 3.6m
+  10:   { w: 360, h: 450 },   // 3.6m × 4.5m
+  12:   { w: 450, h: 450 },   // 4.5m × 4.5m
+};
+
+const DIVIDER_HIT_PADDING_CM = 20; // extra hit area around thin dividers (in cm, converted to px internally)
+
+function cmToPx(cm) { return cm * PX_PER_CM; }
+function pxToCm(px) { return px / PX_PER_CM; }
+
+function snapCm(cm) {
+  return Math.round(cm / SNAP_CM) * SNAP_CM;
+}
+
+function pointInRotatedRect(px, py, rx, ry, rw, rh, deg) {
+  const cx = rx + rw / 2;
+  const cy = ry + rh / 2;
+  const rad = -deg * Math.PI / 180;
+  const dx = px - cx;
+  const dy = py - cy;
+  const rx2 = dx * Math.cos(rad) - dy * Math.sin(rad);
+  const ry2 = dx * Math.sin(rad) + dy * Math.cos(rad);
+  return rx2 >= -rw / 2 && rx2 <= rw / 2 && ry2 >= -rh / 2 && ry2 <= rh / 2;
+}
+
+class FloorPlanApp {
+  constructor() {
+    this.canvas = document.getElementById('floorCanvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.wrap = document.getElementById('canvasWrap');
+    this.propsPanel = document.getElementById('propsPanel');
+    this.ctxMenu = document.getElementById('ctxMenu');
+
+    this.items = [];
+    this.selectedId = null;
+    this.currentTool = 'select';
+    this.currentSubtype = null;
+    this.currentType = null;
+
+    this.dragState = null;
+    this.resizeState = null;
+
+    this.setupTools();
+    this.setupCanvasEvents();
+    this.setupProps();
+    this.setupContextMenu();
+    this.addDemoLayout();
+    this.loadAutoSave();
+    this.loadTheme();
+    this.render();
+
+    // Auto-save every 10 seconds and on page hide
+    setInterval(() => this.autoSave(), 10000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.autoSave();
+    });
+  }
+
+  toggleTheme() {
+    const current = document.body.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    document.body.setAttribute('data-theme', next);
+    document.getElementById('themeBtn').textContent = next === 'dark' ? '☀️ ライト' : '🌙 ダーク';
+    try {
+      localStorage.setItem('floorplan_theme', next);
+    } catch (e) {}
+    this.render();
+  }
+
+  loadTheme() {
+    try {
+      const saved = localStorage.getItem('floorplan_theme');
+      const theme = saved || 'dark';
+      document.body.setAttribute('data-theme', theme);
+      document.getElementById('themeBtn').textContent = theme === 'dark' ? '☀️ ライト' : '🌙 ダーク';
+    } catch (e) {
+      document.body.setAttribute('data-theme', 'dark');
+    }
+  }
+
+  setupTools() {
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.currentTool = btn.dataset.type;
+        this.currentSubtype = btn.dataset.subtype || null;
+        this.currentType = btn.dataset.type;
+        this.canvas.style.cursor = this.currentTool === 'select' ? 'default' : 'crosshair';
+      });
+    });
+  }
+
+  // Switch back to select tool
+  switchToSelectTool() {
+    this.currentTool = 'select';
+    this.currentSubtype = null;
+    this.currentType = 'select';
+    document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('[data-type="select"]').classList.add('active');
+    this.canvas.style.cursor = 'default';
+  }
+
+  addItem(type, subtype, x, y, w, h, color, label, rotation) {
+    const id = 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    const defaults = DEFAULT_SIZES_CM[subtype] || { w: 100, h: 100 };
+    const wCm = w || defaults.w;
+    const hCm = h || defaults.h;
+
+    const item = {
+      id,
+      type,
+      subtype,
+      xCm: snapCm(pxToCm(x)),
+      yCm: snapCm(pxToCm(y)),
+      wCm: snapCm(wCm),
+      hCm: snapCm(hCm),
+      color: color || DEFAULT_COLORS[subtype] || '#ccc',
+      label: label || LABELS[subtype] || subtype,
+      z: this.items.length,
+      rotation: rotation || 0,
+    };
+    this.items.push(item);
+    this.selectItem(id);
+    this.render();
+    return item;
+  }
+
+  addDemoLayout() {
+    this.addItem('room', 'room', cmToPx(100), cmToPx(80), 382, 286.5, '#e8e0d4', 'リビング');
+    this.addItem('room', 'kitchen', cmToPx(420), cmToPx(80), 200, 150, '#e8ddd4', 'キッチン');
+    this.addItem('room', 'room', cmToPx(100), cmToPx(320), 286.5, 191, '#e8e0d4', '寝室');
+    this.addItem('room', 'room', cmToPx(320), cmToPx(320), 191, 191, '#e8e0d4', '子供部屋');
+    this.addItem('room', 'toilet', cmToPx(420), cmToPx(240), 120, 100, '#d4e0e8', 'トイレ');
+    this.addItem('room', 'bath', cmToPx(540), cmToPx(240), 160, 120, '#c8d8e8', 'お風呂');
+    this.addItem('room', 'hallway', cmToPx(500), cmToPx(380), 80, 140, '#ddd5c8', '廊下');
+    this.addItem('room', 'entrance', cmToPx(500), cmToPx(540), 120, 100, '#e0d8cc', '玄関');
+    this.addItem('divider', 'wall-external', cmToPx(400), cmToPx(80), 20, 220, '#4a3f35', '');
+    this.addItem('divider', 'wall-internal', cmToPx(100), cmToPx(310), 15, 200, '#6b5b4a', '');
+    this.addItem('divider', 'window', cmToPx(150), cmToPx(72), 120, 8, '#a8c4d9', '');
+    this.addItem('furniture', 'sofa', cmToPx(140), cmToPx(140), 160, 70, '#b8a99a', '');
+    this.addItem('furniture', 'bed', cmToPx(120), cmToPx(360), 140, 200, '#c8b8a8', '');
+    this.addItem('furniture', 'table', cmToPx(340), cmToPx(360), 120, 80, '#d4c8b8', '');
+    this.addItem('furniture', 'desk', cmToPx(440), cmToPx(100), 120, 60, '#d4c8b8', '');
+    this.addItem('furniture', 'tv', cmToPx(180), cmToPx(100), 120, 20, '#3a3a3a', '');
+    this.addItem('furniture', 'shelf', cmToPx(60), cmToPx(100), 80, 40, '#c4b8a8', '');
+    this.addItem('furniture', 'washer', cmToPx(560), cmToPx(260), 65, 70, '#d0dce8', '');
+    this.selectedId = null;
+    this.propsPanel.classList.remove('visible');
+  }
+
+  hitTest(item, px, py) {
+    const x = cmToPx(item.xCm);
+    const y = cmToPx(item.yCm);
+    const w = cmToPx(item.wCm);
+    const h = cmToPx(item.hCm);
+    let padding = 0;
+    if (item.type === 'divider') padding = cmToPx(DIVIDER_HIT_PADDING_CM);
+
+    if (item.rotation) {
+      return pointInRotatedRect(px, py, x - padding, y - padding, w + padding * 2, h + padding * 2, item.rotation);
+    }
+    return px >= x - padding && px <= x + w + padding && py >= y - padding && py <= y + h + padding;
+  }
+
+  getItemAt(px, py) {
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      if (this.hitTest(this.items[i], px, py)) return this.items[i];
+    }
+    return null;
+  }
+
+  getHandleCenter(item) {
+    const x = cmToPx(item.xCm);
+    const y = cmToPx(item.yCm);
+    const w = cmToPx(item.wCm);
+    const h = cmToPx(item.hCm);
+    if (!item.rotation) return { x: x + w, y: y + h };
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    const rad = item.rotation * Math.PI / 180;
+    const lx = w / 2;
+    const ly = h / 2;
+    return {
+      x: cx + lx * Math.cos(rad) - ly * Math.sin(rad),
+      y: cy + lx * Math.sin(rad) + ly * Math.cos(rad),
+    };
+  }
+
+  isOnResizeHandle(item, px, py) {
+    const hc = this.getHandleCenter(item);
+    return Math.hypot(px - hc.x, py - hc.y) < 14;
+  }
+
+  selectItem(id) {
+    this.selectedId = id;
+    this.updatePropsPanel();
+    this.render();
+  }
+
+  setupCanvasEvents() {
+    let startX, startY;
+
+    this.canvas.addEventListener('mousedown', e => {
+      const rect = this.canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      startX = x; startY = y;
+
+      const clicked = this.getItemAt(x, y);
+
+      if (this.currentTool === 'delete') {
+        if (clicked) {
+          this.items = this.items.filter(i => i.id !== clicked.id);
+          this.selectedId = null;
+          this.propsPanel.classList.remove('visible');
+          this.render();
+        }
+        return;
+      }
+
+      if (this.currentTool !== 'select' && this.currentTool !== 'delete') {
+        // Place item then auto-switch to select
+        const item = this.addItem(this.currentTool, this.currentSubtype, x, y);
+        this.dragState = { id: item.id, offsetX: 0, offsetY: 0 };
+        this.switchToSelectTool();
+        return;
+      }
+
+      if (clicked) {
+        if (this.isOnResizeHandle(clicked, x, y)) {
+          this.resizeState = {
+            id: clicked.id,
+            startX: x, startY: y,
+            startWCm: clicked.wCm, startHCm: clicked.hCm,
+          };
+        } else {
+          this.dragState = {
+            id: clicked.id,
+            offsetXcm: pxToCm(x) - clicked.xCm,
+            offsetYcm: pxToCm(y) - clicked.yCm,
+          };
+          this.selectItem(clicked.id);
+        }
+      } else {
+        this.selectedId = null;
+        this.propsPanel.classList.remove('visible');
+        this.render();
+      }
+    });
+
+    window.addEventListener('mousemove', e => {
+      const rect = this.canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      if (this.dragState) {
+        const item = this.items.find(i => i.id === this.dragState.id);
+        if (item) {
+          item.xCm = snapCm(pxToCm(x) - this.dragState.offsetXcm);
+          item.yCm = snapCm(pxToCm(y) - this.dragState.offsetYcm);
+          item.xCm = Math.max(0, item.xCm);
+          item.yCm = Math.max(0, item.yCm);
+          this.render();
+        }
+      }
+
+      if (this.resizeState) {
+        const item = this.items.find(i => i.id === this.resizeState.id);
+        if (item) {
+          const dxCm = pxToCm(x - this.resizeState.startX);
+          const dyCm = pxToCm(y - this.resizeState.startY);
+          item.wCm = Math.max(SNAP_CM, snapCm(this.resizeState.startWCm + dxCm));
+          item.hCm = Math.max(SNAP_CM, snapCm(this.resizeState.startHCm + dyCm));
+          this.updatePropsPanelValues();
+          this.render();
+        }
+      }
+
+      if (!this.dragState && !this.resizeState) {
+        const hovered = this.getItemAt(x, y);
+        if (hovered && this.isOnResizeHandle(hovered, x, y)) {
+          this.canvas.style.cursor = 'nwse-resize';
+        } else if (hovered) {
+          this.canvas.style.cursor = 'move';
+        } else {
+          this.canvas.style.cursor = this.currentTool === 'select' ? 'default' : 'crosshair';
+        }
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      this.dragState = null;
+      this.resizeState = null;
+    });
+
+    // Touch
+    this.canvas.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const mouseEvent = new MouseEvent('mousedown', {
+        clientX: touch.clientX,
+        clientY: touch.clientY,
+      });
+      this.canvas.dispatchEvent(mouseEvent);
+    }, { passive: false });
+
+    this.canvas.addEventListener('touchmove', e => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const mouseEvent = new MouseEvent('mousemove', {
+        clientX: touch.clientX,
+        clientY: touch.clientY,
+      });
+      window.dispatchEvent(mouseEvent);
+    }, { passive: false });
+
+    this.canvas.addEventListener('touchend', () => {
+      window.dispatchEvent(new MouseEvent('mouseup', {}));
+    });
+  }
+
+  setupProps() {
+    const wInput = document.getElementById('propWidth');
+    const hInput = document.getElementById('propHeight');
+    const cInput = document.getElementById('propColor');
+    const lInput = document.getElementById('propLabel');
+
+    const updateItem = () => {
+      if (!this.selectedId) return;
+      const item = this.items.find(i => i.id === this.selectedId);
+      if (!item) return;
+      item.wCm = Math.max(SNAP_CM, snapCm(parseFloat(wInput.value)));
+      item.hCm = Math.max(SNAP_CM, snapCm(parseFloat(hInput.value)));
+      item.color = cInput.value;
+      item.label = lInput.value;
+      this.render();
+    };
+
+    wInput.addEventListener('input', updateItem);
+    hInput.addEventListener('input', updateItem);
+    cInput.addEventListener('input', updateItem);
+    lInput.addEventListener('input', updateItem);
+
+    // Make props panel draggable via its header
+    this.setupDraggablePanel();
+  }
+
+  setupDraggablePanel() {
+    const panel = this.propsPanel;
+    const header = panel.querySelector('h4');
+    let isDragging = false;
+    let startX, startY, startLeft, startTop;
+
+    header.addEventListener('mousedown', e => {
+      isDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      const rect = panel.getBoundingClientRect();
+      startLeft = rect.left;
+      startTop = rect.top;
+      header.style.cursor = 'grabbing';
+      e.preventDefault();
+    });
+
+    window.addEventListener('mousemove', e => {
+      if (!isDragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      panel.style.left = (startLeft + dx) + 'px';
+      panel.style.top = (startTop + dy) + 'px';
+      panel.style.right = 'auto';
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (isDragging) {
+        isDragging = false;
+        header.style.cursor = 'grab';
+      }
+    });
+  }
+
+  updatePropsPanel() {
+    const item = this.items.find(i => i.id === this.selectedId);
+    if (!item) {
+      this.propsPanel.classList.remove('visible');
+      return;
+    }
+    this.propsPanel.classList.add('visible');
+    document.getElementById('propTitle').textContent = LABELS[item.subtype] || item.subtype;
+    this.updatePropsPanelValues();
+
+    // Show/hide tatami section
+    const tatamiSec = document.getElementById('tatamiSection');
+    tatamiSec.style.display = (item.type === 'room') ? 'block' : 'none';
+
+    // Show/hide wall type section
+    const wallSec = document.getElementById('wallTypeSection');
+    if (item.subtype === 'wall-external' || item.subtype === 'wall-internal') {
+      wallSec.style.display = 'block';
+      document.getElementById('btnExternal').classList.toggle('active', item.subtype === 'wall-external');
+      document.getElementById('btnInternal').classList.toggle('active', item.subtype === 'wall-internal');
+    } else {
+      wallSec.style.display = 'none';
+    }
+  }
+
+  updatePropsPanelValues() {
+    const item = this.items.find(i => i.id === this.selectedId);
+    if (!item) return;
+    document.getElementById('propWidth').value = item.wCm;
+    document.getElementById('propHeight').value = item.hCm;
+    document.getElementById('propColor').value = item.color;
+    document.getElementById('propLabel').value = item.label;
+    document.getElementById('rotDisplay').textContent = item.rotation + '°';
+  }
+
+  setTatamiSize(tatamiCount) {
+    if (!this.selectedId) return;
+    const item = this.items.find(i => i.id === this.selectedId);
+    if (!item || item.type !== 'room') return;
+    const preset = TATAMI_PRESETS[tatamiCount];
+    if (!preset) return;
+    item.wCm = preset.w;
+    item.hCm = preset.h;
+    this.updatePropsPanelValues();
+    this.render();
+  }
+
+  setWallType(subtype) {
+    if (!this.selectedId) return;
+    const item = this.items.find(i => i.id === this.selectedId);
+    if (!item) return;
+    if (subtype !== 'wall-external' && subtype !== 'wall-internal') return;
+
+    // Adjust thickness while keeping center or edge consistent
+    const oldThick = WALL_THICKNESS[item.subtype] || 20;
+    const newThick = WALL_THICKNESS[subtype] || 15;
+
+    // For walls, adjust the dimension that represents thickness
+    // Heuristic: if w > h, it's a horizontal wall, thickness is h
+    // If h > w, it's a vertical wall, thickness is w
+    if (item.wCm > item.hCm) {
+      item.hCm = newThick;
+    } else {
+      item.wCm = newThick;
+    }
+
+    item.subtype = subtype;
+    item.color = DEFAULT_COLORS[subtype];
+    this.updatePropsPanel();
+    this.render();
+  }
+
+  rotateSelected(deg) {
+    if (!this.selectedId) return;
+    const item = this.items.find(i => i.id === this.selectedId);
+    if (!item) return;
+    item.rotation = (item.rotation + deg) % 360;
+    if (item.rotation < 0) item.rotation += 360;
+    this.updatePropsPanelValues();
+    this.render();
+  }
+
+  setupContextMenu() {
+    this.canvas.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      const rect = this.canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const clicked = this.getItemAt(x, y);
+      if (clicked) {
+        this.selectItem(clicked.id);
+        this.ctxMenu.style.left = e.clientX + 'px';
+        this.ctxMenu.style.top = e.clientY + 'px';
+        this.ctxMenu.style.display = 'block';
+      } else {
+        this.ctxMenu.style.display = 'none';
+      }
+    });
+
+    document.addEventListener('click', () => {
+      this.ctxMenu.style.display = 'none';
+    });
+  }
+
+  bringToFront() {
+    if (!this.selectedId) return;
+    const maxZ = Math.max(...this.items.map(i => i.z), 0);
+    const item = this.items.find(i => i.id === this.selectedId);
+    if (item) { item.z = maxZ + 1; this.render(); }
+  }
+
+  sendToBack() {
+    if (!this.selectedId) return;
+    const minZ = Math.min(...this.items.map(i => i.z), 0);
+    const item = this.items.find(i => i.id === this.selectedId);
+    if (item) { item.z = minZ - 1; this.render(); }
+  }
+
+  deleteSelected() {
+    if (!this.selectedId) return;
+    this.items = this.items.filter(i => i.id !== this.selectedId);
+    this.selectedId = null;
+    this.propsPanel.classList.remove('visible');
+    this.render();
+  }
+
+  duplicateSelected() {
+    if (!this.selectedId) return;
+    const original = this.items.find(i => i.id === this.selectedId);
+    if (!original) return;
+    const dup = {
+      ...original,
+      id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      xCm: original.xCm + 20,
+      yCm: original.yCm + 20,
+      z: Math.max(...this.items.map(i => i.z), 0) + 1,
+    };
+    this.items.push(dup);
+    this.selectItem(dup.id);
+    this.render();
+  }
+
+  clearAll() {
+    if (!confirm('すべてのオブジェクトを消去しますか？')) return;
+    this.items = [];
+    this.selectedId = null;
+    this.propsPanel.classList.remove('visible');
+    this.render();
+  }
+
+  exportImage() {
+    const prevSelected = this.selectedId;
+    this.selectedId = null;
+    this.render();
+    const link = document.createElement('a');
+    link.download = '間取り図_' + new Date().toLocaleDateString('ja-JP') + '.png';
+    link.href = this.canvas.toDataURL('image/png');
+    link.click();
+    this.selectedId = prevSelected;
+    this.render();
+  }
+
+  // ============================================================
+  // Save / Load
+  // ============================================================
+  serialize() {
+    return JSON.stringify({
+      version: 1,
+      savedAt: new Date().toISOString(),
+      items: this.items.map(it => ({
+        type: it.type,
+        subtype: it.subtype,
+        xCm: it.xCm,
+        yCm: it.yCm,
+        wCm: it.wCm,
+        hCm: it.hCm,
+        color: it.color,
+        label: it.label,
+        z: it.z,
+        rotation: it.rotation || 0,
+      })),
+    }, null, 2);
+  }
+
+  deserialize(json) {
+    try {
+      const data = JSON.parse(json);
+      if (!data.items || !Array.isArray(data.items)) return false;
+      this.items = data.items.map(it => ({
+        id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        ...it,
+        rotation: it.rotation || 0,
+      }));
+      this.selectedId = null;
+      this.propsPanel.classList.remove('visible');
+      this.render();
+      return true;
+    } catch (e) {
+      console.error('Load failed:', e);
+      return false;
+    }
+  }
+
+  saveToFile() {
+    const blob = new Blob([this.serialize()], { type: 'application/json' });
+    const link = document.createElement('a');
+    const dateStr = new Date().toLocaleDateString('ja-JP').replace(/\//g, '-');
+    link.download = '間取りデータ_' + dateStr + '.json';
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  loadFromFile() {
+    document.getElementById('loadFileInput').click();
+  }
+
+  handleFileLoad(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const ok = this.deserialize(e.target.result);
+      if (ok) {
+        alert('データを読み込みました！');
+      } else {
+        alert('ファイルの読み込みに失敗しました。');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  autoSave() {
+    try {
+      localStorage.setItem('floorplan_autosave', this.serialize());
+    } catch (e) {
+      // localStorage may be unavailable
+    }
+  }
+
+  loadAutoSave() {
+    try {
+      const saved = localStorage.getItem('floorplan_autosave');
+      if (saved) {
+        this.deserialize(saved);
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  // ============================================================
+  // Rendering
+  // ============================================================
+  render() {
+    const ctx = this.ctx;
+    const cw = this.canvas.width;
+    const ch = this.canvas.height;
+
+    ctx.clearRect(0, 0, cw, ch);
+
+    // Draw 5cm minor grid and 50cm major grid
+    const minorPx = cmToPx(SNAP_CM);
+    const majorPx = cmToPx(MAJOR_GRID_CM);
+    const isDark = document.body.getAttribute('data-theme') === 'dark';
+
+    // Minor grid (very faint)
+    ctx.strokeStyle = isDark ? 'rgba(160, 150, 135, 0.08)' : 'rgba(180, 175, 165, 0.15)';
+    ctx.lineWidth = 0.5;
+    for (let x = 0; x <= cw; x += minorPx) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke();
+    }
+    for (let y = 0; y <= ch; y += minorPx) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
+    }
+
+    // Major grid (more visible)
+    ctx.strokeStyle = isDark ? 'rgba(160, 150, 135, 0.18)' : 'rgba(160, 152, 140, 0.35)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= cw; x += majorPx) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke();
+    }
+    for (let y = 0; y <= ch; y += majorPx) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
+    }
+
+    const sorted = [...this.items].sort((a, b) => a.z - b.z);
+
+    for (const it of sorted) {
+      ctx.save();
+      if (it.rotation) {
+        const x = cmToPx(it.xCm);
+        const y = cmToPx(it.yCm);
+        const w = cmToPx(it.wCm);
+        const h = cmToPx(it.hCm);
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        ctx.translate(cx, cy);
+        ctx.rotate(it.rotation * Math.PI / 180);
+        ctx.translate(-cx, -cy);
+      }
+      if (it.type === 'room') this.drawRoom(ctx, it);
+      else if (it.type === 'divider') this.drawDivider(ctx, it);
+      else if (it.type === 'furniture') this.drawFurniture(ctx, it);
+      ctx.restore();
+    }
+
+    // Selection highlight
+    if (this.selectedId) {
+      const it = this.items.find(i => i.id === this.selectedId);
+      if (it) {
+        const x = cmToPx(it.xCm);
+        const y = cmToPx(it.yCm);
+        const w = cmToPx(it.wCm);
+        const h = cmToPx(it.hCm);
+
+        ctx.save();
+        if (it.rotation) {
+          const cx = x + w / 2;
+          const cy = y + h / 2;
+          ctx.translate(cx, cy);
+          ctx.rotate(it.rotation * Math.PI / 180);
+          ctx.translate(-cx, -cy);
+        }
+        ctx.strokeStyle = '#c17817';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.strokeRect(x - 2, y - 2, w + 4, h + 4);
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Resize handle
+        const hc = this.getHandleCenter(it);
+        const hs = 10;
+        ctx.fillStyle = '#c17817';
+        ctx.beginPath();
+        ctx.arc(hc.x, hc.y, hs / 2 + 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(hc.x, hc.y, hs / 2 - 1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  drawRoom(ctx, it) {
+    const x = cmToPx(it.xCm);
+    const y = cmToPx(it.yCm);
+    const w = cmToPx(it.wCm);
+    const h = cmToPx(it.hCm);
+
+    ctx.fillStyle = it.color;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#5c4d3c';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+
+    const isDarkRoom = document.body.getAttribute('data-theme') === 'dark';
+    // Dark text on light room colors for readability
+    ctx.fillStyle = isDarkRoom ? '#1a1510' : '#3d3226';
+    ctx.font = 'bold 13px "Zen Kaku Gothic New", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(it.label, x + w / 2, y + h / 2);
+
+    const wM = Math.round(it.wCm) / 100;
+    const hM = Math.round(it.hCm) / 100;
+    ctx.fillStyle = isDarkRoom ? '#2c2416' : '#7a6e5f';
+    ctx.font = 'bold 10px "Zen Kaku Gothic New", sans-serif';
+    ctx.fillText(`${wM.toFixed(2)}×${hM.toFixed(2)}m`, x + w / 2, y + h / 2 + 14);
+
+    if (it.subtype === 'stairs') {
+      ctx.strokeStyle = 'rgba(90, 80, 70, 0.25)';
+      ctx.lineWidth = 1;
+      const stepCount = Math.floor(it.hCm / 20);
+      for (let s = 1; s < stepCount; s++) {
+        const sy = y + s * (h / stepCount);
+        ctx.beginPath();
+        ctx.moveTo(x, sy);
+        ctx.lineTo(x + w, sy);
+        ctx.stroke();
+      }
+    }
+  }
+
+  drawDivider(ctx, it) {
+    const x = cmToPx(it.xCm);
+    const y = cmToPx(it.yCm);
+    const w = cmToPx(it.wCm);
+    const h = cmToPx(it.hCm);
+
+    if (it.subtype === 'wall-external') {
+      ctx.fillStyle = it.color;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#3d3226';
+      ctx.lineWidth = 0.5;
+      ctx.strokeRect(x, y, w, h);
+      // External wall hatch pattern
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 1;
+      const spacing = 6;
+      for (let d = -Math.max(w, h); d < Math.max(w, h); d += spacing) {
+        ctx.beginPath();
+        ctx.moveTo(x + d, y);
+        ctx.lineTo(x, y + d);
+        ctx.stroke();
+      }
+    } else if (it.subtype === 'wall-internal') {
+      ctx.fillStyle = it.color;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#3d3226';
+      ctx.lineWidth = 0.5;
+      ctx.strokeRect(x, y, w, h);
+    } else if (it.subtype === 'sliding') {
+      ctx.fillStyle = it.color;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#6b5b4a';
+      ctx.setLineDash([3, 2]);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, w, h);
+      ctx.setLineDash([]);
+      const isDarkDiv = document.body.getAttribute('data-theme') === 'dark';
+      ctx.fillStyle = isDarkDiv ? '#1a1510' : '#5c4d3c';
+      ctx.font = 'bold 10px "Zen Kaku Gothic New", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('引戸', x + w / 2, y + h / 2);
+    } else if (it.subtype === 'swing') {
+      ctx.fillStyle = it.color;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#6b5b4a';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, w, h);
+      const isDarkDiv2 = document.body.getAttribute('data-theme') === 'dark';
+      ctx.fillStyle = isDarkDiv2 ? '#1a1510' : '#5c4d3c';
+      ctx.font = 'bold 10px "Zen Kaku Gothic New", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('開戸', x + w / 2, y + h / 2);
+    } else if (it.subtype === 'window') {
+      ctx.fillStyle = it.color;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#5c4d3c';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, w, h);
+      ctx.beginPath();
+      ctx.moveTo(x + w / 2, y);
+      ctx.lineTo(x + w / 2, y + h);
+      ctx.stroke();
+    }
+  }
+
+  drawFurniture(ctx, it) {
+    const x = cmToPx(it.xCm);
+    const y = cmToPx(it.yCm);
+    const w = cmToPx(it.wCm);
+    const h = cmToPx(it.hCm);
+
+    ctx.fillStyle = it.color;
+    ctx.strokeStyle = '#5c4d3c';
+    ctx.lineWidth = 1.2;
+
+    if (it.subtype === 'sofa') {
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = 'rgba(0,0,0,0.06)';
+      ctx.fillRect(x + 4, y + 4, w - 8, h * 0.35);
+    } else if (it.subtype === 'bed') {
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(x + 6, y + 6, w - 12, h * 0.18);
+      ctx.strokeStyle = 'rgba(90,80,70,0.3)';
+      ctx.beginPath();
+      ctx.moveTo(x, y + h * 0.55);
+      ctx.lineTo(x + w, y + h * 0.55);
+      ctx.stroke();
+    } else if (it.subtype === 'desk') {
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeRect(x, y, w, h);
+      ctx.strokeStyle = 'rgba(90,80,70,0.25)';
+      ctx.strokeRect(x + w * 0.65, y + 4, w * 0.3, h - 8);
+    } else if (it.subtype === 'table') {
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeRect(x, y, w, h);
+    } else if (it.subtype === 'vanity') {
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = 'rgba(200,220,235,0.5)';
+      ctx.fillRect(x + w * 0.25, y - h * 0.35, w * 0.5, h * 0.35);
+      ctx.strokeStyle = '#5c4d3c';
+      ctx.strokeRect(x + w * 0.25, y - h * 0.35, w * 0.5, h * 0.35);
+    } else if (it.subtype === 'tv') {
+      // TV screen
+      ctx.fillStyle = it.color;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#2a2a2a';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, w, h);
+      // Screen glow
+      ctx.fillStyle = 'rgba(100,180,255,0.08)';
+      ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+      // Stand
+      ctx.fillStyle = '#555';
+      const standW = w * 0.3;
+      const standH = h * 0.4;
+      ctx.fillRect(x + w / 2 - standW / 2, y + h, standW, standH);
+      ctx.strokeRect(x + w / 2 - standW / 2, y + h, standW, standH);
+      // Base
+      ctx.fillRect(x + w / 2 - standW * 0.7, y + h + standH, standW * 1.4, 3);
+    } else if (it.subtype === 'shelf') {
+      ctx.fillStyle = it.color;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#5c4d3c';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x, y, w, h);
+      // Shelves
+      ctx.strokeStyle = 'rgba(90,80,70,0.4)';
+      ctx.lineWidth = 1;
+      const shelves = 2;
+      for (let s = 1; s <= shelves; s++) {
+        const sy = y + s * (h / (shelves + 1));
+        ctx.beginPath();
+        ctx.moveTo(x, sy);
+        ctx.lineTo(x + w, sy);
+        ctx.stroke();
+      }
+    } else if (it.subtype === 'washer') {
+      ctx.fillStyle = it.color;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#5c4d3c';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, w, h);
+      // Round door
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + h * 0.55, Math.min(w, h) * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#5c4d3c';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      // Control panel
+      ctx.fillStyle = 'rgba(80,80,80,0.15)';
+      ctx.fillRect(x + 4, y + 4, w - 8, h * 0.18);
+    }
+
+    const isDarkFurn = document.body.getAttribute('data-theme') === 'dark';
+    ctx.fillStyle = isDarkFurn ? '#1a1510' : '#3d3226';
+    ctx.font = 'bold 11px "Zen Kaku Gothic New", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(it.label, x + w / 2, y + h / 2);
+  }
+}
+
+const app = new FloorPlanApp();
+</script>
+</body>
+</html>
