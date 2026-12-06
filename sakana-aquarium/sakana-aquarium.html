@@ -32,7 +32,7 @@
     touch-action: none;
   }
 
-  canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M12 2.5c.6 3.5 1.2 4.5 4.8 5.2-3.2 1.2-4 1.8-3.2 5.8-2.2-1.8-2.2-1.8-4.2 0 .8-4 .1-4.6-3.2-5.8 3.6-.7 4.2-1.7 4.8-5.2z' fill='none' stroke='%2380aacc' stroke-width='1.2' stroke-linejoin='round' stroke-linecap='round'/><circle cx='12' cy='10' r='1' fill='%2380aacc' opacity='0.6'/></svg>") 12 12, auto; }
+  canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M12 2l2.8 6.4 7 .6-5.3 4.8 1.5 7-6-3.6-6 3.6 1.5-7L2.2 9l7-.6z' fill='none' stroke='%2380aacc' stroke-width='1.2' stroke-linejoin='round' stroke-linecap='round'/><circle cx='12' cy='12' r='1' fill='%2380aacc' opacity='0.5'/></svg>") 12 12, auto; }
 
   .ui-layer {
     position: absolute; inset: 0; pointer-events: none; z-index: 10;
@@ -237,7 +237,12 @@
   @media (max-width: 520px) {
     .modal-panel { max-width: none; width: calc(100% - 1.5rem); }
   }
-  @media (prefers-reduced-motion: reduce) {
+  
+  canvas.feed-cursor {
+    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'><path d='M8 1v14M1 8h14' stroke='%234a5a6e' stroke-width='1.4' stroke-linecap='round'/></svg>") 8 8, crosshair !important;
+  }
+
+@media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
   }
 </style>
@@ -390,12 +395,14 @@
     tempFeedCharges = MAX_FEED_CHARGES;
     feedCountEl.textContent = tempFeedCharges;
     feedBadge.classList.add('show');
+    canvas.classList.add('feed-cursor');
   }
 
   function deactivateTempFeedMode() {
     tempFeedMode = false;
     tempFeedCharges = 0;
     feedBadge.classList.remove('show');
+    canvas.classList.remove('feed-cursor');
   }
 
   function decrementFeedCharge() {
@@ -638,7 +645,15 @@
   // ===================== FOOD =====================
   let foods = [];
   function spawnFood(x, y) {
-    foods.push({ x, y, vy: rand(0.3, 0.8), life: 1.0 });
+    // カーソル中心から少し下にずらして自然に
+    const offsetY = 10;
+    foods.push({
+      x: x + rand(-3, 3),
+      y: y + offsetY,
+      vy: rand(0.4, 0.9),
+      life: 1.0,
+      r: rand(2.0, 3.0)
+    });
   }
 
   canvas.addEventListener('pointerdown', e => {
@@ -703,10 +718,10 @@
     foods = foods.filter(f => f.y < H + 10 && f.life > 0);
   }
   function drawFood() {
-    ctx.fillStyle = 'rgba(220, 180, 120, 0.7)';
     for (const f of foods) {
+      ctx.fillStyle = `rgba(220, 180, 120, ${0.5 + f.life * 0.5})`;
       ctx.beginPath();
-      ctx.arc(f.x, f.y, 2.5, 0, Math.PI * 2);
+      ctx.arc(f.x, f.y, f.r || 2.5, 0, Math.PI * 2);
       ctx.fill();
     }
   }
