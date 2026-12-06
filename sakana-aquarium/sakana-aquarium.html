@@ -32,7 +32,7 @@
     touch-action: none;
   }
 
-  canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M12 2.5c.6 3.5 1.2 4.5 4.8 5.2-3.2 1.2-4 1.8-3.2 5.8-2.2-1.8-2.2-1.8-4.2 0 .8-4 .1-4.6-3.2-5.8 3.6-.7 4.2-1.7 4.8-5.2z' fill='none' stroke='%2380aacc' stroke-width='1.2' stroke-linejoin='round' stroke-linecap='round'/><circle cx='12' cy='10' r='1' fill='%2380aacc' opacity='0.6'/></svg>") 12 12, auto; }
 
   .ui-layer {
     position: absolute; inset: 0; pointer-events: none; z-index: 10;
@@ -684,20 +684,6 @@
           openRelaxModal();
           creatureTapped = true;
           break;
-        }
-      }
-    }
-
-    // 3. Red fish tap -> open sakana.ai
-    if (!creatureTapped) {
-      for (const f of fishes) {
-        if (f.isRed) {
-          const hitR = f.size * 2.5;
-          if (checkTap(x, y, f.x, f.y, hitR)) {
-            window.open('https://sakana.ai/', '_blank');
-            creatureTapped = true;
-            break;
-          }
         }
       }
     }
