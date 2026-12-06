@@ -860,19 +860,25 @@
       const facingRight = this.vx >= 0;
       const dir = facingRight ? 1 : -1;
 
-      const mainColor = this.isBlue ? 'rgba(100, 180, 220, 0.55)' : 'rgba(180, 195, 170, 0.55)';
-      const bellyColor = this.isBlue ? 'rgba(160, 210, 240, 0.35)' : 'rgba(210, 220, 200, 0.35)';
-      const softSpikeColor = this.isBlue ? 'rgba(100, 180, 220, 0.4)' : 'rgba(180, 195, 170, 0.4)';
-      const mouthColor = this.isBlue ? 'rgba(80, 160, 200, 0.6)' : 'rgba(160, 175, 155, 0.6)';
-      const eyeColor = this.isBlue ? 'rgba(100, 180, 220, 0.75)' : 'rgba(180, 195, 170, 0.75)';
-      const eyeNormColor = this.isBlue ? 'rgba(100, 180, 220, 0.7)' : 'rgba(180, 195, 170, 0.7)';
+      const mainColor = this.isBlue ? 'rgba(80, 210, 255, 0.9)' : 'rgba(180, 195, 170, 0.55)';
+      const bellyColor = this.isBlue ? 'rgba(160, 230, 255, 0.45)' : 'rgba(210, 220, 200, 0.35)';
+      const softSpikeColor = this.isBlue ? 'rgba(100, 210, 255, 0.6)' : 'rgba(180, 195, 170, 0.4)';
+      const mouthColor = this.isBlue ? 'rgba(80, 190, 240, 0.8)' : 'rgba(160, 175, 155, 0.6)';
+      const eyeColor = this.isBlue ? 'rgba(120, 220, 255, 0.9)' : 'rgba(180, 195, 170, 0.75)';
+      const eyeNormColor = this.isBlue ? 'rgba(120, 220, 255, 0.85)' : 'rgba(180, 195, 170, 0.7)';
 
       ctx.save();
       ctx.translate(this.x, this.y);
       ctx.scale(dir, 1);
 
+      // 青いハリセンボンの発光効果
+      if (this.isBlue) {
+        ctx.shadowColor = 'rgba(80, 210, 255, 0.5)';
+        ctx.shadowBlur = 22;
+      }
+
       ctx.strokeStyle = mainColor;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = this.isBlue ? 1.2 : 1.2;
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
       if (this.puffed) {
@@ -1017,7 +1023,7 @@
       ctx.restore();
     }
   }
-  const pufferfish = [new Pufferfish(true), new Pufferfish(false), new Pufferfish(false)];
+  const pufferfish = [new Pufferfish(true), new Pufferfish(true), new Pufferfish(false), new Pufferfish(false)];
 
   // ===================== ANGLERFISH =====================
   class Anglerfish {
@@ -1558,8 +1564,23 @@
     }
 
     if (toggles.puffer.checked) {
+      // 青いハリセンボンが画面内に常に1匹以上いるよう補充
+      let blueVisible = 0;
       for (const pf of pufferfish) {
         pf.update();
+        if (pf.isBlue && pf.x > -80 && pf.x < W + 80 && pf.y > -80 && pf.y < H + 80) blueVisible++;
+      }
+      if (blueVisible === 0) {
+        // 非青の個体から1匹を青に変更し、画面内に出現させる
+        const nonBlue = pufferfish.filter(pf => !pf.isBlue);
+        if (nonBlue.length > 0) {
+          const target = nonBlue[Math.floor(Math.random() * nonBlue.length)];
+          target.isBlue = true;
+          target.x = rand(80, W - 80);
+          target.y = rand(80, H - 80);
+        }
+      }
+      for (const pf of pufferfish) {
         pf.draw();
       }
     }
