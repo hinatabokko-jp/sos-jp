@@ -149,6 +149,10 @@ button {cursor:pointer;color:inherit; border:none; background:none}
   font-size:48px;
   margin:0;
   filter:drop-shadow(0 0 12px #7777ff55);
+  min-height:56px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
 }
 
 .relax-instruction {
@@ -163,6 +167,10 @@ button {cursor:pointer;color:inherit; border:none; background:none}
   color: var(--blue);
   margin:0;
   font-weight:500;
+  min-height:40px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
 }
 
 .relax-description {
@@ -473,16 +481,35 @@ async function testSound() {
   if(ready) soundComplete();
 }
 
+// 音設定パネルの表示切替（リラックス中かどうかを記憶して復元）
+let wasRelaxRunningBeforeSound = false;
+
 function toggleSoundPanel() {
   const panel = document.getElementById('soundPanel');
   const intro = document.getElementById('relaxIntro');
   const screen = document.getElementById('relaxScreen');
+  
   if(panel.classList.contains('show')) {
+    // 音設定から戻る
     panel.classList.remove('show');
-    if(!screen.classList.contains('show')) intro.style.display = '';
+    
+    if(wasRelaxRunningBeforeSound) {
+      // リラックス実行中だったらリラックス画面に戻す
+      screen.style.display = '';
+      screen.classList.add('show');
+      intro.style.display = 'none';
+    } else {
+      // イントロ画面に戻す
+      intro.style.display = 'flex';
+      screen.classList.remove('show');
+      screen.style.display = 'none';
+    }
   } else {
+    // 音設定を開く
+    wasRelaxRunningBeforeSound = relaxRunning && screen.classList.contains('show');
     panel.classList.add('show');
     intro.style.display = 'none';
+    screen.classList.remove('show');
     screen.style.display = 'none';
   }
 }
@@ -501,9 +528,9 @@ const relaxIcons = [
 ];
 
 const relaxSteps = [
-  { title:'遠くの景色を見ましょう', description:'窓の外など、できるだけ遠くの景色を眺めます。', seconds:20 },
-  { title:'ゆっくりまばたき', description:'優しくまぶたを閉じて、ゆっくり開きましょう。', seconds:15 },
-  { title:'目を閉じて休憩', description:'力を入れず、まぶたをそっと閉じて休みます。', seconds:10 }
+  { title:'遠くの景色を見ましょう', description:'窓の外など、できるだけ遠くの景色を眺めます。', seconds:20, icon: relaxIcons[0] },
+  { title:'ゆっくりまばたき', description:'優しくまぶたを閉じて、ゆっくり開きましょう。', seconds:15, icon: relaxIcons[1] },
+  { title:'目を閉じて休憩', description:'力を入れず、まぶたをそっと閉じて休みます。', seconds:10, icon: relaxIcons[2] }
 ];
 
 let relaxIndex = 0;
@@ -524,7 +551,9 @@ async function startRelax() {
   await unlockAudio();
   document.getElementById('relaxIntro').style.display = 'none';
   document.getElementById('soundPanel').classList.remove('show');
-  document.getElementById('relaxScreen').classList.add('show');
+  const screen = document.getElementById('relaxScreen');
+  screen.style.display = '';
+  screen.classList.add('show');
   relaxIndex = 0;
   showRelaxStep();
 }
@@ -534,11 +563,12 @@ function showRelaxStep() {
   relaxRemaining = step.seconds;
   relaxRunning = true;
   relaxDeadline = Date.now() + step.seconds * 1000;
-  document.getElementById('relaxVisual').textContent = step.icon;
+  document.getElementById('relaxVisual').innerHTML = step.icon;
   document.getElementById('relaxInstruction').textContent = step.title;
   document.getElementById('relaxDescription').textContent = step.description;
+  document.getElementById('relaxCount').textContent = relaxRemaining + '秒';
+  document.getElementById('relaxBar').style.width = '0%';
   soundStep();
-  updateRelax();
   clearInterval(relaxInterval);
   relaxInterval = setInterval(tickRelax,200);
   updateStepIndicators();
@@ -546,19 +576,24 @@ function showRelaxStep() {
 
 function updateRelax() {
   const step = relaxSteps[relaxIndex];
-  document.getElementById('relaxCount').textContent = relaxRemaining + '秒';
-  const progress = (step.seconds-relaxRemaining)/step.seconds*100;
-  document.getElementById('relaxBar').style.width = progress + '%';
+  const countEl = document.getElementById('relaxCount');
+  if(countEl) countEl.textContent = relaxRemaining + '秒';
+  const progress = (step.seconds - relaxRemaining) / step.seconds * 100;
+  const barEl = document.getElementById('relaxBar');
+  if(barEl) barEl.style.width = progress + '%';
 }
 
 function tickRelax() {
-  relaxRemaining = Math.max(0, Math.ceil((relaxDeadline-Date.now())/1000));
+  relaxRemaining = Math.max(0, Math.ceil((relaxDeadline - Date.now()) / 1000));
   updateRelax();
   if(relaxRemaining <= 0) {
     clearInterval(relaxInterval);
     relaxIndex++;
-    if(relaxIndex >= relaxSteps.length) { finishRelax(); }
-    else { showRelaxStep(); }
+    if(relaxIndex >= relaxSteps.length) { 
+      finishRelax(); 
+    } else { 
+      showRelaxStep(); 
+    }
   }
 }
 
@@ -572,8 +607,10 @@ function finishRelax() {
   document.getElementById('relaxBar').style.width = '100%';
   soundComplete();
   setTimeout(() => {
-    document.getElementById('relaxScreen').classList.remove('show');
-    document.getElementById('relaxIntro').style.display = '';
+    const screen = document.getElementById('relaxScreen');
+    screen.classList.remove('show');
+    screen.style.display = 'none';
+    document.getElementById('relaxIntro').style.display = 'flex';
     if (window.parent && window.parent !== window) {
       window.parent.postMessage('closeRelaxModal', '*');
     }
@@ -584,8 +621,10 @@ function stopRelax() {
   clearInterval(relaxInterval);
   relaxInterval = null;
   relaxRunning = false;
-  document.getElementById('relaxScreen').classList.remove('show');
-  document.getElementById('relaxIntro').style.display = '';
+  const screen = document.getElementById('relaxScreen');
+  screen.classList.remove('show');
+  screen.style.display = 'none';
+  document.getElementById('relaxIntro').style.display = 'flex';
 }
 
 </script>
