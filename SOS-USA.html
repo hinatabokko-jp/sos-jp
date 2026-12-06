@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1a">
+<title>SOS GUARD | Emergency Support</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0f1a;--panel:#141c2b;--muted:#9fb0c7;--white:#fff;--red:#ff1a2e;--red-dark:#b30017;--blue:#1e6fcc;--teal:#238a9a;--slate:#4a5d75;--amber:#c97d12}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(160deg,#0f1724,#080c14 70%);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+main{width:min(100%,520px);margin:auto;padding:20px 16px calc(28px + env(safe-area-inset-bottom))}
+header{text-align:center;margin:4px 0 24px}
+h1{font-size:28px;letter-spacing:.14em;margin:0;font-weight:900}
+.subtitle{color:var(--muted);font-size:13px;margin-top:6px;font-weight:500}
+.actions{display:grid;gap:12px}
+.btn{border:0;border-radius:18px;color:white;min-height:76px;padding:14px 18px;display:flex;align-items:center;justify-content:center;gap:14px;text-align:center;text-decoration:none;font:inherit;box-shadow:0 6px 18px #0006;cursor:pointer;position:relative;touch-action:manipulation;transition:transform .06s,filter .06s}
+.btn:active{transform:scale(.982);filter:brightness(1.14)}
+.btn .symbol{font-size:28px;line-height:1;flex:0 0 38px;text-align:center}
+.btn > span:last-child{width:min(72%,280px);text-align:left}
+.btn .label{display:block;font-size:20px;font-weight:800;line-height:1.25;letter-spacing:.01em}
+.btn .desc{display:block;font-size:12px;opacity:.92;margin-top:4px;font-weight:450}
+.large{min-height:96px}
+.large .label{font-size:24px}
+.alarm{min-height:118px;background:linear-gradient(135deg,#ff334d,#a60015);box-shadow:0 0 0 2.5px #ff667a inset,0 8px 28px #000a}
+.alarm.is-active{background:linear-gradient(135deg,#ff5268,#7d0010);box-shadow:0 0 0 3px #ffd1d7 inset,0 0 24px #ff264088}
+.alarm .symbol{font-size:38px;flex-basis:46px}
+.alarm .label{font-size:27px}
+.emergency911{background:linear-gradient(135deg,#e6001f,#990011);position:relative;overflow:hidden}
+.emergency911::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent,transparent 8px,rgba(255,255,255,.03) 8px,rgba(255,255,255,.03) 16px);pointer-events:none}
+.emergency911 .symbol{font-size:32px}
+.emergency911 .label{font-size:26px;font-weight:900;letter-spacing:.04em}
+.medical{background:linear-gradient(135deg,#287db8,#18537f)}
+.consult{background:linear-gradient(135deg,#a94a52,#71313b);min-height:68px}
+.travel{background:linear-gradient(135deg,#7951a8,#503274);min-height:68px}
+.report{background:linear-gradient(135deg,#5794bf,#356b91);min-height:60px}
+.row-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row-two .btn{min-width:0}
+.row-two .label{font-size:17px}
+.row-two .symbol{font-size:22px}
+.small-title{font-size:12px;color:var(--muted);margin:8px 2px -2px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+#stopPanel{display:none;background:#3d151a;border:1.5px solid #ff4d5e;border-radius:16px;padding:14px;margin-top:3px}
+#stopPanel.active{display:block}
+#stopPanel p{margin:0 0 10px;font-weight:800;text-align:center;font-size:15px;color:#ffcdd3}
+#stopBtn{width:100%;border:0;border-radius:12px;padding:13px;background:#f2f4f7;color:#1a0d0f;font-size:17px;font-weight:800;cursor:pointer}
+.tools{display:flex;justify-content:center;margin-top:18px}
+.settings{background:#1e2d42;color:white;border:1px solid #4d6582;border-radius:999px;padding:11px 19px;font-size:13px;font-weight:700;cursor:pointer}
+.note{font-size:12px;line-height:1.7;color:#9fb0c7;text-align:center;margin:16px 4px 0}
+.disclaimer-box{background:#111827;border:1px solid #2b3b52;border-radius:14px;padding:13px 14px;margin-top:16px;font-size:11.5px;line-height:1.7;color:#9fb0c7;text-align:left}
+.disclaimer-box strong{color:#dce7f7;display:block;margin-bottom:4px;font-size:12px}
+
+/* Sub-screen shared styles */
+.sub-screen{display:none}
+.sub-screen.active{display:block}
+.home-screen.hidden{display:none}
+.sub-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 16px}
+.sub-head h2{font-size:21px;margin:0;font-weight:800;line-height:1.25}
+.back-btn{border:1px solid #5a7090;background:#1e2d42;color:#fff;border-radius:999px;padding:10px 15px;font-weight:750;cursor:pointer;font-size:13px;white-space:nowrap;flex-shrink:0}
+.sub-lead{font-size:13.5px;line-height:1.75;color:#c8d6e9;margin:0 0 16px}
+.flow-card{background:#141c2b;border:1px solid #2e3f56;border-radius:16px;padding:16px;margin:11px 0}
+.flow-card h3{font-size:16.5px;margin:0 0 9px;color:#fff;font-weight:750}
+.flow-card p,.flow-card li{font-size:13.5px;line-height:1.75;color:#d4e0f0}
+.flow-card p{margin:6px 0}
+.flow-card ul{padding-left:1.3em;margin:8px 0}
+.flow-number{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#3a5575;margin-right:8px;font-size:13.5px;font-weight:700}
+.flow-arrow{text-align:center;color:#8eaacc;font-size:24px;line-height:1;margin:3px 0}
+.branch{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+.branch a,.flow-link{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;border-radius:12px;padding:12px 9px;font-size:13.5px;font-weight:800;color:white}
+.branch .yes{background:#c41e2f}.branch .no{background:#2a7a8a}
+.flow-link{background:#2a7a8a;margin-top:11px}
+.flow-link.police-link{background:#c41e2f}
+.flow-warning{background:#3a1a20;border:1px solid #a04050;border-radius:13px;padding:12px;margin-top:10px;color:#ffd5d8;font-size:12.5px;line-height:1.75}
+.flow-caution{background:#1e3048;border:1px solid #4a6588;border-radius:13px;padding:12px;margin-top:10px;color:#d6e5f8;font-size:12.5px;line-height:1.75}
+
+@media(min-width:440px){main{padding-top:30px}}
+
+dialog{border:1.5px solid #4e6585;border-radius:22px;background:#141c2b;color:white;width:min(92vw,440px);padding:22px;box-shadow:0 24px 80px #000d}
+dialog::backdrop{background:#000c}
+dialog h2{font-size:21px;margin:0 0 18px;font-weight:800}
+.field{margin:18px 0}
+.field label{display:block;font-size:14.5px;font-weight:750;margin-bottom:9px}
+select,input[type=range]{width:100%}
+select{background:#0a0f1a;color:white;border:1px solid #60789c;border-radius:11px;padding:13px;font-size:15.5px}
+input[type=range]{accent-color:#ff334d}
+.hint{font-size:11.5px;color:#9fb0c7;line-height:1.55;margin-top:8px}
+.dialog-actions{display:flex;gap:10px;margin-top:22px}
+.dialog-actions button{flex:1;border:0;border-radius:12px;padding:13px;font-size:14.5px;font-weight:800;cursor:pointer}
+.close{background:#34465d;color:white}
+.test{background:#ff334d;color:white}
+#status{min-height:22px;text-align:center;color:#ffd5d7;font-size:12.5px;margin-top:9px}
+</style>
+</head>
+<body>
+<main>
+<section class="home-screen" id="homeScreen">
+<header>
+  <h1>SOS GUARD</h1>
+  <div class="subtitle">Stay calm and act fast in an emergency.</div>
+</header>
+
+<section class="actions" aria-label="Emergency actions">
+  <button class="btn large alarm" id="alarmBtn" type="button" aria-pressed="false">
+    <span class="symbol">🔊</span><span><span class="label" id="alarmLabel">Personal Alarm</span><span class="desc" id="alarmCaption">Tap to sound a warning alarm</span></span>
+  </button>
+
+  <a class="btn large emergency911" href="tel:911">
+    <span class="symbol">🚨</span><span><span class="label">911 EMERGENCY</span><span class="desc">Police, Medical, or Fire</span></span>
+  </a>
+
+  <a class="btn consult" href="tel:311">
+    <span class="symbol">☎</span><span><span class="label">311 Non-Emergency</span><span class="desc">City / non-urgent info (if available locally)</span></span>
+  </a>
+
+  <a class="btn consult" href="tel:988">
+    <span class="symbol">🧡</span><span><span class="label">988 Suicide &amp; Crisis</span><span class="desc">24/7 mental health support</span></span>
+  </a>
+
+  <a class="btn consult" href="tel:18002221222">
+    <span class="symbol">🧸</span><span><span class="label">Poison Help</span><span class="desc">1-800-222-1222 (24/7)</span></span>
+  </a>
+
+  <div class="small-title">Traveler Support</div>
+  <div class="row-two">
+    <a class="btn travel" href="tel:18774872778">
+      <span class="symbol">🏛</span><span><span class="label">Japan Consular</span><span class="desc">US Embassy/Consulates (1-877-487-2778)</span></span>
+    </a>
+    <a class="btn travel" href="tel:18008428791">
+      <span class="symbol">💳</span><span><span class="label">Visa Lost Card</span><span class="desc">1-800-842-2791</span></span>
+    </a>
+  </div>
+
+  <button class="btn report" id="openAccident" type="button">
+    <span class="symbol">🚗</span><span><span class="label">Car Accident Guide</span><span class="desc">General steps after a crash or injury incident</span></span>
+  </button>
+
+  <button class="btn report" id="openLostPhone" type="button">
+    <span class="symbol">📱</span><span><span class="label">Lost or Stolen Phone</span><span class="desc">General steps for lock, carrier &amp; report</span></span>
+  </button>
+</section>
+
+<div id="stopPanel" aria-live="polite">
+  <p>🔴 ALARM IS SOUNDING</p>
+  <button id="stopBtn" type="button">■ STOP ALARM</button>
+</div>
+<div id="status" role="status"></div>
+<div class="tools"><button class="settings" id="settingsBtn" type="button">⚙ Sound Settings</button></div>
+
+<div class="disclaimer-box" role="note" aria-label="Disclaimer">
+  <strong>Disclaimer &amp; Limitation of Liability</strong>
+  This web page is provided for general informational convenience only and does not constitute legal, medical, emergency-dispatch, security, or professional advice, nor does it guarantee rescue, response, call completion, or specific outcomes. Laws, reporting rules, 311 availability, and phone numbers can vary by state, municipality, or provider and may change without notice. Always evaluate your immediate safety independently, follow official instructions from emergency responders and authorities, and dial <strong>911</strong> directly if there is any danger to life or safety. Use of this page and any actions taken based on it are strictly at your own risk; the creator assumes no liability for any direct, indirect, incidental, or consequential damages, losses, injuries, or outcomes arising from the use of or inability to use this page.
+</div>
+<p class="note">Tap-to-call opens your phone app for confirmation before dialing. Audio playback depends on browser permissions, device volume, and hardware limits.</p>
+</section>
+
+<!-- Accident Screen -->
+<section class="sub-screen" id="accidentScreen" aria-label="Car Accident Guide">
+  <div class="sub-head">
+    <h2>🚗 Car Accident Guide</h2>
+    <button class="back-btn" id="backHome1" type="button">← Back</button>
+  </div>
+  <p class="sub-lead">This is a general reference checklist, not legal or medical advice. Stay calm, prioritize immediate physical safety, and follow official instructions at the scene.</p>
+
+  <div class="flow-card">
+    <h3>Accident Occurs</h3>
+    <p>First, stop your vehicle safely if possible and assess immediate hazards around you.</p>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">1</span>Check for Injuries (Top Priority)</h3>
+    <p>Check yourself, passengers, other drivers/occupants, and pedestrians. Is anyone hurt or feeling unwell?</p>
+    <div class="branch">
+      <a class="yes" href="tel:911">Yes / Unsure<br>Call 911</a>
+      <a class="no" href="#flow-step-2-us" id="noInjured">No one is hurt<br>Continue ↓</a>
+    </div>
+    <p class="hint">If anyone may be injured, call 911 immediately. Do not move injured persons unless there is an immediate life-threatening hazard, and follow emergency dispatcher guidance.</p>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card" id="flow-step-2-us">
+    <h3><span class="flow-number">2</span>Prevent Further Accidents</h3>
+    <ul>
+      <li>Turn on your hazard lights</li>
+      <li>If safe to do so, deploy flares or warning triangles</li>
+      <li>Move vehicles out of active traffic lanes if safe and permitted</li>
+    </ul>
+    <div class="flow-caution">Highways and active roadways carry severe risk of secondary collisions. Never put yourself in oncoming traffic; if unsafe near the vehicle, move well clear (such as behind a guardrail) when safe to do so.</div>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">3</span>Contact Law Enforcement</h3>
+    <p>Reporting requirements depend on state and local law (such as injury, fatality, uninsured drivers, or property damage thresholds). Contact 911 or local police/non-emergency dispatch as appropriate.</p>
+    <ul>
+      <li>Date, approximate time, and road/location details</li>
+      <li>Known or suspected injuries and number of people involved</li>
+      <li>Visible vehicle or property damage and traffic hazards</li>
+    </ul>
+    <a class="flow-link police-link" href="tel:911">🚨 Call 911</a>
+    <a class="flow-link" href="tel:311">☎ 311 (If Available Locally)</a>
+    <div class="flow-warning">Leaving an accident scene without complying with applicable law can carry serious legal penalties. Do not leave prematurely or rely solely on informal verbal agreements without considering legal obligations and safety.</div>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">4</span>Exchange Information &amp; Document</h3>
+    <ul>
+      <li>Other driver's name, contact details, address, and driver's license details</li>
+      <li>License plate number and vehicle make, model, year, and color</li>
+      <li>Insurance carrier name and policy number</li>
+      <li>Photos of the scene, vehicle positions, road conditions, and damage (only when safe)</li>
+      <li>Preserve dashcam recordings so they are not overwritten</li>
+      <li>Witness names and contact information, if available</li>
+    </ul>
+    <div class="flow-warning">Avoid admitting legal fault, speculating on causes, or signing/accepting informal cash settlements on the spot—consult your insurer or qualified legal counsel as needed.</div>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">5</span>Notify Your Insurer</h3>
+    <p>Report the incident to your auto insurance company according to your policy terms and follow their claims instructions.</p>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">6</span>Seek Medical Evaluation</h3>
+    <p>If you experience pain, dizziness, numbness, confusion, or any unusual symptoms—immediately or later—seek evaluation from a healthcare professional.</p>
+    <ul>
+      <li>Adrenaline and shock can mask symptoms initially</li>
+      <li>Keep copies of medical records, discharge notes, and receipts</li>
+    </ul>
+  </div>
+
+  <div class="disclaimer-box" role="note">
+    <strong>Guide Disclaimer</strong>
+    This guide is for general reference only and is not legal, medical, or emergency advice. Traffic and reporting laws vary by jurisdiction. Always prioritize personal safety and follow official instructions from law enforcement, fire/EMS personnel, and healthcare providers. The creator is not liable for actions taken or not taken based on this checklist.
+  </div>
+</section>
+
+<!-- Lost Phone Screen -->
+<section class="sub-screen" id="lostPhoneScreen" aria-label="Lost or Stolen Phone Guide">
+  <div class="sub-head">
+    <h2>📱 Lost or Stolen Phone</h2>
+    <button class="back-btn" id="backHome2" type="button">← Back</button>
+  </div>
+  <p class="sub-lead">General reference steps for a lost or stolen mobile device. Act promptly from another trusted device, and never confront a suspected thief or attempt self-recovery.</p>
+
+  <div class="flow-card">
+    <h3><span class="flow-number">1</span>Locate or Lock Remotely</h3>
+    <ul>
+      <li><strong>iPhone / iPad:</strong> Sign in at iCloud.com/find or use Find My on another trusted device to mark as Lost. Avoid removing the device from your Apple Account unless instructed by official support, as doing so can disable Activation Lock.</li>
+      <li><strong>Android:</strong> Sign in to Google Find My Device from another trusted device or browser to lock, locate, or erase the device as appropriate.</li>
+    </ul>
+    <div class="flow-warning">Think carefully before placing personal contact details on a lock screen if theft is suspected, as scammers may attempt phishing or social engineering.</div>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">2</span>Suspend Service &amp; Protect Accounts</h3>
+    <ul>
+      <li><strong>Carrier:</strong> Contact your mobile carrier to suspend service/SIM/eSIM and inquire about security holds or replacement options.</li>
+      <li><strong>Financial &amp; Payment Services:</strong> Contact banks, card issuers, and payment services if needed to freeze cards, review activity, or revoke sessions.</li>
+      <li><strong>Passwords &amp; Sessions:</strong> Update passwords on critical accounts (Apple, Google, email, banking, etc.) from a secure device and sign out of active sessions where supported.</li>
+    </ul>
+  </div>
+  <div class="flow-arrow">↓</div>
+  <div class="flow-card">
+    <h3><span class="flow-number">3</span>Contact Law Enforcement</h3>
+    <ul>
+      <li>Report theft or suspicious circumstances to local law enforcement via the appropriate emergency or non-emergency channel, and record any report/incident number if issued.</li>
+    </ul>
+    <a class="flow-link police-link" href="tel:911">🚨 911 (Immediate Danger / Crime in Progress)</a>
+    <a class="flow-link" href="tel:311">☎ 311 (City / Non-Emergency Info Only)</a>
+    <div class="flow-caution">Do not go to a GPS/location pin by yourself to recover a device. Share location information with law enforcement and let authorities handle recovery safely.</div>
+  </div>
+
+  <div class="disclaimer-box" role="note">
+    <strong>Guide Disclaimer</strong>
+    This checklist is provided for general informational purposes only and does not guarantee device recovery, data protection, account security, or law enforcement action. Procedures differ by carrier, platform, financial institution, and local agency. You use this guide at your own risk, and the creator assumes no liability for any loss, unauthorized access, or damages.
+  </div>
+</section>
+</main>
+
+<dialog id="settingsDialog">
+  <h2>Alarm Settings</h2>
+  <div class="field">
+    <label for="soundType">Sound Type</label>
+    <select id="soundType">
+      <option value="siren">Siren (alternating high/low)</option>
+      <option value="pulse">Continuous warning tone</option>
+      <option value="alternating">Alternating alarm</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="volume">Volume: <span id="volumeValue">80%</span></label>
+    <input id="volume" type="range" min="0" max="100" value="80">
+    <div class="hint">Adjusts in-app gain only. System volume, silent/mute switches, and speaker hardware limit actual output. Never hold near ears or test in sensitive environments.</div>
+  </div>
+  <div class="hint">A short test sound will play when you tap Test Sound. Use responsibly.</div>
+  <div class="dialog-actions">
+    <button class="close" id="closeSettings" type="button">Close</button>
+    <button class="test" id="testSound" type="button">Test Sound</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const alarmBtn = document.getElementById('alarmBtn');
+  const alarmLabel = document.getElementById('alarmLabel');
+  const stopPanel = document.getElementById('stopPanel');
+  const stopBtn = document.getElementById('stopBtn');
+  const caption = document.getElementById('alarmCaption');
+  const status = document.getElementById('status');
+  const homeScreen = document.getElementById('homeScreen');
+  const accidentScreen = document.getElementById('accidentScreen');
+  const lostPhoneScreen = document.getElementById('lostPhoneScreen');
+
+  function showHome() {
+    accidentScreen.classList.remove('active');
+    lostPhoneScreen.classList.remove('active');
+    homeScreen.classList.remove('hidden');
+    window.scrollTo(0, 0);
+  }
+
+  document.getElementById('openAccident').addEventListener('click', () => {
+    homeScreen.classList.add('hidden');
+    lostPhoneScreen.classList.remove('active');
+    accidentScreen.classList.add('active');
+    window.scrollTo(0, 0);
+  });
+  document.getElementById('openLostPhone').addEventListener('click', () => {
+    homeScreen.classList.add('hidden');
+    accidentScreen.classList.remove('active');
+    lostPhoneScreen.classList.add('active');
+    window.scrollTo(0, 0);
+  });
+  document.getElementById('backHome1').addEventListener('click', showHome);
+  document.getElementById('backHome2').addEventListener('click', showHome);
+  document.getElementById('noInjured').addEventListener('click', (e) => {
+    e.preventDefault();
+    document.getElementById('flow-step-2-us').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  const dialog = document.getElementById('settingsDialog');
+  const soundType = document.getElementById('soundType');
+  const volume = document.getElementById('volume');
+  const volumeValue = document.getElementById('volumeValue');
+  let audioContext = null, master = null, timer = null, testTimer = null, step = 0, playing = false;
+
+  function ensureAudio() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) throw new Error('Audio is not supported in this browser.');
+    if (!audioContext) {
+      audioContext = new Ctx();
+      master = audioContext.createGain();
+      master.gain.value = Number(volume.value) / 100;
+      master.connect(audioContext.destination);
+    }
+    if (audioContext.state === 'suspended') audioContext.resume();
+  }
+
+  function clearTestTimer(restoreGain = true) {
+    if (testTimer) {
+      window.clearInterval(testTimer);
+      testTimer = null;
+    }
+    if (restoreGain && master && audioContext && !playing) {
+      master.gain.setTargetAtTime(0, audioContext.currentTime, 0.02);
+    }
+  }
+
+  function beep(freq, duration, type = 'square', gain = 0.85) {
+    if (!audioContext || !master) return;
+    const osc = audioContext.createOscillator();
+    const amp = audioContext.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    amp.gain.setValueAtTime(0.0001, audioContext.currentTime);
+    amp.gain.exponentialRampToValueAtTime(Math.max(0.001, gain), audioContext.currentTime + 0.015);
+    amp.gain.setValueAtTime(Math.max(0.001, gain), audioContext.currentTime + Math.max(0.025, duration - 0.04));
+    amp.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + duration);
+    osc.connect(amp); amp.connect(master);
+    osc.start(); osc.stop(audioContext.currentTime + duration + 0.02);
+  }
+
+  function tick() {
+    const mode = soundType.value;
+    if (mode === 'siren') {
+      const high = step % 2 === 0;
+      beep(high ? 1680 : 760, 0.19, 'sawtooth', 0.92);
+      beep(high ? 1120 : 1480, 0.17, 'square', 0.42);
+    } else if (mode === 'pulse') {
+      beep(1050, 0.20, 'square', 0.85);
+    } else {
+      const seq = [950, 950, 1450, 1450, 700, 700];
+      beep(seq[step % seq.length], 0.24, 'square', 0.85);
+    }
+    step++;
+  }
+
+  function startAlarm() {
+    try {
+      clearTestTimer(false);
+      ensureAudio();
+      if (playing) return;
+      playing = true; step = 0;
+      master.gain.setTargetAtTime(Number(volume.value) / 100, audioContext.currentTime, 0.03);
+      tick();
+      timer = window.setInterval(tick, soundType.value === 'pulse' ? 260 : (soundType.value === 'siren' ? 190 : 300));
+      alarmBtn.setAttribute('aria-pressed', 'true');
+      alarmBtn.classList.add('is-active');
+      alarmLabel.textContent = 'Alarm Active';
+      caption.textContent = 'Tap again or press STOP below to turn off';
+      stopPanel.classList.add('active');
+      status.textContent = 'Alarm is sounding. Call links remain accessible on screen.';
+    } catch (e) { status.textContent = e.message; }
+  }
+
+  function stopAlarm() {
+    playing = false;
+    clearTestTimer(false);
+    if (timer) window.clearInterval(timer);
+    timer = null;
+    if (master && audioContext) master.gain.setTargetAtTime(0, audioContext.currentTime, 0.02);
+    alarmBtn.setAttribute('aria-pressed', 'false');
+    alarmBtn.classList.remove('is-active');
+    alarmLabel.textContent = 'Personal Alarm';
+    caption.textContent = 'Tap to sound a warning alarm';
+    stopPanel.classList.remove('active');
+    status.textContent = 'Alarm stopped.';
+  }
+
+  alarmBtn.addEventListener('click', () => playing ? stopAlarm() : startAlarm());
+  stopBtn.addEventListener('click', stopAlarm);
+  document.getElementById('settingsBtn').addEventListener('click', () => dialog.showModal());
+  document.getElementById('closeSettings').addEventListener('click', () => {
+    clearTestTimer(true);
+    dialog.close();
+  });
+  volume.addEventListener('input', () => {
+    volumeValue.textContent = volume.value + '%';
+    if (master && audioContext) master.gain.setTargetAtTime(Number(volume.value) / 100, audioContext.currentTime, 0.03);
+  });
+  document.getElementById('testSound').addEventListener('click', () => {
+    try {
+      clearTestTimer(false);
+      ensureAudio();
+      const wasPlaying = playing;
+      master.gain.setTargetAtTime(Number(volume.value) / 100, audioContext.currentTime, 0.02);
+      let i = 0;
+      const testInterval = soundType.value === 'pulse' ? 260 : (soundType.value === 'siren' ? 190 : 300);
+      testTimer = window.setInterval(() => {
+        if (i >= 5) {
+          clearTestTimer(false);
+          if (!playing && !wasPlaying && master && audioContext) {
+            master.gain.setTargetAtTime(0, audioContext.currentTime, 0.03);
+          } else if (playing && master && audioContext) {
+            master.gain.setTargetAtTime(Number(volume.value) / 100, audioContext.currentTime, 0.03);
+          }
+          return;
+        }
+        const mode = soundType.value;
+        if (mode === 'siren') {
+          beep(i % 2 ? 760 : 1680, 0.19, 'sawtooth', 0.92);
+          beep(i % 2 ? 1480 : 1120, 0.17, 'square', 0.42);
+        } else if (mode === 'pulse') {
+          beep(1050, 0.20, 'square', 0.85);
+        } else {
+          beep([950, 1450, 700, 1450, 950][i], 0.24, 'square', 0.85);
+        }
+        i++;
+      }, testInterval);
+    } catch (e) { status.textContent = e.message; }
+  });
+
+  document.querySelectorAll('a[href^="tel:"]').forEach(link => {
+    link.addEventListener('click', () => {
+      status.textContent = playing
+        ? 'Opening the phone app. On some devices, sound may pause when leaving this page.'
+        : 'Opening the phone app. Please verify the number and emergency guidance before calling.';
+    });
+  });
+})();
+</script>
+</body>
+</html>
