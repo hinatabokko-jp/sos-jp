@@ -42,6 +42,9 @@
     ripple: document.getElementById('toggleRipple'),
     bgm: document.getElementById('toggleBGM'),
     angler: document.getElementById('toggleAngler'),
+    calendar: document.getElementById('toggleCalendar'),
+    clock: document.getElementById('toggleClock'),
+    todo: document.getElementById('toggleTodo'),
   };
 
   // Rain mode state (managed by whale tap, no modal toggle)
@@ -336,8 +339,23 @@
         const hitR = pf.baseSize * pf.puffScale * 2.2;
         if (checkTap(x, y, pf.x, pf.y, hitR)) {
           if (pf.isBlue) {
-            openBluePufferModal();
+            // 青: カレンダーの表示をトグル
+            if (toggles.calendar) {
+              toggles.calendar.checked = !toggles.calendar.checked;
+              toggles.calendar.dispatchEvent(new Event('change'));
+            }
+            pf.puffScale = 1.55;
+            pf.targetPuff = 1.55;
+          } else if (pf.isYellow) {
+            // 黄: ToDoリストの表示をトグル
+            if (toggles.todo) {
+              toggles.todo.checked = !toggles.todo.checked;
+              toggles.todo.dispatchEvent(new Event('change'));
+            }
+            pf.puffScale = 1.55;
+            pf.targetPuff = 1.55;
           } else {
+            // 通常: えさチャージ
             activateTempFeedMode();
             pf.puffScale = 1.55;
             pf.targetPuff = 1.55;
@@ -785,8 +803,9 @@
 
   // ===================== PUFFERFISH =====================
   class Pufferfish {
-    constructor(isBlue = false) {
+    constructor(isBlue = false, isYellow = false) {
       this.isBlue = isBlue;
+      this.isYellow = isYellow;
       this.init();
     }
     init() {
@@ -860,12 +879,12 @@
       const facingRight = this.vx >= 0;
       const dir = facingRight ? 1 : -1;
 
-      const mainColor = this.isBlue ? 'rgba(80, 210, 255, 0.9)' : 'rgba(180, 195, 170, 0.55)';
-      const bellyColor = this.isBlue ? 'rgba(160, 230, 255, 0.45)' : 'rgba(210, 220, 200, 0.35)';
-      const softSpikeColor = this.isBlue ? 'rgba(100, 210, 255, 0.6)' : 'rgba(180, 195, 170, 0.4)';
-      const mouthColor = this.isBlue ? 'rgba(80, 190, 240, 0.8)' : 'rgba(160, 175, 155, 0.6)';
-      const eyeColor = this.isBlue ? 'rgba(120, 220, 255, 0.9)' : 'rgba(180, 195, 170, 0.75)';
-      const eyeNormColor = this.isBlue ? 'rgba(120, 220, 255, 0.85)' : 'rgba(180, 195, 170, 0.7)';
+      const mainColor = this.isBlue ? 'rgba(80, 210, 255, 0.9)' : this.isYellow ? 'rgba(230, 200, 80, 0.75)' : 'rgba(180, 195, 170, 0.55)';
+      const bellyColor = this.isBlue ? 'rgba(160, 230, 255, 0.45)' : this.isYellow ? 'rgba(245, 225, 140, 0.45)' : 'rgba(210, 220, 200, 0.35)';
+      const softSpikeColor = this.isBlue ? 'rgba(100, 210, 255, 0.6)' : this.isYellow ? 'rgba(220, 190, 70, 0.55)' : 'rgba(180, 195, 170, 0.4)';
+      const mouthColor = this.isBlue ? 'rgba(80, 190, 240, 0.8)' : this.isYellow ? 'rgba(210, 180, 60, 0.7)' : 'rgba(160, 175, 155, 0.6)';
+      const eyeColor = this.isBlue ? 'rgba(120, 220, 255, 0.9)' : this.isYellow ? 'rgba(240, 210, 100, 0.85)' : 'rgba(180, 195, 170, 0.75)';
+      const eyeNormColor = this.isBlue ? 'rgba(120, 220, 255, 0.85)' : this.isYellow ? 'rgba(230, 200, 90, 0.8)' : 'rgba(180, 195, 170, 0.7)';
 
       ctx.save();
       ctx.translate(this.x, this.y);
@@ -1023,7 +1042,7 @@
       ctx.restore();
     }
   }
-  const pufferfish = [new Pufferfish(true), new Pufferfish(true), new Pufferfish(false), new Pufferfish(false)];
+  const pufferfish = [new Pufferfish(true, false), new Pufferfish(false, true), new Pufferfish(false, false), new Pufferfish(false, false)];
 
   // ===================== ANGLERFISH =====================
   class Anglerfish {
@@ -1421,14 +1440,12 @@
         }
       }
 
-      if (toggles.seaweed.checked) {
-        for (const sw of seaweeds) {
-          const f = sw.avoidForce(this.x, this.y);
-          ax += f.x; ay += f.y;
-        }
+      // Seaweed and rocks always enabled
+      for (const sw of seaweeds) {
+        const f = sw.avoidForce(this.x, this.y);
+        ax += f.x; ay += f.y;
       }
-
-      if (toggles.rocks.checked) {
+      {
         const f = rockAvoidForce(this.x, this.y);
         ax += f.x; ay += f.y;
       }
@@ -1538,11 +1555,10 @@
     ctx.clearRect(0,0,W,H);
     const t = performance.now();
 
-    if (toggles.light.checked) drawLightRays(t);
-    if (toggles.rocks.checked) drawRocks();
-    if (toggles.seaweed.checked) {
-      for (const sw of seaweeds) sw.draw(t * 0.001);
-    }
+    // Environment features always ON
+    drawLightRays(t);
+    drawRocks();
+    for (const sw of seaweeds) sw.draw(t * 0.001);
 
     if (toggles.whale.checked) {
       whale.update();
@@ -1564,20 +1580,48 @@
     }
 
     if (toggles.puffer.checked) {
-      // 青いハリセンボンが画面内に常に1匹以上いるよう補充
-      let blueVisible = 0;
+      // 各タイプの画面内カウント
+      let blueVisible = 0, yellowVisible = 0, normalVisible = 0;
       for (const pf of pufferfish) {
         pf.update();
-        if (pf.isBlue && pf.x > -80 && pf.x < W + 80 && pf.y > -80 && pf.y < H + 80) blueVisible++;
+        const inView = pf.x > -80 && pf.x < W + 80 && pf.y > -80 && pf.y < H + 80;
+        if (pf.isBlue && inView) blueVisible++;
+        else if (pf.isYellow && inView) yellowVisible++;
+        else if (!pf.isBlue && !pf.isYellow && inView) normalVisible++;
       }
-      if (blueVisible === 0) {
-        // 非青の個体から1匹を青に変更し、画面内に出現させる
-        const nonBlue = pufferfish.filter(pf => !pf.isBlue);
-        if (nonBlue.length > 0) {
-          const target = nonBlue[Math.floor(Math.random() * nonBlue.length)];
-          target.isBlue = true;
-          target.x = rand(80, W - 80);
-          target.y = rand(80, H - 80);
+      // 青を1匹維持
+      if (blueVisible < 1) {
+        const candidate = pufferfish.find(pf => !pf.isBlue && !pf.isYellow && (pf.x < -80 || pf.x > W + 80 || pf.y < -80 || pf.y > H + 80));
+        if (candidate) {
+          candidate.isBlue = true;
+          candidate.isYellow = false;
+          candidate.x = rand(80, W - 80);
+          candidate.y = rand(80, H - 80);
+        }
+      }
+      // 黄を1匹維持
+      if (yellowVisible < 1) {
+        const candidate = pufferfish.find(pf => !pf.isBlue && !pf.isYellow && (pf.x < -80 || pf.x > W + 80 || pf.y < -80 || pf.y > H + 80));
+        if (candidate) {
+          candidate.isBlue = false;
+          candidate.isYellow = true;
+          candidate.x = rand(80, W - 80);
+          candidate.y = rand(80, H - 80);
+        }
+      }
+      // 通常を2匹維持
+      if (normalVisible < 2) {
+        const needed = 2 - normalVisible;
+        let changed = 0;
+        for (const pf of pufferfish) {
+          if (!pf.isBlue && !pf.isYellow && (pf.x < -80 || pf.x > W + 80 || pf.y < -80 || pf.y > H + 80)) {
+            pf.isBlue = false;
+            pf.isYellow = false;
+            pf.x = rand(80, W - 80);
+            pf.y = rand(80, H - 80);
+            changed++;
+            if (changed >= needed) break;
+          }
         }
       }
       for (const pf of pufferfish) {
@@ -1633,3 +1677,332 @@ document.getElementById('bluePufferModalOverlay').addEventListener('click', func
 document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape') closeBluePufferModal();
 });
+
+// ===================== CALENDAR =====================
+(function() {
+  const JP_HOLIDAYS = {
+    '2024-01-01':'元日','2024-01-08':'成人の日','2024-02-11':'建国記念の日','2024-02-12':'振替休日',
+    '2024-02-23':'天皇誕生日','2024-03-20':'春分の日','2024-04-29':'昭和の日','2024-05-03':'憲法記念日',
+    '2024-05-04':'みどりの日','2024-05-05':'こどもの日','2024-05-06':'振替休日','2024-07-15':'海の日',
+    '2024-08-10':'山の日','2024-08-11':'振替休日','2024-09-16':'敬老の日','2024-09-22':'秋分の日',
+    '2024-09-23':'振替休日','2024-10-14':'スポーツの日','2024-11-03':'文化の日','2024-11-04':'振替休日',
+    '2024-11-23':'勤労感謝の日','2024-12-31':'大晦日休日?',
+    '2025-01-01':'元日','2025-01-13':'成人の日','2025-02-11':'建国記念の日','2025-02-23':'天皇誕生日',
+    '2025-02-24':'振替休日','2025-03-20':'春分の日','2025-04-29':'昭和の日','2025-05-03':'憲法記念日',
+    '2025-05-04':'みどりの日','2025-05-05':'こどもの日','2025-05-06':'振替休日','2025-07-21':'海の日',
+    '2025-08-11':'山の日','2025-09-15':'敬老の日','2025-09-23':'秋分の日','2025-10-13':'スポーツの日',
+    '2025-11-03':'文化の日','2025-11-23':'勤労感謝の日','2025-11-24':'振替休日',
+    '2026-01-01':'元日','2026-01-12':'成人の日','2026-02-11':'建国記念の日','2026-02-23':'天皇誕生日',
+    '2026-03-20':'春分の日','2026-04-29':'昭和の日','2026-05-03':'憲法記念日','2026-05-04':'みどりの日',
+    '2026-05-05':'こどもの日','2026-05-06':'振替休日','2026-07-20':'海の日','2026-08-11':'山の日',
+    '2026-09-21':'敬老の日','2026-09-22':'国民の休日','2026-09-23':'秋分の日','2026-10-12':'スポーツの日',
+    '2026-11-03':'文化の日','2026-11-23':'勤労感謝の日',
+    '2027-01-01':'元日','2027-01-11':'成人の日','2027-02-11':'建国記念の日','2027-02-23':'天皇誕生日',
+    '2027-03-20':'春分の日','2027-03-21':'振替休日','2027-04-29':'昭和の日','2027-05-03':'憲法記念日',
+    '2027-05-04':'みどりの日','2027-05-05':'こどもの日','2027-07-19':'海の日','2027-08-11':'山の日',
+    '2027-09-20':'敬老の日','2027-09-23':'秋分の日','2027-10-11':'スポーツの日','2027-11-03':'文化の日',
+    '2027-11-23':'勤労感謝の日',
+    '2028-01-01':'元日','2028-01-10':'成人の日','2028-02-11':'建国記念の日','2028-02-23':'天皇誕生日',
+    '2028-03-20':'春分の日','2028-04-29':'昭和の日','2028-05-03':'憲法記念日','2028-05-04':'みどりの日',
+    '2028-05-05':'こどもの日','2028-07-17':'海の日','2028-08-11':'山の日','2028-09-18':'敬老の日',
+    '2028-09-22':'秋分の日','2028-10-09':'スポーツの日','2028-11-03':'文化の日','2028-11-23':'勤労感謝の日'
+  };
+
+  function isHoliday(d) {
+    const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    return JP_HOLIDAYS[key] || null;
+  }
+
+  function renderCalendar() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const startWeekday = firstDay.getDay();
+    const totalDays = lastDay.getDate();
+    const prevLastDay = new Date(year, month, 0).getDate();
+
+    const header = document.getElementById('calHeader');
+    const grid = document.getElementById('calGrid');
+    if (!header || !grid) return;
+
+    header.textContent = year + '  ' + (month + 1);
+    grid.innerHTML = '';
+
+    const weekdays = ['S','M','T','W','T','F','S'];
+    weekdays.forEach((w, i) => {
+      const el = document.createElement('div');
+      el.className = 'cal-weekday';
+      el.textContent = w;
+      if (i === 0) el.style.color = '#ee7673';
+      if (i === 6) el.style.color = '#60bfff';
+      grid.appendChild(el);
+    });
+
+    // previous month padding
+    for (let i = 0; i < startWeekday; i++) {
+      const dayNum = prevLastDay - startWeekday + 1 + i;
+      const el = document.createElement('div');
+      el.className = 'cal-cell other';
+      el.textContent = dayNum;
+      grid.appendChild(el);
+    }
+
+    for (let d = 1; d <= totalDays; d++) {
+      const dateObj = new Date(year, month, d);
+      const wd = dateObj.getDay();
+      const holiday = isHoliday(dateObj);
+      const isToday = d === now.getDate();
+      const el = document.createElement('div');
+      el.className = 'cal-cell';
+      el.textContent = d;
+      if (wd === 0 || holiday) el.classList.add('sun');
+      if (wd === 6 && !holiday) el.classList.add('sat');
+      if (holiday) el.classList.add('holiday');
+      if (isToday) el.classList.add('today');
+      grid.appendChild(el);
+    }
+
+    // next month padding to fill grid
+    const remaining = (7 - ((startWeekday + totalDays) % 7)) % 7;
+    for (let i = 1; i <= remaining; i++) {
+      const el = document.createElement('div');
+      el.className = 'cal-cell other';
+      el.textContent = i;
+      grid.appendChild(el);
+    }
+  }
+
+  const calDisplay = document.getElementById('calendarDisplay');
+  const calToggle = document.getElementById('toggleCalendar');
+
+  function updateCalendarVisibility() {
+    if (calToggle && calToggle.checked) {
+      calDisplay.style.display = 'block';
+      renderCalendar();
+    } else {
+      calDisplay.style.display = 'none';
+    }
+  }
+
+  if (calToggle) {
+    calToggle.addEventListener('change', updateCalendarVisibility);
+    updateCalendarVisibility();
+  }
+})();
+
+// ===================== CLOCK =====================
+(function() {
+  const clockDisplay = document.getElementById('clockDisplay');
+  const clockToggle = document.getElementById('toggleClock');
+
+  function updateClock() {
+    if (!clockDisplay) return;
+    const now = new Date();
+    const h = now.getHours();
+    const m = String(now.getMinutes()).padStart(2, '0');
+    clockDisplay.textContent = h + ':' + m;
+  }
+
+  function updateClockVisibility() {
+    if (clockToggle && clockToggle.checked) {
+      clockDisplay.style.display = 'block';
+      updateClock();
+    } else {
+      clockDisplay.style.display = 'none';
+    }
+  }
+
+  if (clockToggle) {
+    clockToggle.addEventListener('change', updateClockVisibility);
+    updateClockVisibility();
+  }
+
+  setInterval(updateClock, 1000);
+  updateClock();
+})();
+
+// ===================== TODO & AUTH =====================
+(function() {
+  const TODO_UID_KEY = 'sa_todo_uid';
+  const TODO_PASS_KEY = 'sa_todo_pass';
+  const TODO_DATA_KEY = 'sa_todo_data';
+
+  function getOrCreateUID() {
+    let uid = localStorage.getItem(TODO_UID_KEY);
+    if (!uid) {
+      uid = 'u_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem(TODO_UID_KEY, uid);
+    }
+    return uid;
+  }
+
+  function getPassphrase() {
+    return localStorage.getItem(TODO_PASS_KEY);
+  }
+
+  function setPassphrase(pp) {
+    localStorage.setItem(TODO_PASS_KEY, pp);
+  }
+
+  function getTodoData() {
+    try {
+      const raw = localStorage.getItem(TODO_DATA_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch(e) { return []; }
+  }
+
+  function saveTodoData(data) {
+    localStorage.setItem(TODO_DATA_KEY, JSON.stringify(data));
+  }
+
+  const todoPanel = document.getElementById('todoPanel');
+  const todoList = document.getElementById('todoList');
+  const todoInput = document.getElementById('todoInput');
+  const todoAddBtn = document.getElementById('todoAddBtn');
+  const todoToggle = document.getElementById('toggleTodo');
+  const authModal = document.getElementById('authModalOverlay');
+  const authInput = document.getElementById('authInput');
+  const authError = document.getElementById('authError');
+  const authTitle = document.getElementById('authTitle');
+  const authDesc = document.getElementById('authDesc');
+  const authOkBtn = document.getElementById('authOkBtn');
+
+  let authMode = 'set'; // 'set' or 'verify'
+  let authResolved = false;
+  let authCallback = null;
+
+  function renderTodos() {
+    if (!todoList) return;
+    const data = getTodoData();
+    todoList.innerHTML = '';
+    if (data.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'color:var(--muted);font-size:0.78rem;text-align:center;padding:0.6rem 0;';
+      empty.textContent = 'タスクがありません';
+      todoList.appendChild(empty);
+      return;
+    }
+    data.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'todo-item' + (item.done ? ' done' : '');
+      row.innerHTML = '<input type="checkbox" ' + (item.done ? 'checked' : '') + '>' +
+        '<span></span><button>🗑</button>';
+      row.querySelector('span').textContent = item.text;
+      row.querySelector('input').addEventListener('change', () => {
+        item.done = !item.done;
+        saveTodoData(data);
+        renderTodos();
+      });
+      row.querySelector('button').addEventListener('click', () => {
+        data.splice(idx, 1);
+        saveTodoData(data);
+        renderTodos();
+      });
+      todoList.appendChild(row);
+    });
+  }
+
+  function addTodo() {
+    const text = todoInput.value.trim();
+    if (!text) return;
+    const data = getTodoData();
+    data.push({ id: Date.now(), text, done: false });
+    saveTodoData(data);
+    todoInput.value = '';
+    renderTodos();
+  }
+
+  if (todoAddBtn) todoAddBtn.addEventListener('click', addTodo);
+  if (todoInput) todoInput.addEventListener('keydown', e => { if (e.key === 'Enter') addTodo(); });
+
+  function openAuthModal(mode, callback) {
+    authMode = mode;
+    authResolved = false;
+    authCallback = callback;
+    authInput.value = '';
+    authError.textContent = '';
+    if (mode === 'set') {
+      authTitle.textContent = 'あいことばを設定';
+      authDesc.textContent = 'ToDoリストを保護するためのあいことばを設定してください。';
+      authOkBtn.textContent = '設定';
+    } else {
+      authTitle.textContent = 'あいことばを入力';
+      authDesc.textContent = 'ToDoリストを表示するにはあいことばを入力してください。';
+      authOkBtn.textContent = '確認';
+    }
+    authModal.classList.add('open');
+    setTimeout(() => authInput.focus(), 100);
+  }
+
+  window.submitAuth = function() {
+    const val = authInput.value.trim();
+    if (!val) {
+      authError.textContent = 'あいことばを入力してください。';
+      return;
+    }
+    if (authMode === 'set') {
+      setPassphrase(val);
+      authModal.classList.remove('open');
+      if (authCallback) authCallback(true);
+    } else {
+      const stored = getPassphrase();
+      if (stored === val) {
+        authModal.classList.remove('open');
+        if (authCallback) authCallback(true);
+      } else {
+        authError.textContent = 'あいことばが一致しません。';
+      }
+    }
+  };
+
+  window.cancelAuth = function() {
+    authModal.classList.remove('open');
+    if (authCallback) authCallback(false);
+    // Revert toggle if cancelled
+    if (todoToggle) todoToggle.checked = false;
+  };
+
+  if (authInput) {
+    authInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') submitAuth();
+      if (e.key === 'Escape') cancelAuth();
+    });
+  }
+
+  function ensureTodoAccess(callback) {
+    getOrCreateUID();
+    const pass = getPassphrase();
+    if (!pass) {
+      openAuthModal('set', callback);
+    } else {
+      openAuthModal('verify', callback);
+    }
+  }
+
+  function updateTodoVisibility() {
+    if (todoToggle && todoToggle.checked) {
+      ensureTodoAccess(ok => {
+        if (ok) {
+          todoPanel.style.display = 'flex';
+          renderTodos();
+        } else {
+          if (todoToggle) todoToggle.checked = false;
+          todoPanel.style.display = 'none';
+        }
+      });
+    } else {
+      todoPanel.style.display = 'none';
+    }
+  }
+
+  if (todoToggle) {
+    todoToggle.addEventListener('change', updateTodoVisibility);
+  }
+
+  window.closeTodoPanel = function() {
+    todoPanel.style.display = 'none';
+    if (todoToggle) todoToggle.checked = false;
+  };
+})();
