@@ -1983,15 +1983,8 @@ document.addEventListener('keydown', function(e) {
 
   function updateTodoVisibility() {
     if (todoToggle && todoToggle.checked) {
-      ensureTodoAccess(ok => {
-        if (ok) {
-          todoPanel.style.display = 'flex';
-          renderTodos();
-        } else {
-          if (todoToggle) todoToggle.checked = false;
-          todoPanel.style.display = 'none';
-        }
-      });
+      todoPanel.style.display = 'flex';
+      renderTodos();
     } else {
       todoPanel.style.display = 'none';
     }
