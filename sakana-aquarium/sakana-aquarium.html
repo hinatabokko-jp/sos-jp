@@ -32,7 +32,7 @@
     touch-action: none;
   }
 
-  canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'><path d='M8 1v14M1 8h14' stroke='%234a5a6e' stroke-width='1.4' stroke-linecap='round'/></svg>") 8 8, crosshair; }
+  canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'><path d='M8 1v14M1 8h14' stroke='%23b8c4d0' stroke-width='1.4' stroke-linecap='round'/></svg>") 8 8, crosshair; }
 
   .ui-layer {
     position: absolute; inset: 0; pointer-events: none; z-index: 10;
@@ -58,7 +58,7 @@
   .feed-badge {
     position: absolute;
     top: clamp(1rem, 2.5vw, 2.2rem);
-    right: clamp(4rem, 10vw, 6rem);
+    right: clamp(10rem, 22vw, 14rem);
     background: var(--panel);
     border: 1px solid rgba(255,255,255,0.1);
     border-radius: 20px;
@@ -238,13 +238,250 @@
   @media (max-width: 520px) {
     .modal-panel { max-width: none; width: calc(100% - 1.5rem); }
   }
-  
+
   canvas.feed-cursor {
-    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'><path d='M8 1v14M1 8h14' stroke='%234a5a6e' stroke-width='1.4' stroke-linecap='round'/></svg>") 8 8, crosshair !important;
+    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'><path d='M8 1v14M1 8h14' stroke='%23b8c4d0' stroke-width='1.4' stroke-linecap='round'/></svg>") 8 8, crosshair !important;
   }
 
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
+  }
+
+  /* ===== Calendar ===== */
+  .calendar-display {
+    position: absolute;
+    left: clamp(1rem, 2.5vw, 2.2rem);
+    top: calc(clamp(1rem, 2.5vw, 2.2rem) + 6.5rem);
+    z-index: 1;
+    pointer-events: none;
+    user-select: none;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    display: none;
+    min-width: 440px;
+    transform: scale(1);
+    transform-origin: left top;
+    opacity: 0.6;
+  }
+  .cal-header {
+    font-size: 1.56rem;
+    color: var(--ink);
+    text-align: left;
+    margin-bottom: 0.9rem;
+    letter-spacing: 0.1em;
+    font-weight: 700;
+    opacity: 0.6;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.44rem;
+    text-align: center;
+    font-size: 1.7rem;
+    opacity: 0.6;
+    font-variant-numeric: tabular-nums;
+  }
+  .cal-weekday {
+    font-size: 1.36rem;
+    color: var(--ink);
+    margin-bottom: 0.4rem;
+    font-weight: 500;
+    opacity: 0.6;
+  }
+  .cal-cell {
+    width: 3.4rem;
+    height: 3.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0;
+    color: var(--ink);
+    font-weight: 500;
+    background: transparent;
+  }
+  .cal-cell.other { color: var(--muted); opacity: 0.25; }
+  .cal-cell.sat { color: #60bfff; }
+  .cal-cell.sun, .cal-cell.holiday { color: var(--red-soft); }
+  .cal-cell.today {
+    color: var(--red-soft);
+    font-weight: 700;
+    text-shadow: 0 0 12px rgba(238,118,115,0.35);
+  }
+
+  /* ===== Clock ===== */
+  .clock-display {
+    position: absolute;
+    right: clamp(1rem, 2.5vw, 2.2rem);
+    top: clamp(1rem, 2.5vw, 2.2rem);
+    z-index: 12;
+    pointer-events: none;
+    user-select: none;
+    font-size: clamp(2.1rem, 4.8vw, 3.3rem);
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+    display: none;
+    opacity: 0.4;
+  }
+
+  /* ===== ToDo ===== */
+  .todo-panel {
+    position: absolute;
+    right: clamp(1rem, 2.5vw, 2.2rem);
+    top: calc(clamp(1rem, 2.5vw, 2.2rem) + 4.2rem);
+    z-index: 12;
+    width: min(270px, calc(100vw - 2rem));
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: var(--radius);
+    padding: 0.9rem 1rem;
+    box-shadow: var(--shadow);
+    display: none;
+    flex-direction: column;
+    gap: 0.6rem;
+    max-height: 340px;
+    pointer-events: auto;
+  }
+  .todo-header {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--light);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+  .todo-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    max-height: 220px;
+    padding-right: 2px;
+  }
+  .todo-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    color: var(--ink);
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    padding: 0.4rem 0.55rem;
+    transition: background 0.15s ease;
+  }
+  .todo-item:hover { background: rgba(255,255,255,0.07); }
+  .todo-item input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    cursor: pointer;
+    border: 1.5px solid rgba(200, 216, 232, 0.45);
+    border-radius: 4px;
+    background: transparent;
+    position: relative;
+    transition: border-color 0.15s ease;
+  }
+  .todo-item input[type="checkbox"]:checked {
+    border-color: var(--red-soft);
+  }
+  .todo-item input[type="checkbox"]:checked::after {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 0px;
+    width: 4px;
+    height: 8px;
+    border: solid var(--red-soft);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  .todo-item span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .todo-item.done span {
+    text-decoration: line-through;
+    opacity: 0.45;
+  }
+  .todo-item button {
+    background: none; border: none; color: var(--muted);
+    font-size: 0.95rem; line-height: 1; cursor: pointer; padding: 0 0.2rem;
+    transition: color 0.15s ease;
+  }
+  .todo-item button:hover { color: var(--red-soft); }
+  .todo-input-row {
+    display: flex; gap: 0.45rem;
+  }
+  .todo-input-row input {
+    flex: 1;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 0.45rem 0.7rem;
+    color: var(--ink);
+    font-size: 0.82rem;
+    outline: none;
+  }
+  .todo-input-row input::placeholder { color: var(--muted); }
+  .todo-input-row button {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    color: var(--ink);
+    width: 34px; font-size: 1.1rem; font-weight: 700;
+    transition: background 0.15s ease;
+  }
+  .todo-input-row button:hover { background: rgba(255,255,255,0.18); }
+
+  /* ===== Auth Modal ===== */
+  .auth-modal .modal-panel { max-width: 340px; }
+  .auth-input {
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 0.6rem 0.85rem;
+    color: var(--ink);
+    font-size: 0.9rem;
+    margin-top: 0.6rem;
+    outline: none;
+  }
+  .auth-input::placeholder { color: var(--muted); }
+  .auth-error {
+    color: var(--red-soft);
+    font-size: 0.78rem;
+    margin-top: 0.4rem;
+    min-height: 1.2em;
+  }
+  .auth-buttons {
+    display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem;
+  }
+  .auth-btn {
+    background: var(--red-soft);
+    border: none;
+    border-radius: 12px;
+    padding: 0.5rem 1.1rem;
+    color: #fff;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+  .auth-btn:hover { opacity: 0.9; }
+  .auth-btn.secondary {
+    background: rgba(255,255,255,0.1);
+    color: var(--ink);
   }
 </style>
 </head>
@@ -255,6 +492,44 @@
   <header>
     <h1>Sakana Aquarium</h1>
   </header>
+</div>
+
+<!-- Calendar -->
+<div class="calendar-display" id="calendarDisplay">
+  <div class="cal-header" id="calHeader"></div>
+  <div class="cal-grid" id="calGrid"></div>
+</div>
+
+<!-- Clock -->
+<div class="clock-display" id="clockDisplay">00:00</div>
+
+<!-- ToDo Panel -->
+<div class="todo-panel" id="todoPanel">
+  <div class="todo-header">
+    <span>ToDo</span>
+    <button onclick="closeTodoPanel()" aria-label="閉じる" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;line-height:1;">✕</button>
+  </div>
+  <div class="todo-list" id="todoList"></div>
+  <div class="todo-input-row">
+    <input type="text" id="todoInput" placeholder="タスクを追加…" maxlength="50">
+    <button id="todoAddBtn">＋</button>
+  </div>
+</div>
+
+<!-- Auth Modal for ToDo -->
+<div class="modal-overlay auth-modal" id="authModalOverlay" style="z-index:50;">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h2 id="authTitle">あいことばを設定</h2>
+    </div>
+    <p style="font-size:0.82rem;color:var(--muted);line-height:1.5;" id="authDesc">ToDoリストを保護するためのあいことばを設定してください。</p>
+    <input type="text" id="authInput" class="auth-input" placeholder="あいことば" maxlength="20">
+    <div class="auth-error" id="authError"></div>
+    <div class="auth-buttons">
+      <button class="auth-btn secondary" id="authCancelBtn" onclick="cancelAuth()">キャンセル</button>
+      <button class="auth-btn" id="authOkBtn" onclick="submitAuth()">設定</button>
+    </div>
+  </div>
 </div>
 
 <div class="feed-badge" id="feedBadge">えさ: <span id="feedCount">10</span></div>
@@ -278,6 +553,20 @@
     <div class="control-row"><label for="size">大きさ</label><span class="value-badge" id="sizeVal">0.7</span></div>
     <input type="range" id="size" min="0.5" max="2.0" step="0.1" value="0.7">
 
+    <div class="section-title">表示</div>
+    <div class="control-row">
+      <label for="toggleCalendar">カレンダー</label>
+      <label class="switch"><input type="checkbox" id="toggleCalendar"><span class="slider"></span></label>
+    </div>
+    <div class="control-row">
+      <label for="toggleClock">時計</label>
+      <label class="switch"><input type="checkbox" id="toggleClock" checked><span class="slider"></span></label>
+    </div>
+    <div class="control-row">
+      <label for="toggleTodo">ToDoリスト</label>
+      <label class="switch"><input type="checkbox" id="toggleTodo"><span class="slider"></span></label>
+    </div>
+
     <div class="section-title">生き物</div>
     <div class="control-row">
       <label for="toggleWhale">くじら（線画）</label>
@@ -296,21 +585,7 @@
       <label class="switch"><input type="checkbox" id="toggleAngler" checked><span class="slider"></span></label>
     </div>
 
-    <div class="section-title">環境</div>
-    <div class="control-row">
-      <label for="toggleSeaweed">わかめ</label>
-      <label class="switch"><input type="checkbox" id="toggleSeaweed" checked><span class="slider"></span></label>
-    </div>
-    <div class="control-row">
-      <label for="toggleRocks">岩・サンゴ</label>
-      <label class="switch"><input type="checkbox" id="toggleRocks" checked><span class="slider"></span></label>
-    </div>
-    <div class="control-row">
-      <label for="toggleLight">光の筋</label>
-      <label class="switch"><input type="checkbox" id="toggleLight" checked><span class="slider"></span></label>
-    </div>
-
-    <div class="section-title">インタラクショ</div>
+    <div class="section-title">インタラクション</div>
     <div class="control-row">
       <label for="toggleRipple">波紋エフェクト</label>
       <label class="switch"><input type="checkbox" id="toggleRipple" checked><span class="slider"></span></label>
