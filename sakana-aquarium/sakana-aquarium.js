@@ -340,10 +340,7 @@
         if (checkTap(x, y, pf.x, pf.y, hitR)) {
           if (pf.isBlue) {
             // 青: カレンダーの表示をトグル
-            if (toggles.calendar) {
-              toggles.calendar.checked = !toggles.calendar.checked;
-              toggles.calendar.dispatchEvent(new Event('change'));
-            }
+            toggleCalendarDisplay();
             pf.puffScale = 1.55;
             pf.targetPuff = 1.55;
           } else if (pf.isYellow) {
@@ -352,6 +349,11 @@
               toggles.todo.checked = !toggles.todo.checked;
               toggles.todo.dispatchEvent(new Event('change'));
             }
+            pf.puffScale = 1.55;
+            pf.targetPuff = 1.55;
+          } else if (pf.isRed) {
+            // 赤: URLモーダルを開く
+            openRedPufferModal();
             pf.puffScale = 1.55;
             pf.targetPuff = 1.55;
           } else {
@@ -803,9 +805,10 @@
 
   // ===================== PUFFERFISH =====================
   class Pufferfish {
-    constructor(isBlue = false, isYellow = false) {
+    constructor(isBlue = false, isYellow = false, isRed = false) {
       this.isBlue = isBlue;
       this.isYellow = isYellow;
+      this.isRed = isRed;
       this.init();
     }
     init() {
@@ -879,20 +882,23 @@
       const facingRight = this.vx >= 0;
       const dir = facingRight ? 1 : -1;
 
-      const mainColor = this.isBlue ? 'rgba(80, 210, 255, 0.9)' : this.isYellow ? 'rgba(230, 200, 80, 0.75)' : 'rgba(180, 195, 170, 0.55)';
-      const bellyColor = this.isBlue ? 'rgba(160, 230, 255, 0.45)' : this.isYellow ? 'rgba(245, 225, 140, 0.45)' : 'rgba(210, 220, 200, 0.35)';
-      const softSpikeColor = this.isBlue ? 'rgba(100, 210, 255, 0.6)' : this.isYellow ? 'rgba(220, 190, 70, 0.55)' : 'rgba(180, 195, 170, 0.4)';
-      const mouthColor = this.isBlue ? 'rgba(80, 190, 240, 0.8)' : this.isYellow ? 'rgba(210, 180, 60, 0.7)' : 'rgba(160, 175, 155, 0.6)';
-      const eyeColor = this.isBlue ? 'rgba(120, 220, 255, 0.9)' : this.isYellow ? 'rgba(240, 210, 100, 0.85)' : 'rgba(180, 195, 170, 0.75)';
-      const eyeNormColor = this.isBlue ? 'rgba(120, 220, 255, 0.85)' : this.isYellow ? 'rgba(230, 200, 90, 0.8)' : 'rgba(180, 195, 170, 0.7)';
+      const mainColor = this.isRed ? 'rgba(255, 90, 90, 0.9)' : this.isBlue ? 'rgba(80, 210, 255, 0.9)' : this.isYellow ? 'rgba(230, 200, 80, 0.75)' : 'rgba(180, 195, 170, 0.55)';
+      const bellyColor = this.isRed ? 'rgba(255, 160, 160, 0.45)' : this.isBlue ? 'rgba(160, 230, 255, 0.45)' : this.isYellow ? 'rgba(245, 225, 140, 0.45)' : 'rgba(210, 220, 200, 0.35)';
+      const softSpikeColor = this.isRed ? 'rgba(255, 120, 120, 0.6)' : this.isBlue ? 'rgba(100, 210, 255, 0.6)' : this.isYellow ? 'rgba(220, 190, 70, 0.55)' : 'rgba(180, 195, 170, 0.4)';
+      const mouthColor = this.isRed ? 'rgba(255, 100, 100, 0.8)' : this.isBlue ? 'rgba(80, 190, 240, 0.8)' : this.isYellow ? 'rgba(210, 180, 60, 0.7)' : 'rgba(160, 175, 155, 0.6)';
+      const eyeColor = this.isRed ? 'rgba(255, 200, 200, 0.9)' : this.isBlue ? 'rgba(120, 220, 255, 0.9)' : this.isYellow ? 'rgba(240, 210, 100, 0.85)' : 'rgba(180, 195, 170, 0.75)';
+      const eyeNormColor = this.isRed ? 'rgba(255, 180, 180, 0.85)' : this.isBlue ? 'rgba(120, 220, 255, 0.85)' : this.isYellow ? 'rgba(230, 200, 90, 0.8)' : 'rgba(180, 195, 170, 0.7)';
 
       ctx.save();
       ctx.translate(this.x, this.y);
       ctx.scale(dir, 1);
 
-      // 青いハリセンボンの発光効果
+      // 青いハリセンボン・赤いハリセンボンの発光効果
       if (this.isBlue) {
         ctx.shadowColor = 'rgba(80, 210, 255, 0.5)';
+        ctx.shadowBlur = 22;
+      } else if (this.isRed) {
+        ctx.shadowColor = 'rgba(255, 100, 100, 0.5)';
         ctx.shadowBlur = 22;
       }
 
@@ -1042,7 +1048,7 @@
       ctx.restore();
     }
   }
-  const pufferfish = [new Pufferfish(true, false), new Pufferfish(false, true), new Pufferfish(false, false), new Pufferfish(false, false)];
+  const pufferfish = [new Pufferfish(true, false, false), new Pufferfish(false, true, false), new Pufferfish(false, false, true), new Pufferfish(false, false, false), new Pufferfish(false, false, false)];
 
   // ===================== ANGLERFISH =====================
   class Anglerfish {
@@ -1581,30 +1587,44 @@
 
     if (toggles.puffer.checked) {
       // 各タイプの画面内カウント
-      let blueVisible = 0, yellowVisible = 0, normalVisible = 0;
+      let blueVisible = 0, yellowVisible = 0, redVisible = 0, normalVisible = 0;
       for (const pf of pufferfish) {
         pf.update();
         const inView = pf.x > -80 && pf.x < W + 80 && pf.y > -80 && pf.y < H + 80;
         if (pf.isBlue && inView) blueVisible++;
         else if (pf.isYellow && inView) yellowVisible++;
-        else if (!pf.isBlue && !pf.isYellow && inView) normalVisible++;
+        else if (pf.isRed && inView) redVisible++;
+        else if (!pf.isBlue && !pf.isYellow && !pf.isRed && inView) normalVisible++;
       }
       // 青を1匹維持
       if (blueVisible < 1) {
-        const candidate = pufferfish.find(pf => !pf.isBlue && !pf.isYellow && (pf.x < -80 || pf.x > W + 80 || pf.y < -80 || pf.y > H + 80));
+        const candidate = pufferfish.find(pf => !pf.isBlue && !pf.isYellow && !pf.isRed && (pf.x < -80 || pf.x > W + 80 || pf.y < -80 || pf.y > H + 80));
         if (candidate) {
           candidate.isBlue = true;
           candidate.isYellow = false;
+          candidate.isRed = false;
           candidate.x = rand(80, W - 80);
           candidate.y = rand(80, H - 80);
         }
       }
       // 黄を1匹維持
       if (yellowVisible < 1) {
-        const candidate = pufferfish.find(pf => !pf.isBlue && !pf.isYellow && (pf.x < -80 || pf.x > W + 80 || pf.y < -80 || pf.y > H + 80));
+        const candidate = pufferfish.find(pf => !pf.isBlue && !pf.isYellow && !pf.isRed && (pf.x < -80 || pf.x > W + 80 || pf.y < -80 || pf.y > H + 80));
         if (candidate) {
           candidate.isBlue = false;
           candidate.isYellow = true;
+          candidate.isRed = false;
+          candidate.x = rand(80, W - 80);
+          candidate.y = rand(80, H - 80);
+        }
+      }
+      // 赤を1匹維持
+      if (redVisible < 1) {
+        const candidate = pufferfish.find(pf => !pf.isBlue && !pf.isYellow && !pf.isRed && (pf.x < -80 || pf.x > W + 80 || pf.y < -80 || pf.y > H + 80));
+        if (candidate) {
+          candidate.isBlue = false;
+          candidate.isYellow = false;
+          candidate.isRed = true;
           candidate.x = rand(80, W - 80);
           candidate.y = rand(80, H - 80);
         }
@@ -1614,9 +1634,10 @@
         const needed = 2 - normalVisible;
         let changed = 0;
         for (const pf of pufferfish) {
-          if (!pf.isBlue && !pf.isYellow && (pf.x < -80 || pf.x > W + 80 || pf.y < -80 || pf.y > H + 80)) {
+          if (!pf.isBlue && !pf.isYellow && !pf.isRed && (pf.x < -80 || pf.x > W + 80 || pf.y < -80 || pf.y > H + 80)) {
             pf.isBlue = false;
             pf.isYellow = false;
+            pf.isRed = false;
             pf.x = rand(80, W - 80);
             pf.y = rand(80, H - 80);
             changed++;
@@ -1677,6 +1698,23 @@ document.getElementById('bluePufferModalOverlay').addEventListener('click', func
 document.addEventListener('keydown', function(e) {
   if (e.key === 'Escape') closeBluePufferModal();
 });
+
+// ===================== CALENDAR =====================
+// Global calendar toggle (called from blue pufferfish tap)
+window.toggleCalendarDisplay = function() {
+  const calToggle = document.getElementById('toggleCalendar');
+  const calDisplay = document.getElementById('calendarDisplay');
+  if (calToggle && calDisplay) {
+    calToggle.checked = !calToggle.checked;
+    if (calToggle.checked) {
+      calDisplay.style.display = 'block';
+      // Trigger render if renderCalendar exists
+      if (typeof renderCalendar === 'function') renderCalendar();
+    } else {
+      calDisplay.style.display = 'none';
+    }
+  }
+};
 
 // ===================== CALENDAR =====================
 (function() {
@@ -1785,6 +1823,9 @@ document.addEventListener('keydown', function(e) {
       calDisplay.style.display = 'none';
     }
   }
+
+  // Expose renderCalendar globally so toggleCalendarDisplay can call it
+  window.renderCalendar = renderCalendar;
 
   if (calToggle) {
     calToggle.addEventListener('change', updateCalendarVisibility);
@@ -1999,3 +2040,17 @@ document.addEventListener('keydown', function(e) {
     if (todoToggle) todoToggle.checked = false;
   };
 })();
+
+// Red Pufferfish URL Modal functions
+function openRedPufferModal() {
+  document.getElementById('redPufferModalOverlay').classList.add('open');
+}
+function closeRedPufferModal() {
+  document.getElementById('redPufferModalOverlay').classList.remove('open');
+}
+document.getElementById('redPufferModalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeRedPufferModal();
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeRedPufferModal();
+});
