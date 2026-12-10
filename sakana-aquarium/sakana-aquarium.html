@@ -415,6 +415,47 @@
   }
 
 
+  /* ===== Calendar: fit 90% of the viewport width on phones ===== */
+  @media (max-width: 600px) {
+    .calendar-display {
+      left: 5vw;
+      right: auto;
+      top: calc(env(safe-area-inset-top, 0px) + 4.6rem);
+      width: 90vw;
+      min-width: 0;
+      max-width: 90vw;
+      transform-origin: left top;
+    }
+    .cal-header {
+      font-size: 4.6vw;
+      margin-bottom: 0.55rem;
+      letter-spacing: 0.07em;
+    }
+    .cal-grid {
+      gap: 2.1vw;
+      font-size: 4.5vw;
+    }
+    .cal-weekday {
+      font-size: 3.4vw;
+      margin-bottom: 0.28rem;
+    }
+    .cal-cell {
+      width: auto;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      font-size: 4.5vw;
+      min-width: 0;
+    }
+    .cal-cell.today {
+      border-width: 1.3px;
+    }
+  }
+  @supports (width: 90dvw) {
+    @media (max-width: 600px) {
+      .calendar-display { width: 90dvw; max-width: 90dvw; }
+    }
+  }
+
   /* ===== Weather: refined compact layout on phones ===== */
   @media (max-width: 600px) {
     .weather-display {
@@ -576,6 +617,21 @@
     transition: background 0.15s ease;
   }
   .todo-input-row button:hover { background: rgba(255,255,255,0.18); }
+
+  /* ===== Red puffer modal: 80% of the visible viewport, centered ===== */
+  #redPufferModalOverlay .modal-panel {
+    width: 80vw;
+    height: 80vh;
+    max-width: none;
+    max-height: none;
+    margin: auto;
+  }
+  @supports (height: 80dvh) {
+    #redPufferModalOverlay .modal-panel {
+      width: 80dvw;
+      height: 80dvh;
+    }
+  }
 
   /* ===== Auth Modal ===== */
   .auth-modal .modal-panel { max-width: 340px; }
@@ -1592,9 +1648,21 @@
       this.init();
     }
     init() {
-      const spawn = randomSpawn();
-      this.x = spawn.x; this.y = spawn.y;
-      this.vx = spawn.vx * 0.5; this.vy = spawn.vy * 0.5;
+      // 青・黄・赤は常に画面内に1匹ずつ存在させる（特別個体）
+      this.keepInView = !!(this.isBlue || this.isYellow || this.isRed);
+      if (this.keepInView) {
+        const cx = W * 0.5, cy = H * 0.5;
+        const ang = rand(0, Math.PI * 2);
+        const rad = Math.min(W, H) * rand(0.18, 0.32);
+        this.x = clamp(cx + Math.cos(ang) * rad, 40, Math.max(40, W - 40));
+        this.y = clamp(cy + Math.sin(ang) * rad, 40, Math.max(40, H - 40));
+        const a = rand(0, Math.PI * 2);
+        this.vx = Math.cos(a) * 0.6; this.vy = Math.sin(a) * 0.6;
+      } else {
+        const spawn = randomSpawn();
+        this.x = spawn.x; this.y = spawn.y;
+        this.vx = spawn.vx * 0.5; this.vy = spawn.vy * 0.5;
+      }
       this.baseSize = rand(14, 20);
       this.size = this.baseSize;
       this.maxSpeed = rand(0.8, 1.4);
@@ -1651,11 +1719,20 @@
         this.eyeDir = Math.atan2(this.vy, this.vx);
       }
 
-      const m = 60;
-      if (this.x < -m) this.x = W + m;
-      if (this.x > W + m) this.x = -m;
-      if (this.y < -m) this.y = H + m;
-      if (this.y > H + m) this.y = -m;
+      if (this.keepInView) {
+        // 特別個体（青・黄・赤）は画面外へ出さず、端で跳ね返す
+        const pad = this.baseSize * this.puffScale * 1.25 + 10;
+        if (this.x < pad) { this.x = pad; this.vx = Math.abs(this.vx) + 0.08; }
+        else if (this.x > W - pad) { this.x = W - pad; this.vx = -Math.abs(this.vx) - 0.08; }
+        if (this.y < pad) { this.y = pad; this.vy = Math.abs(this.vy) + 0.08; }
+        else if (this.y > H - pad) { this.y = H - pad; this.vy = -Math.abs(this.vy) - 0.08; }
+      } else {
+        const m = 60;
+        if (this.x < -m) this.x = W + m;
+        if (this.x > W + m) this.x = -m;
+        if (this.y < -m) this.y = H + m;
+        if (this.y > H + m) this.y = -m;
+      }
     }
     draw() {
       const s = this.baseSize * this.puffScale;
@@ -1829,6 +1906,64 @@
     }
   }
   const pufferfish = [new Pufferfish(true, false, false), new Pufferfish(false, true, false), new Pufferfish(false, false, true), new Pufferfish(false, false, false), new Pufferfish(false, false, false)];
+
+  // 青・黄・赤は常に1匹ずつ。画面内に留め、互いに重なりすぎないよう配置を整える
+  function ensureSpecialPuffers() {
+    let blue = null, yellow = null, red = null;
+    for (const pf of pufferfish) {
+      if (pf.isBlue && !blue) blue = pf;
+      else if (pf.isYellow && !yellow) yellow = pf;
+      else if (pf.isRed && !red) red = pf;
+    }
+    // 万一どれかが欠けていたら、通常個体を昇格させる
+    const missing = [];
+    if (!blue) missing.push('blue');
+    if (!yellow) missing.push('yellow');
+    if (!red) missing.push('red');
+    if (missing.length) {
+      for (const role of missing) {
+        const spare = pufferfish.find(pf => !pf.isBlue && !pf.isYellow && !pf.isRed);
+        if (!spare) break;
+        spare.isBlue = role === 'blue';
+        spare.isYellow = role === 'yellow';
+        spare.isRed = role === 'red';
+        spare.keepInView = true;
+        spare.x = rand(W * 0.25, W * 0.75);
+        spare.y = rand(H * 0.25, H * 0.75);
+        if (role === 'blue') blue = spare;
+        if (role === 'yellow') yellow = spare;
+        if (role === 'red') red = spare;
+      }
+    }
+
+    // 画面内に収める（サイズ・端末幅が変わったときの保険）
+    const specialists = [blue, yellow, red].filter(Boolean);
+    for (const pf of specialists) {
+      pf.keepInView = true;
+      const pad = pf.baseSize * pf.puffScale * 1.25 + 10;
+      pf.x = clamp(pf.x, pad, Math.max(pad, W - pad));
+      pf.y = clamp(pf.y, pad, Math.max(pad, H - pad));
+    }
+
+    // 特別個体どうしの重なりを軽く解消（スマホでも3匹とも押せるように）
+    const minGap = Math.min(132, Math.max(70, Math.min(W, H) * 0.24));
+    for (let i = 0; i < specialists.length; i++) {
+      for (let j = i + 1; j < specialists.length; j++) {
+        const a = specialists[i], b = specialists[j];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        let d = Math.hypot(dx, dy);
+        if (d === 0) { dx = 1; dy = 0; d = 1; }
+        if (d < minGap) {
+          const push = (minGap - d) * 0.22;
+          const nx = dx / d, ny = dy / d;
+          a.x = clamp(a.x - nx * push, 30, Math.max(30, W - 30));
+          a.y = clamp(a.y - ny * push, 30, Math.max(30, H - 30));
+          b.x = clamp(b.x + nx * push, 30, Math.max(30, W - 30));
+          b.y = clamp(b.y + ny * push, 30, Math.max(30, H - 30));
+        }
+      }
+    }
+  }
 
   // ===================== ANGLERFISH =====================
   class Anglerfish {
@@ -2366,68 +2501,9 @@
     }
 
     if (toggles.puffer.checked) {
-      // 各タイプの画面内カウント
-      let blueVisible = 0, yellowVisible = 0, redVisible = 0, normalVisible = 0;
-      for (const pf of pufferfish) {
-        pf.update();
-        const inView = pf.x > -80 && pf.x < W + 80 && pf.y > -80 && pf.y < H + 80;
-        if (pf.isBlue && inView) blueVisible++;
-        else if (pf.isYellow && inView) yellowVisible++;
-        else if (pf.isRed && inView) redVisible++;
-        else if (!pf.isBlue && !pf.isYellow && !pf.isRed && inView) normalVisible++;
-      }
-      // 青を1匹維持
-      if (blueVisible < 1) {
-        const candidate = pufferfish.find(pf => !pf.isBlue && !pf.isYellow && !pf.isRed && (pf.x < -80 || pf.x > W + 80 || pf.y < -80 || pf.y > H + 80));
-        if (candidate) {
-          candidate.isBlue = true;
-          candidate.isYellow = false;
-          candidate.isRed = false;
-          candidate.x = rand(80, W - 80);
-          candidate.y = rand(80, H - 80);
-        }
-      }
-      // 黄を1匹維持
-      if (yellowVisible < 1) {
-        const candidate = pufferfish.find(pf => !pf.isBlue && !pf.isYellow && !pf.isRed && (pf.x < -80 || pf.x > W + 80 || pf.y < -80 || pf.y > H + 80));
-        if (candidate) {
-          candidate.isBlue = false;
-          candidate.isYellow = true;
-          candidate.isRed = false;
-          candidate.x = rand(80, W - 80);
-          candidate.y = rand(80, H - 80);
-        }
-      }
-      // 赤を1匹維持
-      if (redVisible < 1) {
-        const candidate = pufferfish.find(pf => !pf.isBlue && !pf.isYellow && !pf.isRed && (pf.x < -80 || pf.x > W + 80 || pf.y < -80 || pf.y > H + 80));
-        if (candidate) {
-          candidate.isBlue = false;
-          candidate.isYellow = false;
-          candidate.isRed = true;
-          candidate.x = rand(80, W - 80);
-          candidate.y = rand(80, H - 80);
-        }
-      }
-      // 通常を2匹維持
-      if (normalVisible < 2) {
-        const needed = 2 - normalVisible;
-        let changed = 0;
-        for (const pf of pufferfish) {
-          if (!pf.isBlue && !pf.isYellow && !pf.isRed && (pf.x < -80 || pf.x > W + 80 || pf.y < -80 || pf.y > H + 80)) {
-            pf.isBlue = false;
-            pf.isYellow = false;
-            pf.isRed = false;
-            pf.x = rand(80, W - 80);
-            pf.y = rand(80, H - 80);
-            changed++;
-            if (changed >= needed) break;
-          }
-        }
-      }
-      for (const pf of pufferfish) {
-        pf.draw();
-      }
+      for (const pf of pufferfish) pf.update();
+      ensureSpecialPuffers();
+      for (const pf of pufferfish) pf.draw();
     }
 
     if (toggles.angler.checked) {
@@ -2837,7 +2913,7 @@ document.addEventListener('keydown', function(e) {
 </script>
 <!-- Red Pufferfish URL Modal -->
 <div class="modal-overlay" id="redPufferModalOverlay" style="z-index:40; background:transparent; pointer-events:none;">
-  <div class="modal-panel" style="width:80vw; max-width:none; height:85vh; padding:0; overflow:hidden; background:rgba(10,19,32,0.85); border:1px solid rgba(255,255,255,0.1); box-shadow:0 16px 48px rgba(0,0,0,0.5); display:flex; flex-direction:column; border-radius:28px; pointer-events:auto;">
+  <div class="modal-panel" style="max-width:none; max-height:none; margin:auto; padding:0; overflow:hidden; background:rgba(10,19,32,0.85); border:1px solid rgba(255,255,255,0.1); box-shadow:0 16px 48px rgba(0,0,0,0.5); display:flex; flex-direction:column; border-radius:28px; pointer-events:auto;">
     <div class="modal-header" style="padding:0.6rem 1.2rem; margin:0; border-bottom:1px solid rgba(255,255,255,0.06); background:rgba(10,19,32,0.6); border-radius:28px 28px 0 0; justify-content:flex-end; flex-shrink:0;">
       <button class="modal-close" onclick="closeRedPufferModal()" aria-label="閉じる">✕</button>
     </div>
