@@ -341,6 +341,7 @@
           if (pf.isBlue) {
             // 青: カレンダーの表示をトグル
             toggleCalendarDisplay();
+            if (typeof toggleWeatherDisplay === 'function') toggleWeatherDisplay();
             pf.puffScale = 1.55;
             pf.targetPuff = 1.55;
           } else if (pf.isYellow) {
