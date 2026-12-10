@@ -458,48 +458,57 @@
 
   /* ===== Weather: refined compact layout on phones ===== */
   @media (max-width: 600px) {
+    /* スマホでは画面の下半分に、枠なし・透過のパネルとして表示 */
     .weather-display {
-      top: calc(env(safe-area-inset-top, 0px) + 5.35rem);
-      left: max(0.85rem, env(safe-area-inset-left, 0px));
-      right: max(0.85rem, env(safe-area-inset-right, 0px));
+      top: 51vh;
+      top: 51dvh;
+      bottom: auto;
+      left: max(0.7rem, env(safe-area-inset-left, 0px));
+      right: max(0.7rem, env(safe-area-inset-right, 0px));
       width: auto;
-      padding: 0.9rem 1rem 1rem;
-      background: rgba(10, 19, 32, 0.88);
-      border: 1px solid rgba(200, 216, 232, 0.16);
-      border-radius: 18px;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.38);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      opacity: 0.96;
-      max-height: calc(100dvh - 7rem);
+      max-height: 42vh;
+      max-height: 42dvh;
+      padding: 0.55rem 0.9rem 0.8rem;
+      background: linear-gradient(180deg, rgba(10, 19, 32, 0.30) 0%, rgba(10, 19, 32, 0.46) 100%);
+      border: none;
+      box-shadow: none;
+      border-radius: 20px;
+      backdrop-filter: blur(12px) saturate(115%);
+      -webkit-backdrop-filter: blur(12px) saturate(115%);
+      opacity: 0.95;
       overflow: hidden;
       pointer-events: none;
     }
     .weather-location {
-      font-size: clamp(1rem, 4.4vw, 1.2rem);
-      margin-bottom: 0.7rem;
-      letter-spacing: 0.06em;
+      font-size: clamp(0.92rem, 4vw, 1.08rem);
+      margin-bottom: 0.45rem;
+      letter-spacing: 0.05em;
+      font-weight: 500;
       flex-wrap: wrap;
-      gap: 0.15rem 0.6rem;
+      gap: 0.1rem 0.6rem;
     }
     .weather-current-row {
-      gap: 0.75rem;
-      margin-bottom: 0.3rem;
+      gap: 0.6rem;
+      margin-bottom: 0.15rem;
     }
-    .weather-icon { font-size: 2.65rem; }
-    .weather-temp { font-size: clamp(2rem, 9vw, 2.5rem); }
+    .weather-icon { font-size: 2.2rem; }
+    .weather-temp {
+      font-size: clamp(1.75rem, 8vw, 2.2rem);
+      font-weight: 500;
+    }
     .weather-desc {
-      font-size: 0.95rem;
-      margin-bottom: 0.8rem;
-      min-height: 1.3em;
+      font-size: 0.88rem;
+      margin-bottom: 0.55rem;
+      min-height: 0;
     }
-    .weather-daily { gap: 0.45rem; }
+    .weather-daily { gap: 0.32rem; }
     .weather-day-row {
-      font-size: 0.92rem;
-      border-radius: 12px;
-      padding: 0.48rem 0.7rem;
+      font-size: 0.86rem;
+      border-radius: 10px;
+      padding: 0.34rem 0.6rem;
+      background: rgba(255, 255, 255, 0.045);
     }
-    .weather-day-icon { font-size: 1.35rem; }
+    .weather-day-icon { font-size: 1.2rem; }
   }
 
   /* ===== ToDo ===== */
@@ -1650,12 +1659,21 @@
     init() {
       // 青・黄・赤は常に画面内に1匹ずつ存在させる（特別個体）
       this.keepInView = !!(this.isBlue || this.isYellow || this.isRed);
+      this.baseSize = rand(14, 20);
+      this.size = this.baseSize;
       if (this.keepInView) {
         const cx = W * 0.5, cy = H * 0.5;
         const ang = rand(0, Math.PI * 2);
         const rad = Math.min(W, H) * rand(0.18, 0.32);
         this.x = clamp(cx + Math.cos(ang) * rad, 40, Math.max(40, W - 40));
         this.y = clamp(cy + Math.sin(ang) * rad, 40, Math.max(40, H - 40));
+        if (this.isYellow) {
+          // 黄は天気予報パネルに重ならない位置（パネルより上）へ
+          const zone = weatherPanelZone();
+          const upper = Math.max(48, zone.y0 - this.baseSize * 2.6);
+          this.y = clamp(rand(H * 0.10, Math.max(H * 0.12, upper)), 48, upper);
+          this.x = clamp(rand(W * 0.15, W * 0.85), 48, Math.max(48, W - 48));
+        }
         const a = rand(0, Math.PI * 2);
         this.vx = Math.cos(a) * 0.6; this.vy = Math.sin(a) * 0.6;
       } else {
@@ -1663,8 +1681,6 @@
         this.x = spawn.x; this.y = spawn.y;
         this.vx = spawn.vx * 0.5; this.vy = spawn.vy * 0.5;
       }
-      this.baseSize = rand(14, 20);
-      this.size = this.baseSize;
       this.maxSpeed = rand(0.8, 1.4);
       this.puffed = false;
       this.puffScale = 1.0;
@@ -1907,6 +1923,48 @@
   }
   const pufferfish = [new Pufferfish(true, false, false), new Pufferfish(false, true, false), new Pufferfish(false, false, true), new Pufferfish(false, false, false), new Pufferfish(false, false, false)];
 
+  // 天気予報パネルが占める領域（表示ON/OFFに関わらず予約する）
+  function weatherPanelZone() {
+    const vw = W, vh = H;
+    // スマホ: 画面下半分に全幅で表示される
+    if (vw <= 600) {
+      return { x0: 0, y0: vh * 0.51, x1: vw, y1: vh };
+    }
+    // PC: 右上のカード（right/top = clamp(1rem, 2.5vw, 2.2rem)、幅 min(440px, 100vw - 2rem)）
+    const gap = Math.min(Math.max(16, vw * 0.025), 35.2);
+    const panelW = Math.min(440, vw - 32);
+    const panelTop = gap + 6.5 * 16;
+    return { x0: vw - gap - panelW, y0: panelTop, x1: vw - gap, y1: panelTop + 340 };
+  }
+
+  // 黄色いハリセンボンが天気予報パネルの上に隠れないよう、領域外へ押し出す
+  function keepOutOfWeatherZone(pf) {
+    if (!pf || !pf.isYellow) return;
+    const z = weatherPanelZone();
+    const pad = pf.baseSize * pf.puffScale * 1.35 + 14;
+    const x0 = z.x0 - pad, y0 = z.y0 - pad, x1 = z.x1 + pad, y1 = z.y1 + pad;
+    if (pf.x <= x0 || pf.x >= x1 || pf.y <= y0 || pf.y >= y1) return;
+
+    const dTop = pf.y - y0, dBottom = y1 - pf.y;
+    const dLeft = pf.x - x0, dRight = x1 - pf.x;
+    const nearest = Math.min(dTop, dBottom, dLeft, dRight);
+    const safePad = pf.baseSize * 1.4 + 14;
+
+    if (nearest === dTop) {
+      pf.y = Math.max(safePad, y0 - 2);
+      pf.vy = -Math.abs(pf.vy) - 0.06;
+    } else if (nearest === dBottom) {
+      pf.y = Math.min(H - safePad, y1 + 2);
+      pf.vy = Math.abs(pf.vy) + 0.06;
+    } else if (nearest === dLeft) {
+      pf.x = Math.max(safePad, x0 - 2);
+      pf.vx = -Math.abs(pf.vx) - 0.06;
+    } else {
+      pf.x = Math.min(W - safePad, x1 + 2);
+      pf.vx = Math.abs(pf.vx) + 0.06;
+    }
+  }
+
   // 青・黄・赤は常に1匹ずつ。画面内に留め、互いに重なりすぎないよう配置を整える
   function ensureSpecialPuffers() {
     let blue = null, yellow = null, red = null;
@@ -1963,6 +2021,9 @@
         }
       }
     }
+
+    // 黄色いハリセンボンは天気予報パネルに隠れない位置へ
+    if (yellow) keepOutOfWeatherZone(yellow);
   }
 
   // ===================== ANGLERFISH =====================
