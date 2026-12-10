@@ -380,6 +380,21 @@
     min-height: 1.6em;
     letter-spacing: 0.05em;
   }
+  .weather-attribution {
+    display: block;
+    margin-top: 0.9rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.03em;
+    opacity: 0.55;
+    transition: opacity 0.2s ease;
+    pointer-events: auto;
+  }
+  .weather-attribution:hover {
+    opacity: 0.9;
+    text-decoration: underline;
+  }
   .weather-daily {
     display: flex;
     flex-direction: column;
@@ -500,6 +515,11 @@
       font-size: 0.88rem;
       margin-bottom: 0.55rem;
       min-height: 0;
+    }
+    .weather-attribution {
+      margin-top: 0.5rem;
+      font-size: 0.62rem;
+      opacity: 0.5;
     }
     .weather-daily { gap: 0.32rem; }
     .weather-day-row {
@@ -710,6 +730,7 @@
   </div>
   <div class="weather-desc" id="weatherDesc">--</div>
   <div class="weather-daily" id="weatherDaily"></div>
+  <a class="weather-attribution" href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>
 </div>
 
 <!-- ToDo Panel -->
