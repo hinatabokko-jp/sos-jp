@@ -3043,8 +3043,9 @@ document.addEventListener('keydown', function(e) {
 
     weatherDaily.innerHTML = '';
     if (daily && daily.time && daily.time.length) {
-      const count = Math.min(3, daily.time.length);
-      for (let i = 0; i < count; i++) {
+      // i=1 から始めて「明日以降」を表示（i=0 は今日のデータなので除外）
+      const count = Math.min(4, daily.time.length);
+      for (let i = 1; i < count; i++) {
         const d = new Date(daily.time[i]);
         const row = document.createElement('div');
         row.className = 'weather-day-row';
