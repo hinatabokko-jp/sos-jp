@@ -307,7 +307,7 @@
   .cal-cell.sun, .cal-cell.holiday { color: var(--red-soft); }
   .cal-cell.today {
     color: var(--ink);
-    font-weight: 700;
+    font-weight: 500;
     border: 1.5px solid var(--ink);
     border-radius: 50%;
   }
@@ -342,7 +342,7 @@
     padding: 0;
     box-shadow: none;
     display: none;
-    pointer-events: auto;
+    pointer-events: none;
     opacity: 0.6;
     font-family: "M PLUS Rounded 1c", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
   }
@@ -431,8 +431,8 @@
       -webkit-backdrop-filter: blur(16px);
       opacity: 0.96;
       max-height: calc(100dvh - 7rem);
-      overflow-y: auto;
-      overscroll-behavior: contain;
+      overflow: hidden;
+      pointer-events: none;
     }
     .weather-location {
       font-size: clamp(1rem, 4.4vw, 1.2rem);
@@ -701,6 +701,10 @@
     <div class="control-row">
       <label for="toggleCalendar">カレンダー</label>
       <label class="switch"><input type="checkbox" id="toggleCalendar"><span class="slider"></span></label>
+    </div>
+    <div class="control-row">
+      <label for="toggleWeather">天気予報</label>
+      <label class="switch"><input type="checkbox" id="toggleWeather"><span class="slider"></span></label>
     </div>
     <div class="control-row">
       <label for="toggleClock">時計</label>
@@ -2852,6 +2856,7 @@ document.addEventListener('keydown', function(e) {
   const weatherTemp = document.getElementById('weatherTemp');
   const weatherDesc = document.getElementById('weatherDesc');
   const weatherDaily = document.getElementById('weatherDaily');
+  const weatherToggle = document.getElementById('toggleWeather');
   let weatherVisible = false;
   let weatherDataCache = null;
 
@@ -2947,16 +2952,29 @@ document.addEventListener('keydown', function(e) {
     );
   }
 
-  window.toggleWeatherDisplay = function() {
-    weatherVisible = !weatherVisible;
+  function setWeatherVisible(visible, syncToggle) {
+    weatherVisible = !!visible;
+    weatherDisplay.style.display = weatherVisible ? 'block' : 'none';
+    if (syncToggle !== false && weatherToggle) weatherToggle.checked = weatherVisible;
     if (weatherVisible) {
-      weatherDisplay.style.display = 'block';
       if (!weatherDataCache) getLocationAndFetch();
       else renderWeather(weatherDataCache);
-    } else {
-      weatherDisplay.style.display = 'none';
     }
+  }
+
+  window.toggleWeatherDisplay = function() {
+    setWeatherVisible(!weatherVisible);
+    return weatherVisible;
   };
+
+  window.setWeatherVisible = setWeatherVisible;
+
+  // 設定モーダルの「天気予報」トグル
+  if (weatherToggle) {
+    weatherToggle.addEventListener('change', () => {
+      setWeatherVisible(weatherToggle.checked, false);
+    });
+  }
 })();
 </script>
 
