@@ -325,7 +325,92 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.06em;
     display: none;
-    opacity: 0.4;
+    opacity:0.4;
+  }
+
+  /* ===== Weather ===== */
+  .weather-display {
+    position: absolute;
+    right: clamp(1rem, 2.5vw, 2.2rem);
+    top: calc(clamp(1rem, 2.5vw, 2.2rem) + 6.5rem);
+    z-index: 12;
+    width: min(440px, calc(100vw - 2rem));
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    display: none;
+    pointer-events: auto;
+    opacity: 0.6;
+    font-family: "M PLUS Rounded 1c", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+  }
+  .weather-location {
+    font-size: 1.56rem;
+    color: var(--ink);
+    margin-bottom: 0.9rem;
+    letter-spacing: 0.1em;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .weather-current-row {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 0.6rem;
+  }
+  .weather-icon {
+    font-size: 3.2rem;
+    line-height: 1;
+    filter: drop-shadow(0 0 10px rgba(255,255,255,0.2));
+  }
+  .weather-temp {
+    font-size: 2.8rem;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .weather-desc {
+    font-size: 1.36rem;
+    color: var(--light);
+    margin-bottom: 1.2rem;
+    min-height: 1.6em;
+    letter-spacing: 0.05em;
+  }
+  .weather-daily {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .weather-day-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 1.36rem;
+    color: var(--ink);
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    padding: 0.5rem 0.7rem;
+  }
+  .weather-day-label {
+    min-width: 2.8em;
+    color: var(--muted);
+  }
+  .weather-day-icon {
+    font-size: 1.7rem;
+    margin-right: 0.4rem;
+  }
+  .weather-day-temps {
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .weather-day-temps .high {
+    color: #ff9f9f;
+  }
+  .weather-day-temps .low {
+    color: #9fd5ff;
   }
 
   /* ===== ToDo ===== */
@@ -503,6 +588,17 @@
 <!-- Clock -->
 <div class="clock-display" id="clockDisplay">00:00</div>
 
+<!-- Weather Panel -->
+<div class="weather-display" id="weatherDisplay">
+  <div class="weather-location" id="weatherLocation">現在地を取得中…</div>
+  <div class="weather-current-row">
+    <div class="weather-icon" id="weatherIcon">⛅</div>
+    <div class="weather-temp" id="weatherTemp">--°</div>
+  </div>
+  <div class="weather-desc" id="weatherDesc">--</div>
+  <div class="weather-daily" id="weatherDaily"></div>
+</div>
+
 <!-- ToDo Panel -->
 <div class="todo-panel" id="todoPanel">
   <div class="todo-header">
@@ -635,7 +731,7 @@
 <script src="sakana-aquarium.js"></script>
 <!-- Red Pufferfish URL Modal -->
 <div class="modal-overlay" id="redPufferModalOverlay" style="z-index:40; background:transparent; pointer-events:none;">
-  <div class="modal-panel" style="max-width:420px; width:calc(100% - 2rem); height:85vh; padding:0; overflow:hidden; background:rgba(10,19,32,0.85); border:1px solid rgba(255,255,255,0.1); box-shadow:0 16px 48px rgba(0,0,0,0.5); display:flex; flex-direction:column; border-radius:28px; pointer-events:auto;">
+  <div class="modal-panel" style="width:80vw; max-width:none; height:85vh; padding:0; overflow:hidden; background:rgba(10,19,32,0.85); border:1px solid rgba(255,255,255,0.1); box-shadow:0 16px 48px rgba(0,0,0,0.5); display:flex; flex-direction:column; border-radius:28px; pointer-events:auto;">
     <div class="modal-header" style="padding:0.6rem 1.2rem; margin:0; border-bottom:1px solid rgba(255,255,255,0.06); background:rgba(10,19,32,0.6); border-radius:28px 28px 0 0; justify-content:flex-end; flex-shrink:0;">
       <button class="modal-close" onclick="closeRedPufferModal()" aria-label="閉じる">✕</button>
     </div>
@@ -644,6 +740,123 @@
     </div>
   </div>
 </div>
+
+<script>
+// ===================== WEATHER =====================
+(function() {
+  const weatherDisplay = document.getElementById('weatherDisplay');
+  const weatherLocation = document.getElementById('weatherLocation');
+  const weatherIcon = document.getElementById('weatherIcon');
+  const weatherTemp = document.getElementById('weatherTemp');
+  const weatherDesc = document.getElementById('weatherDesc');
+  const weatherDaily = document.getElementById('weatherDaily');
+  let weatherVisible = false;
+  let weatherDataCache = null;
+
+  const WMO_CODES = {
+    0: {label:'晴れ', icon:'☀️'},
+    1: {label:'晴れ時々曇り', icon:'🌤️'},
+    2: {label:'曇り', icon:'⛅'},
+    3: {label:'陰天', icon:'☁️'},
+    45: {label:'霧', icon:'🌫️'},
+    48: {label:'霧氷', icon:'🌫️'},
+    51: {label:'霧雨', icon:'🌧️'},
+    53: {label:'霧雨', icon:'🌧️'},
+    55: {label:'霧雨', icon:'🌧️'},
+    61: {label:'雨', icon:'🌧️'},
+    63: {label:'雨', icon:'🌧️'},
+    65: {label:'大雨', icon:'🌧️'},
+    71: {label:'雪', icon:'❄️'},
+    73: {label:'雪', icon:'❄️'},
+    75: {label:'大雪', icon:'❄️'},
+    80: {label:'にわか雨', icon:'🌦️'},
+    81: {label:'にわか雨', icon:'🌦️'},
+    82: {label:'にわか雨', icon:'🌦️'},
+    95: {label:'雷雨', icon:'⛈️'},
+    96: {label:'雷雨', icon:'⛈️'},
+    99: {label:'雷雨', icon:'⛈️'},
+  };
+
+  function getWeatherEmoji(code) {
+    return WMO_CODES[code]?.icon || '⛅';
+  }
+  function getWeatherLabel(code) {
+    return WMO_CODES[code]?.label || '不明';
+  }
+
+  function formatDate(date) {
+    return (date.getMonth()+1) + '/' + date.getDate();
+  }
+
+  function renderWeather(data) {
+    if (!data || !data.current) return;
+    const current = data.current;
+    const daily = data.daily;
+    weatherLocation.innerHTML = '<span>' + (data.location || '現在地') + '</span><span style="font-size:0.7rem;color:var(--muted);">' + new Date().toLocaleDateString('ja-JP') + '</span>';
+    weatherIcon.textContent = getWeatherEmoji(current.weather_code);
+    weatherTemp.textContent = Math.round(current.temperature_2m) + '°C';
+    weatherDesc.textContent = getWeatherLabel(current.weather_code) + '　湿度 ' + (current.relative_humidity_2m || '--') + '%';
+
+    weatherDaily.innerHTML = '';
+    if (daily && daily.time && daily.time.length) {
+      const count = Math.min(3, daily.time.length);
+      for (let i = 0; i < count; i++) {
+        const d = new Date(daily.time[i]);
+        const row = document.createElement('div');
+        row.className = 'weather-day-row';
+        const minT = Math.round(daily.temperature_2m_min[i]);
+        const maxT = Math.round(daily.temperature_2m_max[i]);
+        row.innerHTML = '<span class="weather-day-label">' + formatDate(d) + '</span>' +
+          '<span class="weather-day-icon">' + getWeatherEmoji(daily.weather_code[i]) + '</span>' +
+          '<span class="weather-day-temps"><span class="high">' + maxT + '°</span> / <span class="low">' + minT + '°</span></span>';
+        weatherDaily.appendChild(row);
+      }
+    }
+  }
+
+  async function fetchWeather(lat, lon, locationName) {
+    try {
+      const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,relative_humidity_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FTokyo&forecast_days=4';
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('fetch failed');
+      const data = await res.json();
+      data.location = locationName;
+      weatherDataCache = data;
+      renderWeather(data);
+    } catch (e) {
+      weatherLocation.textContent = '天気情報を取得できませんでした';
+      weatherDesc.textContent = '後ほど再試行してください';
+    }
+  }
+
+  function getLocationAndFetch() {
+    weatherLocation.textContent = '現在地を取得中…';
+    if (!navigator.geolocation) {
+      fetchWeather(35.6895, 139.6917, '東京（デフォルト）');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        fetchWeather(pos.coords.latitude, pos.coords.longitude, '現在地');
+      },
+      err => {
+        fetchWeather(35.6895, 139.6917, '東京（デフォルト）');
+      }
+    );
+  }
+
+  window.toggleWeatherDisplay = function() {
+    weatherVisible = !weatherVisible;
+    if (weatherVisible) {
+      weatherDisplay.style.display = 'block';
+      if (!weatherDataCache) getLocationAndFetch();
+      else renderWeather(weatherDataCache);
+    } else {
+      weatherDisplay.style.display = 'none';
+    }
+  };
+})();
+</script>
 
 </body>
 </html>
