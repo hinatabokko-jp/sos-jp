@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>推し祭壇メーカー</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+:root {
+  --sidebar-bg: rgba(26, 26, 46, 0.95);
+  --panel-bg: rgba(255, 255, 255, 0.08);
+  --text: #f0f0f5;
+  --muted: #a0a0b8;
+  --accent: #ff6b9d;
+  --accent-weak: rgba(255, 107, 157, 0.2);
+  --border: rgba(255, 255, 255, 0.12);
+  --oshi-color: #ff6b9d;
+  --frame-color: #ff6b9d;
+  --frame-width: 2px;
+  --shadow-size: 0px;
+  --shadow-color: rgba(255, 107, 157, 0.4);
+  --radius: 16px;
+  --panel-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+  background: #0f0f1a;
+  color: var(--text);
+  overflow: hidden;
+}
+
+.app { display: flex; height: 100vh; }
+
+.sidebar {
+  width: 320px; min-width: 280px;
+  background: var(--sidebar-bg);
+  backdrop-filter: blur(20px);
+  border-right: 1px solid var(--border);
+  padding: 20px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 16px;
+  z-index: 10;
+  transition: transform 0.4s ease;
+}
+.sidebar.hidden { transform: translateX(-100%); position: absolute; inset: 0 auto 0 0; }
+
+.sidebar h1 {
+  font-size: 1.3rem; font-weight: 700;
+  background: linear-gradient(90deg, var(--accent), #ffd93d);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-align: center;
+}
+.sidebar .subtitle { font-size: 0.7rem; color: var(--muted); text-align: center; margin-bottom: 4px; }
+
+.section {
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+.section-title {
+  font-size: 0.8rem; font-weight: 600; color: var(--accent);
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+
+/* 選択中セクション */
+.selection-section {
+  background: color-mix(in oklab, var(--oshi-color) 8%, var(--panel-bg));
+  border: 1px solid color-mix(in oklab, var(--oshi-color) 30%, var(--border));
+  border-radius: var(--radius);
+  padding: 14px;
+  display: none;
+}
+.selection-section.active { display: block; }
+.selection-section .section-title { color: var(--oshi-color); }
+
+/* 配置ボタングリッド */
+.align-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.align-btn {
+  padding: 8px 4px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: rgba(255,255,255,0.05); color: var(--text);
+  font-size: 0.7rem; cursor: pointer; transition: all 0.2s;
+  text-align: center; white-space: nowrap;
+}
+.align-btn:hover {
+  border-color: var(--oshi-color);
+  background: color-mix(in oklab, var(--oshi-color) 15%, transparent);
+}
+
+/* 数値入力 */
+.num-row {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 10px;
+}
+.num-row label {
+  font-size: 0.75rem; color: var(--muted); min-width: 50px;
+}
+.num-row input[type="number"] {
+  flex: 1; padding: 6px 8px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: rgba(255,255,255,0.05); color: var(--text);
+  font-size: 0.8rem; outline: none;
+}
+.num-row span { font-size: 0.75rem; color: var(--muted); }
+
+.slot-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
+.slot-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: rgba(255,255,255,0.05);
+  cursor: pointer; transition: all 0.2s;
+}
+.slot-item:hover { border-color: var(--accent); background: var(--accent-weak); }
+.slot-item.active {
+  border-color: var(--oshi-color);
+  background: color-mix(in oklab, var(--oshi-color) 15%, transparent);
+  box-shadow: 0 0 8px color-mix(in oklab, var(--oshi-color) 30%, transparent);
+}
+.slot-name { flex: 1; font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot-item.active .slot-name { font-weight: 600; }
+.slot-btn {
+  width: 24px; height: 24px; border: none; border-radius: 6px;
+  background: rgba(255,255,255,0.1); color: var(--text);
+  font-size: 0.75rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.slot-btn:hover { background: var(--oshi-color); color: white; }
+
+/* 修正：テキストボックス幅を小さく */
+.slot-input-row { display: flex; gap: 6px; margin-top: 8px; }
+.slot-input {
+  flex: 1; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: rgba(255,255,255,0.05); color: var(--text);
+  font-size: 0.8rem; outline: none;
+  min-width: 0;
+}
+.slot-input::placeholder { color: var(--muted); font-size: 0.75rem; }
+.add-slot-btn {
+  padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--accent-weak); color: var(--accent);
+  font-size: 0.8rem; cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  flex-shrink: 0;
+}
+.add-slot-btn:hover { background: var(--accent); color: white; }
+
+/* JSON読み込みをマイ祭壇内に */
+.slot-actions {
+  display: flex; gap: 6px; margin-top: 8px;
+}
+.slot-action-btn {
+  flex: 1; padding: 8px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: rgba(255,255,255,0.05); color: var(--text);
+  font-size: 0.75rem; cursor: pointer; transition: all 0.2s;
+  text-align: center;
+}
+.slot-action-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+}
+
+.template-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.template-btn, .frame-btn, .save-btn {
+  padding: 8px; border: 1px solid var(--border); border-radius: 10px;
+  background: rgba(255,255,255,0.05); color: var(--text);
+  font-size: 0.75rem; cursor: pointer; transition: all 0.2s; text-align: center;
+}
+.template-btn:hover, .template-btn.active {
+  border-color: var(--accent); background: var(--accent-weak);
+  box-shadow: 0 0 12px var(--accent-weak);
+}
+
+.frame-list { display: flex; flex-direction: column; gap: 6px; }
+.frame-btn:hover, .frame-btn.active {
+  border-color: var(--frame-color);
+  background: color-mix(in oklab, var(--frame-color) 15%, transparent);
+}
+
+/* スライダー行 - 枠内に収める */
+.slider-row {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 8px;
+}
+.slider-row label {
+  font-size: 0.75rem; color: var(--muted);
+  min-width: 70px; max-width: 70px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.slider-row input[type="range"] {
+  flex: 1; min-width: 0;
+  accent-color: var(--accent);
+}
+.slider-row .slider-val {
+  font-size: 0.75rem; color: var(--text);
+  min-width: 32px; max-width: 40px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* カラー行 */
+.color-row {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 8px;
+}
+.color-row label {
+  font-size: 0.8rem; color: var(--muted); min-width: 90px;
+}
+.color-row input[type="color"] {
+  width: 40px; height: 32px; border: none; border-radius: 6px;
+  cursor: pointer; background: none; padding: 0;
+}
+
+.file-input-wrap { position: relative; display: inline-block; width: 100%; }
+.file-input-wrap input[type="file"] {
+  position: absolute; opacity: 0; width: 100%; height: 100%; cursor: pointer;
+}
+.file-label {
+  display: block; padding: 10px;
+  border: 2px dashed var(--border); border-radius: 10px;
+  text-align: center; font-size: 0.8rem; color: var(--muted);
+  transition: all 0.2s;
+}
+.file-input-wrap:hover .file-label { border-color: var(--accent); color: var(--accent); }
+
+.toggle-row {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+}
+.toggle-row span { font-size: 0.8rem; }
+.toggle-switch { position: relative; width: 44px; height: 24px; }
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.slider-switch {
+  position: absolute; cursor: pointer; inset: 0;
+  background: rgba(255,255,255,0.15); border-radius: 24px; transition: 0.3s;
+}
+.slider-switch::before {
+  content: ""; position: absolute; height: 18px; width: 18px;
+  left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s;
+}
+.toggle-switch input:checked + .slider-switch { background: var(--oshi-color); }
+.toggle-switch input:checked + .slider-switch::before { transform: translateX(20px); }
+
+.save-btn {
+  width: 100%; margin-bottom: 6px;
+  border-color: color-mix(in oklab, var(--oshi-color) 40%, var(--border));
+}
+.save-btn:hover { background: color-mix(in oklab, var(--oshi-color) 20%, transparent); }
+
+.clear-btn {
+  width: 100%; padding: 10px;
+  border: 1px solid rgba(255,100,100,0.3); border-radius: 8px;
+  background: rgba(255,100,100,0.1); color: #ff9999;
+  font-size: 0.8rem; cursor: pointer; transition: all 0.2s;
+}
+.clear-btn:hover { background: rgba(255,100,100,0.2); }
+
+.hint { font-size: 0.7rem; color: var(--muted); text-align: center; line-height: 1.5; }
+
+/* メインエリア */
+.main {
+  flex: 1; position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.altar-stage {
+  position: relative; width: 90%; height: 90%;
+  border-radius: 20px; overflow: hidden;
+  box-shadow: var(--panel-shadow); transition: all 0.5s;
+}
+
+/* 全画面時 */
+.fullscreen .altar-stage {
+  width: 100%; height: 100%;
+  border-radius: 0;
+}
+
+/* 全画面切替ボタン */
+.fullscreen-toggle {
+  position: fixed;
+  top: 16px; right: 16px;
+  z-index: 100;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(30, 30, 50, 0.9);
+  backdrop-filter: blur(12px);
+  color: var(--text);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+.fullscreen-toggle:hover {
+  background: var(--oshi-color);
+  border-color: var(--oshi-color);
+  color: white;
+}
+
+/* 全画面時のボタンを目立たなく */
+#appRoot.fullscreen ~ .fullscreen-toggle {
+  border: none;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  color: rgba(255,255,255,0.25);
+}
+#appRoot.fullscreen ~ .fullscreen-toggle:hover {
+  background: transparent;
+  color: rgba(255,255,255,0.6);
+}
+
+/* 背景画像 */
+.bg-image-layer {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  z-index: 0; display: none;
+}
+.bg-image-layer.active { display: block; }
+
+/* テンプレート背景 */
+.altar-stage.live {
+  background: radial-gradient(circle at 50% 30%, color-mix(in oklab, var(--oshi-color) 40%, #1a0a2e), #0a0a1a 70%);
+}
+.altar-stage.live .template-bg::before {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(90deg, transparent, transparent 49px, rgba(255,255,255,0.03) 50px);
+  z-index: 1; pointer-events: none;
+}
+.altar-stage.church {
+  background: linear-gradient(180deg, #1a1a3e 0%, #0f0f2a 100%);
+}
+.altar-stage.church .template-bg::before {
+  content: ""; position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+  width: 200px; height: 280px;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(255,200,100,0.3), transparent 50%),
+    radial-gradient(circle at 70% 60%, rgba(100,200,255,0.3), transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(255,100,150,0.2), transparent 50%);
+  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+  opacity: 0.6; z-index: 1; pointer-events: none;
+}
+.altar-stage.modern {
+  background: var(--modern-gradient, linear-gradient(90deg, #f5f5fa 0%, #e8e8f0 100%));
+}
+.altar-stage.modern .altar-item img,
+.altar-stage.modern .altar-item video {
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+}
+.altar-stage.japanese {
+  background: linear-gradient(180deg, #2a0a0a 0%, #1a0505 100%);
+}
+.altar-stage.japanese .template-bg::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 20% 80%, rgba(212, 175, 55, 0.15), transparent 40%),
+    radial-gradient(circle at 80% 20%, rgba(212, 175, 55, 0.1), transparent 40%);
+  z-index: 1; pointer-events: none;
+}
+.altar-stage.dream {
+  background: linear-gradient(180deg, #1a0a2e 0%, #2d1b4e 50%, #1a1a3e 100%);
+}
+.altar-stage.dream .template-bg::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 20% 30%, color-mix(in oklab, var(--oshi-color) 30%, transparent), transparent 50%),
+    radial-gradient(circle at 80% 70%, color-mix(in oklab, var(--oshi-color) 20%, transparent), transparent 50%);
+  z-index: 1; pointer-events: none;
+}
+.template-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+
+/* アイテム */
+.altar-item {
+  position: absolute; cursor: grab;
+  user-select: none; touch-action: none;
+  transition: box-shadow 0.2s, filter 0.2s; z-index: 1;
+}
+.altar-item.selected { filter: drop-shadow(0 0 8px var(--oshi-color)); }
+.altar-item.multi-selected::after {
+  content: "";
+  position: absolute; inset: -3px;
+  border: 2px dashed var(--oshi-color);
+  border-radius: 4px; pointer-events: none; opacity: 0.5;
+}
+.altar-item:active { cursor: grabbing; }
+.altar-item img, .altar-item video, .altar-item canvas {
+  display: block; width: auto; height: auto;
+  pointer-events: none; transition: all 0.3s;
+  filter: drop-shadow(var(--shadow-size) var(--shadow-size) calc(var(--shadow-size) * 1.5) var(--shadow-color));
+}
+
+/* フレーム */
+.frame-acrylic .media-wrap {
+  border: var(--frame-width) solid color-mix(in oklab, var(--frame-color) 85%, transparent);
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05));
+  backdrop-filter: blur(4px); padding: 4px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2), inset 0 1px 2px rgba(255,255,255,0.3);
+}
+.frame-cheki .media-wrap {
+  background: #fff;
+  padding: 10px 10px 30px 10px; border-radius: 2px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  border: var(--frame-width) solid var(--frame-color);
+}
+.frame-cheki .media-wrap img, .frame-cheki .media-wrap video, .frame-cheki .media-wrap canvas { max-width: 160px; max-height: 200px; }
+.altar-stage.modern .frame-cheki .media-wrap { box-shadow: 0 2px 12px rgba(0,0,0,0.2); }
+.frame-poster .media-wrap {
+  border: var(--frame-width) solid var(--frame-color);
+  border-radius: 0; padding: 0; background: #111;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.4);
+}
+.frame-poster .media-wrap img, .frame-poster .media-wrap video, .frame-poster .media-wrap canvas { max-width: 170px; max-height: 210px; }
+
+.media-wrap { position: relative; display: inline-block; }
+.media-wrap img, .media-wrap video, .media-wrap canvas { max-width: 180px; max-height: 220px; }
+
+/* リサイズハンドル 4隅 */
+.resize-handle {
+  position: absolute; width: 14px; height: 14px;
+  background: var(--oshi-color);
+  border: 2px solid white; border-radius: 50%;
+  z-index: 20; display: none;
+  box-shadow: 0 0 6px var(--oshi-color);
+}
+.resize-handle.nw { top: -7px; left: -7px; cursor: nwse-resize; }
+.resize-handle.ne { top: -7px; right: -7px; cursor: nesw-resize; }
+.resize-handle.sw { bottom: -7px; left: -7px; cursor: nesw-resize; }
+.resize-handle.se { bottom: -7px; right: -7px; cursor: nwse-resize; }
+.altar-item.selected .resize-handle,
+.altar-item.multi-selected .resize-handle { display: block; }
+
+/* ツールバー */
+.item-toolbar {
+  position: absolute; top: -36px; left: 50%; transform: translateX(-50%);
+  display: none; flex-direction: row; gap: 4px;
+  background: rgba(30, 30, 50, 0.95);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 4px; z-index: 30; white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+.altar-item.selected .item-toolbar { display: flex; }
+.tb-btn {
+  width: 28px; height: 28px; border: none; border-radius: 6px;
+  background: rgba(255,255,255,0.1); color: var(--text);
+  font-size: 0.85rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.tb-btn:hover { background: var(--oshi-color); color: white; }
+.tb-btn.hidden { display: none; }
+
+/* エフェクト */
+.sparkle {
+  position: absolute; width: 6px; height: 6px;
+  background: var(--oshi-color); border-radius: 50%;
+  pointer-events: none; animation: sparkle-anim 2s infinite;
+  box-shadow: 0 0 8px var(--oshi-color), 0 0 16px var(--oshi-color);
+  z-index: 5;
+}
+@keyframes sparkle-anim {
+  0%, 100% { opacity: 0; transform: scale(0); }
+  50% { opacity: 1; transform: scale(1); }
+}
+.spotlight-overlay {
+  position: absolute; inset: 0; pointer-events: none;
+  opacity: 0; transition: opacity 0.5s; z-index: 50;
+  mix-blend-mode: hard-light;
+}
+.spotlight-overlay.on { opacity: 1; }
+.stage-lights {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; height: 60%; pointer-events: none;
+  opacity: 0; transition: opacity 0.5s;
+}
+.stage-lights.on { opacity: 1; }
+.light-beam {
+  position: absolute; top: -10%; width: 80px; height: 120%;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--oshi-color) 60%, transparent), transparent);
+  filter: blur(20px); transform-origin: top center;
+  animation: beam-sway 4s ease-in-out infinite;
+}
+.light-beam:nth-child(1) { left: 20%; animation-delay: 0s; }
+.light-beam:nth-child(2) { left: 50%; animation-delay: 1.3s; }
+.light-beam:nth-child(3) { left: 80%; animation-delay: 2.6s; }
+@keyframes beam-sway {
+  0%, 100% { transform: rotate(-8deg) translateX(-20px); }
+  50% { transform: rotate(8deg) translateX(20px); }
+}
+.church-rays {
+  position: absolute; inset: 0; pointer-events: none;
+  opacity: 0; transition: opacity 0.5s;
+  background: linear-gradient(180deg, rgba(255,255,200,0.15) 0%, transparent 60%);
+}
+.church-rays.on { opacity: 1; }
+.modern-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  opacity: 0; transition: opacity 0.5s;
+  background: radial-gradient(circle at 50% 100%, color-mix(in oklab, var(--oshi-color) 35%, transparent), transparent 70%);
+}
+.modern-glow.on { opacity: 1; }
+.sakura-petal {
+  position: absolute; width: 12px; height: 12px;
+  background: radial-gradient(circle, rgba(255, 183, 197, 0.9), rgba(255, 183, 197, 0.4));
+  border-radius: 150% 0 150% 0;
+  pointer-events: none; animation: fall linear infinite; z-index: 4;
+}
+@keyframes fall {
+  0% { transform: translateY(-10%) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; } 90% { opacity: 1; }
+  100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+}
+.star-dot {
+  position: absolute; width: 3px; height: 3px;
+  background: white; border-radius: 50%;
+  pointer-events: none; animation: twinkle 3s infinite; z-index: 2;
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.2; } 50% { opacity: 1; }
+}
+
+/* モーダル共通 */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px); z-index: 1000;
+  display: none; align-items: center; justify-content: center;
+}
+.modal-overlay.active { display: flex; }
+.modal-box {
+  background: #1a1a2e; border: 1px solid var(--border);
+  border-radius: 20px; padding: 24px;
+  width: 90%; max-width: 480px; max-height: 85vh;
+  overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.modal-title {
+  font-size: 1.1rem; font-weight: 700;
+  background: linear-gradient(90deg, var(--accent), #ffd93d);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 16px; text-align: center;
+}
+.modal-text {
+  font-size: 0.85rem; color: var(--text);
+  line-height: 1.6; margin-bottom: 16px;
+  text-align: center;
+}
+.modal-btns {
+  display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;
+}
+.modal-btn {
+  flex: 1; padding: 10px; border-radius: 10px;
+  font-size: 0.85rem; cursor: pointer; transition: all 0.2s; border: none;
+  min-width: 100px;
+}
+.modal-btn.primary {
+  background: linear-gradient(90deg, var(--accent), #ff8fab);
+  color: white; font-weight: 600;
+}
+.modal-btn.primary:hover { opacity: 0.9; }
+.modal-btn.secondary {
+  background: rgba(255,255,255,0.08);
+  color: var(--muted); border: 1px solid var(--border);
+}
+.modal-btn.secondary:hover { background: rgba(255,255,255,0.15); color: var(--text); }
+
+/* グラデーションモーダル固有 */
+.modal-preview {
+  width: 100%; height: 120px; border-radius: 12px;
+  border: 1px solid var(--border); margin-bottom: 16px;
+  transition: all 0.3s;
+}
+.modal-section-title {
+  font-size: 0.75rem; font-weight: 600; color: var(--accent);
+  margin: 12px 0 8px;
+}
+.modal-color-row {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+}
+.modal-color-row label {
+  font-size: 0.75rem; color: var(--muted); min-width: 60px;
+}
+.modal-color-row input[type="color"] {
+  width: 36px; height: 28px; border: none; border-radius: 6px;
+  cursor: pointer; background: none; padding: 0;
+}
+.modal-color-row .hex-input {
+  flex: 1; padding: 6px 8px;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: rgba(255,255,255,0.05); color: var(--text);
+  font-size: 0.75rem; font-family: monospace; outline: none;
+}
+.modal-slider-row {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+}
+.modal-slider-row label {
+  font-size: 0.75rem; color: var(--muted); min-width: 60px;
+}
+.modal-slider-row input[type="range"] {
+  flex: 1; accent-color: var(--accent);
+}
+.modal-slider-row .val {
+  font-size: 0.75rem; color: var(--text); min-width: 40px; text-align: right;
+}
+
+.grad-edit-btn {
+  width: 100%; padding: 10px;
+  border: 1px dashed var(--accent); border-radius: 10px;
+  background: var(--accent-weak); color: var(--accent);
+  font-size: 0.8rem; cursor: pointer; transition: all 0.2s;
+  margin-top: 4px;
+}
+.grad-edit-btn:hover {
+  background: var(--accent); color: white;
+  border-style: solid;
+}
+.grad-edit-btn.hidden { display: none; }
+
+@media (max-width: 768px) {
+  .app { flex-direction: column; }
+  .sidebar { width: 100%; height: 35vh; min-width: auto; border-right: none; border-bottom: 1px solid var(--border); }
+  .sidebar.hidden { transform: translateY(-100%); position: absolute; inset: 0 0 auto 0; }
+  .altar-stage { width: 95%; height: 95%; }
+  .fullscreen .altar-stage { width: 100%; height: 100%; }
+  .media-wrap img, .media-wrap video, .media-wrap canvas { max-width: 120px; max-height: 160px; }
+}
+@media print {
+  .sidebar, .modal-overlay, .fullscreen-toggle { display: none !important; }
+  .altar-stage { width: 100%; height: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <aside class="sidebar" id="sidebar">
+    <h1>推し祭壇メーカー</h1>
+    <p class="subtitle">あなただけの推し空間を作ろう</p>
+
+    <div class="section">
+      <div class="section-title">📋 マイ祭壇</div>
+      <div class="slot-list" id="slotList"></div>
+      <div class="slot-input-row">
+        <input type="text" class="slot-input" id="newSlotName" placeholder="新しい祭壇の名前">
+        <button class="add-slot-btn" id="addSlotBtn">＋ 追加</button>
+      </div>
+      <div class="slot-actions">
+        <button class="slot-action-btn" id="saveJsonBtn">💾 JSON保存</button>
+        <div class="file-input-wrap" style="flex:1;">
+          <input type="file" id="loadJsonInput" accept=".json,application/json">
+          <div class="file-label" style="padding:8px; font-size:0.75rem;">📂 JSON読込</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 選択中の画像セクション -->
+    <div class="selection-section" id="selectionSection">
+      <div class="section-title">🖼️ 選択中の画像（<span id="selCount">0</span>枚）</div>
+
+      <div class="modal-section-title">配置</div>
+      <div class="align-grid">
+        <button class="align-btn" data-align="left">⬅️ 左揃え</button>
+        <button class="align-btn" data-align="centerH">↔️ 中央揃え</button>
+        <button class="align-btn" data-align="right">➡️ 右揃え</button>
+        <button class="align-btn" data-align="top">⬆️ 上揃え</button>
+        <button class="align-btn" data-align="centerV">↕️ 中央揃え</button>
+        <button class="align-btn" data-align="bottom">⬇️ 下揃え</button>
+        <button class="align-btn" data-align="distributeH">↔️ 左右に整列</button>
+        <button class="align-btn" data-align="distributeV">↕️ 上下に整列</button>
+      </div>
+
+      <div class="modal-section-title">サイズ（px）</div>
+      <div class="num-row">
+        <label>横幅</label>
+        <input type="number" id="selWidth" min="20" placeholder="自動">
+        <span>px</span>
+      </div>
+      <div class="num-row">
+        <label>縦幅</label>
+        <input type="number" id="selHeight" min="20" placeholder="自動">
+        <span>px</span>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">🎨 祭壇の雰囲気</div>
+      <div class="template-grid">
+        <button class="template-btn" data-template="modern">シンプルモダン</button>
+        <button class="template-btn active" data-template="live">ライブ会場風</button>
+        <button class="template-btn" data-template="church">教会風</button>
+        <button class="template-btn" data-template="japanese">和風</button>
+        <button class="template-btn" data-template="dream">夢幻</button>
+      </div>
+      <button class="grad-edit-btn hidden" id="gradEditBtn">🎨 背景グラデーションを編集</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">🖼️ フレームスタイル</div>
+      <div class="frame-list">
+        <button class="frame-btn active" data-frame="acrylic">アクリルスタンド風（透明感）</button>
+        <button class="frame-btn" data-frame="cheki">チェキ風（白枠）</button>
+        <button class="frame-btn" data-frame="poster">ポスター風（シンプル黒枠）</button>
+      </div>
+      <div class="color-row" style="margin-top:10px;">
+        <label>フレームの色</label>
+        <input type="color" id="frameColor" value="#ff6b9d">
+      </div>
+      <div class="slider-row">
+        <label>フレームの太さ</label>
+        <input type="range" id="frameWidth" min="0" max="20" value="2">
+        <span class="slider-val" id="frameWidthVal">2px</span>
+      </div>
+      <div class="slider-row">
+        <label>影の大きさ</label>
+        <input type="range" id="shadowSize" min="0" max="30" value="0">
+        <span class="slider-val" id="shadowSizeVal">0px</span>
+      </div>
+      <div class="color-row">
+        <label>影の色</label>
+        <input type="color" id="shadowColorPicker" value="#ff6b9d">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">🎨 推しカラー</div>
+      <div class="color-row">
+        <label>メインカラー</label>
+        <input type="color" id="oshiColor" value="#ff6b9d">
+      </div>
+      <div class="color-row">
+        <label>サブカラー</label>
+        <input type="color" id="subColor" value="#ffd93d">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">🏞️ 背景画像</div>
+      <div class="file-input-wrap">
+        <input type="file" id="bgImageUpload" accept="image/*">
+        <div class="file-label">タップして背景画像を選ぶ</div>
+      </div>
+      <div class="toggle-row" style="margin-top:10px;">
+        <span>背景画像を使用</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="bgImageToggle">
+          <span class="slider-switch"></span>
+        </label>
+      </div>
+      <button class="clear-btn" id="clearBgBtn" style="margin-top:8px; background:rgba(255,255,255,0.05); color:var(--muted); border-color:var(--border);">背景画像をクリア</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title">📷 推しを配置</div>
+      <div class="file-input-wrap">
+        <input type="file" id="imageUpload" accept="image/*,video/*" multiple>
+        <div class="file-label">タップして写真や動画を選ぶ<br><small>（複数選択OK）</small></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">✨ 演出</div>
+      <div class="toggle-row">
+        <span>キラキラエフェクト</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="sparkleToggle">
+          <span class="slider-switch"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <span>スポットライト</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="spotlightToggle">
+          <span class="slider-switch"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <span>テンプレート専用演出</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="extraToggle" checked>
+          <span class="slider-switch"></span>
+        </label>
+      </div>
+    </div>
+
+    <button class="clear-btn" id="clearBtn">この祭壇をクリア</button>
+    <p class="hint">
+      💡 Shift+クリックで複数選択できます<br>
+      💡 画像はドラッグで動かせます<br>
+      💡 四隅の丸でどこからでもサイズ変更できます
+    </p>
+  </aside>
+
+  <main class="main" id="mainArea">
+    <div class="altar-stage live" id="altarStage">
+      <div class="bg-image-layer" id="bgImageLayer"></div>
+      <div class="template-bg" id="templateBg"></div>
+      <div class="spotlight-overlay" id="spotlightOverlay"></div>
+      <div class="stage-lights on" id="stageLights">
+        <div class="light-beam"></div>
+        <div class="light-beam"></div>
+        <div class="light-beam"></div>
+      </div>
+      <div class="church-rays on" id="churchRays"></div>
+      <div class="modern-glow on" id="modernGlow"></div>
+      <div id="effectsLayer"></div>
+      <div id="itemsLayer"></div>
+    </div>
+  </main>
+</div>
+
+<!-- 全画面切替ボタン -->
+<button class="fullscreen-toggle" id="fullscreenToggle">⛶ 全画面表示</button>
+
+<!-- グラデーションモーダル -->
+<div class="modal-overlay" id="gradModal">
+  <div class="modal-box">
+    <div class="modal-title">🎨 背景グラデーションを編集</div>
+    <div class="modal-preview" id="gradPreview"></div>
+
+    <div class="modal-section-title">カラー設定（3地点）</div>
+    <div class="modal-color-row">
+      <label>開始色</label>
+      <input type="color" id="gradColor1" value="#f5f5fa">
+      <input type="text" class="hex-input" id="gradHex1" value="#f5f5fa">
+    </div>
+    <div class="modal-color-row">
+      <label>中間色</label>
+      <input type="color" id="gradColor2" value="#e8e8f0">
+      <input type="text" class="hex-input" id="gradHex2" value="#e8e8f0">
+    </div>
+    <div class="modal-color-row">
+      <label>終了色</label>
+      <input type="color" id="gradColor3" value="#d4d4e0">
+      <input type="text" class="hex-input" id="gradHex3" value="#d4d4e0">
+    </div>
+
+    <div class="modal-section-title">グラデーション設定</div>
+    <div class="modal-slider-row">
+      <label>角度</label>
+      <input type="range" id="gradAngle" min="0" max="360" value="135">
+      <span class="val" id="gradAngleVal">135°</span>
+    </div>
+    <div class="modal-slider-row">
+      <label>中間位置</label>
+      <input type="range" id="gradMidPos" min="0" max="100" value="50">
+      <span class="val" id="gradMidPosVal">50%</span>
+    </div>
+
+    <div class="modal-btns">
+      <button class="modal-btn secondary" id="gradCancel">キャンセル</button>
+      <button class="modal-btn primary" id="gradApply">適用</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================
+// 状態管理
+// ============================
+const STORAGE_KEY = 'oshi_altar_slots';
+const STORAGE_CURRENT = 'oshi_altar_current';
+
+let slots = [];
+let currentSlotId = null;
+let currentTemplate = 'live';
+let currentFrame = 'acrylic';
+let zIndexCounter = 10;
+let selectedIds = new Set();
+let itemIdToFile = {};
+let bgImageBase64 = '';
+let gradSettings = { color1: '#f5f5fa', color2: '#e8e8f0', color3: '#d4d4e0', angle: 135, midPos: 50 };
+let isFullscreen = false;
+
+const appRoot = document.getElementById('appRoot');
+const sidebar = document.getElementById('sidebar');
+const mainArea = document.getElementById('mainArea');
+const fullscreenToggle = document.getElementById('fullscreenToggle');
+const altarStage = document.getElementById('altarStage');
+const itemsLayer = document.getElementById('itemsLayer');
+const effectsLayer = document.getElementById('effectsLayer');
+const bgImageLayer = document.getElementById('bgImageLayer');
+const spotlightOverlay = document.getElementById('spotlightOverlay');
+const stageLights = document.getElementById('stageLights');
+const churchRays = document.getElementById('churchRays');
+const modernGlow = document.getElementById('modernGlow');
+const selectionSection = document.getElementById('selectionSection');
+const selCount = document.getElementById('selCount');
+
+// ============================
+// 初期化
+// ============================
+function initStorage() {
+  try { const saved = localStorage.getItem(STORAGE_KEY); if (saved) slots = JSON.parse(saved); }
+  catch (e) { slots = []; }
+  if (!slots || slots.length === 0) slots = [createSlot('推し祭壇 #1')];
+  const savedCurrent = localStorage.getItem(STORAGE_CURRENT);
+  currentSlotId = savedCurrent && slots.find(s => s.id === savedCurrent) ? savedCurrent : slots[0].id;
+  renderSlotList();
+  loadSlot(currentSlotId);
+}
+
+function createSlot(name) {
+  return {
+    id: 'slot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+    name: name || '無名の祭壇',
+    data: {
+      version: 7,
+      template: 'live', frame: 'acrylic',
+      oshiColor: '#ff6b9d', subColor: '#ffd93d',
+      frameColor: '#ff6b9d', frameWidth: 2,
+      shadowSize: 0, shadowColor: '#ff6b9d',
+      sparkle: false, spotlight: false, extra: true,
+      bgImage: '', bgImageEnabled: false,
+      gradSettings: { color1: '#f5f5fa', color2: '#e8e8f0', color3: '#d4d4e0', angle: 135, midPos: 50 },
+      items: []
+    }
+  };
+}
+
+function saveSlots() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(slots)); localStorage.setItem(STORAGE_CURRENT, currentSlotId); }
+  catch (e) { console.warn('localStorage save failed:', e); }
+}
+
+function getCurrentSlot() { return slots.find(s => s.id === currentSlotId); }
+
+function saveCurrentSlot() {
+  const slot = getCurrentSlot(); if (!slot) return;
+  const items = [];
+  for (const item of itemsLayer.querySelectorAll('.altar-item')) {
+    const media = item.querySelector('img, video');
+    const isVideo = media.tagName === 'VIDEO';
+    items.push({
+      id: item.dataset.id, type: isVideo ? 'video' : 'image',
+      src: '',
+      x: item.style.left, y: item.style.top,
+      width: media.style.width || media.offsetWidth + 'px',
+      height: media.style.height || media.offsetHeight + 'px',
+      zIndex: parseInt(item.style.zIndex) || 1,
+      frame: item.className.match(/frame-(\w+)/)?.[1] || currentFrame,
+      muted: isVideo ? media.muted : true
+    });
+  }
+  slot.data = {
+    version: 7, template: currentTemplate, frame: currentFrame,
+    oshiColor: document.getElementById('oshiColor').value,
+    subColor: document.getElementById('subColor').value,
+    frameColor: document.getElementById('frameColor').value,
+    frameWidth: parseInt(document.getElementById('frameWidth').value),
+    shadowSize: parseInt(document.getElementById('shadowSize').value),
+    shadowColor: document.getElementById('shadowColorPicker').value,
+    sparkle: document.getElementById('sparkleToggle').checked,
+    spotlight: document.getElementById('spotlightToggle').checked,
+    extra: document.getElementById('extraToggle').checked,
+    bgImage: bgImageBase64, bgImageEnabled: bgImageLayer.classList.contains('active'),
+    gradSettings: { ...gradSettings }, items
+  };
+  saveSlots();
+}
+
+// ============================
+// 全画面表示
+// ============================
+fullscreenToggle.addEventListener('click', () => {
+  isFullscreen = !isFullscreen;
+  if (isFullscreen) {
+    sidebar.classList.add('hidden');
+    appRoot.classList.add('fullscreen');
+    fullscreenToggle.textContent = '⛶ 操作パネルを表示';
+    fullscreenToggle.style.right = '16px';
+    fullscreenToggle.style.left = 'auto';
+  } else {
+    sidebar.classList.remove('hidden');
+    appRoot.classList.remove('fullscreen');
+    fullscreenToggle.textContent = '⛶ 全画面表示';
+  }
+});
+
+// ============================
+// スロット一覧
+// ============================
+function renderSlotList() {
+  const list = document.getElementById('slotList'); list.innerHTML = '';
+  slots.forEach(slot => {
+    const div = document.createElement('div');
+    div.className = 'slot-item' + (slot.id === currentSlotId ? ' active' : '');
+    div.innerHTML = `
+      <span class="slot-name">${escapeHtml(slot.name)}</span>
+      <button class="slot-btn" data-action="rename" title="名前変更">✏️</button>
+      <button class="slot-btn" data-action="duplicate" title="複製">📑</button>
+      <button class="slot-btn" data-action="delete" title="削除">🗑️</button>`;
+    div.querySelector('.slot-name').addEventListener('click', () => {
+      if (slot.id !== currentSlotId) {
+        saveCurrentSlot(); currentSlotId = slot.id;
+        renderSlotList(); loadSlot(slot.id);
+      }
+    });
+    div.querySelectorAll('.slot-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => { e.stopPropagation(); handleSlotAction(btn.dataset.action, slot.id); });
+    });
+    list.appendChild(div);
+  });
+}
+
+function handleSlotAction(action, slotId) {
+  const slot = slots.find(s => s.id === slotId); if (!slot) return;
+  switch (action) {
+    case 'rename':
+      const newName = prompt('祭壇の名前を入力してください:', slot.name);
+      if (newName && newName.trim()) { slot.name = newName.trim(); saveSlots(); renderSlotList(); }
+      break;
+    case 'duplicate':
+      const copy = JSON.parse(JSON.stringify(slot));
+      copy.id = 'slot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      copy.name = slot.name + ' のコピー'; slots.push(copy); saveSlots(); renderSlotList();
+      break;
+    case 'delete':
+      if (slots.length <= 1) { alert('最後の祭壇は削除できません'); return; }
+      if (confirm(`「${slot.name}」を削除しますか？`)) {
+        slots = slots.filter(s => s.id !== slotId);
+        if (currentSlotId === slotId) { currentSlotId = slots[0].id; loadSlot(currentSlotId); }
+        saveSlots(); renderSlotList();
+      }
+      break;
+  }
+}
+
+document.getElementById('addSlotBtn').addEventListener('click', () => {
+  const name = document.getElementById('newSlotName').value.trim();
+  if (!name) { alert('祭壇の名前を入力してください'); return; }
+  saveCurrentSlot();
+  const newSlot = createSlot(name); slots.push(newSlot); currentSlotId = newSlot.id;
+  document.getElementById('newSlotName').value = ''; saveSlots(); renderSlotList(); loadSlot(newSlot.id);
+});
+
+// ============================
+// スロット読み込み
+// ============================
+async function loadSlot(slotId) {
+  const slot = slots.find(s => s.id === slotId); if (!slot) return;
+  const data = slot.data || {};
+  itemsLayer.innerHTML = ''; effectsLayer.innerHTML = '';
+  itemIdToFile = {}; stopSparkles(); selectedIds.clear(); updateSelectionUI();
+
+  currentTemplate = data.template || 'live'; currentFrame = data.frame || 'acrylic';
+  document.querySelectorAll('.template-btn').forEach(b => b.classList.toggle('active', b.dataset.template === currentTemplate));
+  document.querySelectorAll('.frame-btn').forEach(b => b.classList.toggle('active', b.dataset.frame === currentFrame));
+  altarStage.className = 'altar-stage ' + currentTemplate;
+
+  document.getElementById('oshiColor').value = data.oshiColor || '#ff6b9d';
+  document.getElementById('subColor').value = data.subColor || '#ffd93d';
+  document.getElementById('frameColor').value = data.frameColor || '#ff6b9d';
+  document.getElementById('frameWidth').value = data.frameWidth || 2;
+  document.getElementById('frameWidthVal').textContent = (data.frameWidth || 2) + 'px';
+  document.getElementById('shadowSize').value = data.shadowSize || 0;
+  document.getElementById('shadowSizeVal').textContent = (data.shadowSize || 0) + 'px';
+  document.getElementById('shadowColorPicker').value = data.shadowColor || data.oshiColor || '#ff6b9d';
+  updateColors(); updateFrameStyle(); updateShadowStyle();
+
+  document.getElementById('sparkleToggle').checked = data.sparkle || false;
+  document.getElementById('spotlightToggle').checked = data.spotlight || false;
+  document.getElementById('extraToggle').checked = data.extra !== false;
+  spotlightOverlay.classList.toggle('on', data.spotlight || false);
+  updateExtraEffects(); if (data.sparkle) startSparkles();
+
+  gradSettings = data.gradSettings || { color1: '#f5f5fa', color2: '#e8e8f0', color3: '#d4d4e0', angle: 135, midPos: 50 };
+  updateModernGradient(); updateGradModalInputs();
+  document.getElementById('gradEditBtn').classList.toggle('hidden', currentTemplate !== 'modern');
+
+  bgImageBase64 = data.bgImage || '';
+  if (bgImageBase64) {
+    bgImageLayer.style.backgroundImage = `url(${bgImageBase64})`;
+    bgImageLayer.classList.toggle('active', data.bgImageEnabled !== false);
+    document.getElementById('bgImageToggle').checked = data.bgImageEnabled !== false;
+  } else { bgImageLayer.style.backgroundImage = ''; bgImageLayer.classList.remove('active'); document.getElementById('bgImageToggle').checked = false; }
+
+  const maxZ = Math.max(0, ...(data.items || []).map(i => i.zIndex || 0));
+  zIndexCounter = maxZ + 1;
+  for (const itemData of (data.items || [])) await restoreItem(itemData);
+}
+
+async function restoreItem(itemData) {
+  if (itemData.src) itemIdToFile[itemData.id] = itemData.src;
+  const item = document.createElement('div');
+  item.className = 'altar-item frame-' + (itemData.frame || currentFrame);
+  item.dataset.id = itemData.id;
+  item.style.left = itemData.x; item.style.top = itemData.y;
+  item.style.zIndex = itemData.zIndex;
+
+  const wrap = document.createElement('div'); wrap.className = 'media-wrap';
+  let media;
+  if (itemData.type === 'video') {
+    media = document.createElement('video'); media.autoplay = true;
+    media.muted = itemData.muted !== false; media.loop = true; media.playsInline = true;
+    media.dataset.muted = media.muted ? 'true' : 'false';
+  } else { media = document.createElement('img'); }
+  if (itemData.src) media.src = itemData.src;
+  media.draggable = false;
+  if (itemData.width) { media.style.maxWidth = 'none'; media.style.maxHeight = 'none'; media.style.width = itemData.width; media.style.height = itemData.height; }
+  wrap.appendChild(media); item.appendChild(wrap);
+
+  const isVideo = itemData.type === 'video';
+  const toolbar = document.createElement('div'); toolbar.className = 'item-toolbar';
+  toolbar.innerHTML = `
+    <button class="tb-btn" data-action="front" title="最前面へ">⇧</button>
+    <button class="tb-btn" data-action="back" title="最背面へ">⇩</button>
+    <button class="tb-btn ${isVideo ? '' : 'hidden'}" data-action="mute" title="音ON/OFF">${isVideo && itemData.muted === false ? '🔊' : '🔇'}</button>
+    <button class="tb-btn" data-action="delete" title="削除">🗑️</button>
+    <button class="tb-btn" data-action="deselect" title="選択解除">✕</button>`;
+  toolbar.querySelectorAll('.tb-btn').forEach(b => {
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); handleToolbar(b.dataset.action, itemData.id); });
+  });
+  item.appendChild(toolbar);
+
+  ['nw','ne','sw','se'].forEach(dir => {
+    const h = document.createElement('div'); h.className = 'resize-handle ' + dir;
+    item.appendChild(h); setupResize(h, item, media, dir);
+  });
+  itemsLayer.appendChild(item); setupDrag(item);
+}
+
+function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+
+// ============================
+// 選択管理（Shift+クリック対応）
+// ============================
+function selectItem(id, toggle = false) {
+  if (!toggle) {
+    selectedIds.forEach(sid => {
+      const el = document.querySelector(`.altar-item[data-id="${sid}"]`);
+      if (el) { el.classList.remove('selected', 'multi-selected'); }
+    });
+    selectedIds.clear();
+  }
+  if (id) {
+    if (toggle && selectedIds.has(id)) {
+      selectedIds.delete(id);
+      const el = document.querySelector(`.altar-item[data-id="${id}"]`);
+      if (el) el.classList.remove('selected', 'multi-selected');
+    } else {
+      selectedIds.add(id);
+      const el = document.querySelector(`.altar-item[data-id="${id}"]`);
+      if (el) {
+        if (selectedIds.size === 1) el.classList.add('selected');
+        else el.classList.add('multi-selected');
+      }
+    }
+  }
+  updateSelectionUI();
+}
+
+function updateSelectionUI() {
+  const count = selectedIds.size;
+  selCount.textContent = count;
+  selectionSection.classList.toggle('active', count > 0);
+
+  if (count === 1) {
+    const id = Array.from(selectedIds)[0];
+    const item = document.querySelector(`.altar-item[data-id="${id}"]`);
+    if (item) {
+      const media = item.querySelector('img, video');
+      document.getElementById('selWidth').value = parseInt(media.style.width || media.offsetWidth) || '';
+      document.getElementById('selHeight').value = parseInt(media.style.height || media.offsetHeight) || '';
+    }
+  } else {
+    document.getElementById('selWidth').value = '';
+    document.getElementById('selHeight').value = '';
+  }
+}
+
+altarStage.addEventListener('click', (e) => {
+  if (e.target === altarStage || e.target === itemsLayer || e.target === effectsLayer ||
+      e.target.classList.contains('spotlight-overlay') || e.target.classList.contains('church-rays') ||
+      e.target.classList.contains('modern-glow') || e.target.id === 'templateBg' || e.target.id === 'bgImageLayer') {
+    selectedIds.clear();
+    document.querySelectorAll('.altar-item.selected, .altar-item.multi-selected').forEach(el => {
+      el.classList.remove('selected', 'multi-selected');
+    });
+    updateSelectionUI();
+  }
+});
+
+// ============================
+// 配置機能（左右・上下整列追加）
+// ============================
+document.querySelectorAll('.align-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const align = btn.dataset.align;
+    if (selectedIds.size < 1) return;
+    const items = Array.from(selectedIds).map(id => document.querySelector(`.altar-item[data-id="${id}"]`)).filter(Boolean);
+    if (items.length === 0) return;
+
+    switch (align) {
+      case 'left': {
+        const minLeft = Math.min(...items.map(item => item.offsetLeft));
+        items.forEach(item => { item.style.left = minLeft + 'px'; });
+        break;
+      }
+      case 'centerH': {
+        const centers = items.map(item => item.offsetLeft + item.offsetWidth / 2);
+        const avgCenter = centers.reduce((a, b) => a + b, 0) / centers.length;
+        items.forEach(item => { item.style.left = (avgCenter - item.offsetWidth / 2) + 'px'; });
+        break;
+      }
+      case 'right': {
+        const maxRight = Math.max(...items.map(item => item.offsetLeft + item.offsetWidth));
+        items.forEach(item => { item.style.left = (maxRight - item.offsetWidth) + 'px'; });
+        break;
+      }
+      case 'top': {
+        const minTop = Math.min(...items.map(item => item.offsetTop));
+        items.forEach(item => { item.style.top = minTop + 'px'; });
+        break;
+      }
+      case 'centerV': {
+        const centers = items.map(item => item.offsetTop + item.offsetHeight / 2);
+        const avgCenter = centers.reduce((a, b) => a + b, 0) / centers.length;
+        items.forEach(item => { item.style.top = (avgCenter - item.offsetHeight / 2) + 'px'; });
+        break;
+      }
+      case 'bottom': {
+        const maxBottom = Math.max(...items.map(item => item.offsetTop + item.offsetHeight));
+        items.forEach(item => { item.style.top = (maxBottom - item.offsetHeight) + 'px'; });
+        break;
+      }
+      case 'distributeH': {
+        if (items.length < 3) break;
+        const sorted = [...items].sort((a, b) => a.offsetLeft - b.offsetLeft);
+        const first = sorted[0].offsetLeft;
+        const last = sorted[sorted.length - 1].offsetLeft;
+        const step = (last - first) / (sorted.length - 1);
+        sorted.forEach((item, i) => { item.style.left = (first + step * i) + 'px'; });
+        break;
+      }
+      case 'distributeV': {
+        if (items.length < 3) break;
+        const sorted = [...items].sort((a, b) => a.offsetTop - b.offsetTop);
+        const first = sorted[0].offsetTop;
+        const last = sorted[sorted.length - 1].offsetTop;
+        const step = (last - first) / (sorted.length - 1);
+        sorted.forEach((item, i) => { item.style.top = (first + step * i) + 'px'; });
+        break;
+      }
+    }
+    autoSave();
+  });
+});
+
+// ============================
+// サイズ数値入力
+// ============================
+function applySizeToSelection() {
+  const w = parseInt(document.getElementById('selWidth').value);
+  const h = parseInt(document.getElementById('selHeight').value);
+  selectedIds.forEach(id => {
+    const item = document.querySelector(`.altar-item[data-id="${id}"]`);
+    if (!item) return;
+    const media = item.querySelector('img, video');
+    const ratio = media.naturalWidth ? media.naturalWidth / media.naturalHeight : (media.videoWidth ? media.videoWidth / media.videoHeight : 1);
+    if (!isNaN(w) && w > 0) {
+      media.style.maxWidth = 'none'; media.style.maxHeight = 'none';
+      media.style.width = w + 'px';
+      if (isNaN(h) || h <= 0) media.style.height = (w / ratio) + 'px';
+    }
+    if (!isNaN(h) && h > 0) {
+      media.style.maxWidth = 'none'; media.style.maxHeight = 'none';
+      media.style.height = h + 'px';
+      if (isNaN(w) || w <= 0) media.style.width = (h * ratio) + 'px';
+    }
+  });
+  autoSave();
+}
+document.getElementById('selWidth').addEventListener('change', applySizeToSelection);
+document.getElementById('selHeight').addEventListener('change', applySizeToSelection);
+
+// ============================
+// テンプレート・フレーム・影
+// ============================
+document.querySelectorAll('.template-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.template-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active'); currentTemplate = btn.dataset.template;
+    altarStage.className = 'altar-stage ' + currentTemplate;
+    updateExtraEffects();
+    document.getElementById('gradEditBtn').classList.toggle('hidden', currentTemplate !== 'modern');
+    autoSave();
+  });
+});
+
+document.querySelectorAll('.frame-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.frame-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active'); currentFrame = btn.dataset.frame;
+    itemsLayer.querySelectorAll('.altar-item').forEach(item => {
+      item.className = item.className.replace(/frame-\w+/, 'frame-' + currentFrame);
+    });
+    autoSave();
+  });
+});
+
+function updateColors() {
+  document.documentElement.style.setProperty('--oshi-color', document.getElementById('oshiColor').value);
+}
+function updateFrameStyle() {
+  document.documentElement.style.setProperty('--frame-color', document.getElementById('frameColor').value);
+  document.documentElement.style.setProperty('--frame-width', document.getElementById('frameWidth').value + 'px');
+  document.getElementById('frameWidthVal').textContent = document.getElementById('frameWidth').value + 'px';
+}
+function updateShadowStyle() {
+  const size = document.getElementById('shadowSize').value;
+  const color = document.getElementById('shadowColorPicker').value;
+  const r = parseInt(color.slice(1,3), 16), g = parseInt(color.slice(3,5), 16), b = parseInt(color.slice(5,7), 16);
+  document.documentElement.style.setProperty('--shadow-size', size + 'px');
+  document.documentElement.style.setProperty('--shadow-color', `rgba(${r}, ${g}, ${b}, 0.4)`);
+  document.getElementById('shadowSizeVal').textContent = size + 'px';
+}
+
+document.getElementById('oshiColor').addEventListener('input', () => { updateColors(); autoSave(); });
+document.getElementById('subColor').addEventListener('input', autoSave);
+document.getElementById('frameColor').addEventListener('input', () => { updateFrameStyle(); autoSave(); });
+document.getElementById('frameWidth').addEventListener('input', () => { updateFrameStyle(); autoSave(); });
+document.getElementById('shadowSize').addEventListener('input', () => { updateShadowStyle(); autoSave(); });
+document.getElementById('shadowColorPicker').addEventListener('input', () => { updateShadowStyle(); autoSave(); });
+
+// ============================
+// 背景画像
+// ============================
+document.getElementById('bgImageUpload').addEventListener('change', async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  bgImageBase64 = await fileToBase64(file);
+  bgImageLayer.style.backgroundImage = `url(${bgImageBase64})`;
+  bgImageLayer.classList.add('active');
+  document.getElementById('bgImageToggle').checked = true;
+  autoSave(); e.target.value = '';
+});
+document.getElementById('bgImageToggle').addEventListener('change', (e) => {
+  if (bgImageBase64) { bgImageLayer.classList.toggle('active', e.target.checked); autoSave(); }
+  else e.target.checked = false;
+});
+document.getElementById('clearBgBtn').addEventListener('click', () => {
+  bgImageBase64 = ''; bgImageLayer.style.backgroundImage = ''; bgImageLayer.classList.remove('active');
+  document.getElementById('bgImageToggle').checked = false; autoSave();
+});
+
+// ============================
+// スポットライト
+// ============================
+document.getElementById('spotlightToggle').addEventListener('change', (e) => {
+  spotlightOverlay.classList.toggle('on', e.target.checked); autoSave();
+});
+altarStage.addEventListener('mousemove', (e) => {
+  if (!document.getElementById('spotlightToggle').checked) return;
+  const rect = altarStage.getBoundingClientRect();
+  const x = ((e.clientX - rect.left) / rect.width) * 100;
+  const y = ((e.clientY - rect.top) / rect.height) * 100;
+  spotlightOverlay.style.background = `radial-gradient(circle at ${x}% ${y}%, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.05) 20%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.92) 100%)`;
+});
+altarStage.addEventListener('touchmove', (e) => {
+  if (!document.getElementById('spotlightToggle').checked) return;
+  const rect = altarStage.getBoundingClientRect(); const touch = e.touches[0];
+  const x = ((touch.clientX - rect.left) / rect.width) * 100;
+  const y = ((touch.clientY - rect.top) / rect.height) * 100;
+  spotlightOverlay.style.background = `radial-gradient(circle at ${x}% ${y}%, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.05) 20%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.92) 100%)`;
+}, { passive: true });
+
+// ============================
+// キラキラ
+// ============================
+let sparkleInterval = null;
+document.getElementById('sparkleToggle').addEventListener('change', (e) => {
+  e.target.checked ? startSparkles() : stopSparkles(); autoSave();
+});
+function startSparkles() {
+  stopSparkles();
+  sparkleInterval = setInterval(() => {
+    const sparkle = document.createElement('div'); sparkle.className = 'sparkle';
+    sparkle.style.left = Math.random() * 100 + '%'; sparkle.style.top = Math.random() * 100 + '%';
+    sparkle.style.animationDelay = Math.random() * 2 + 's';
+    sparkle.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+    const size = 4 + Math.random() * 6; sparkle.style.width = size + 'px'; sparkle.style.height = size + 'px';
+    effectsLayer.appendChild(sparkle); setTimeout(() => sparkle.remove(), 4000);
+  }, 300);
+}
+function stopSparkles() { if (sparkleInterval) clearInterval(sparkleInterval); effectsLayer.querySelectorAll('.sparkle').forEach(el => el.remove()); }
+
+// ============================
+// テンプレート専用演出
+// ============================
+document.getElementById('extraToggle').addEventListener('change', (e) => { updateExtraEffects(); autoSave(); });
+function updateExtraEffects() {
+  const on = document.getElementById('extraToggle').checked;
+  stageLights.classList.toggle('on', on && currentTemplate === 'live');
+  churchRays.classList.toggle('on', on && currentTemplate === 'church');
+  modernGlow.classList.toggle('on', on && currentTemplate === 'modern');
+  effectsLayer.querySelectorAll('.sakura-petal').forEach(el => el.remove());
+  if (on && currentTemplate === 'japanese') {
+    for (let i = 0; i < 15; i++) {
+      const petal = document.createElement('div'); petal.className = 'sakura-petal';
+      petal.style.left = Math.random() * 100 + '%'; petal.style.animationDuration = (5 + Math.random() * 7) + 's';
+      petal.style.animationDelay = Math.random() * 5 + 's';
+      petal.style.width = (8 + Math.random() * 8) + 'px'; petal.style.height = petal.style.width;
+      effectsLayer.appendChild(petal);
+    }
+  }
+  effectsLayer.querySelectorAll('.star-dot').forEach(el => el.remove());
+  if (on && currentTemplate === 'dream') {
+    for (let i = 0; i < 40; i++) {
+      const star = document.createElement('div'); star.className = 'star-dot';
+      star.style.left = Math.random() * 100 + '%'; star.style.top = Math.random() * 100 + '%';
+      star.style.animationDelay = Math.random() * 3 + 's'; star.style.animationDuration = (2 + Math.random() * 3) + 's';
+      effectsLayer.appendChild(star);
+    }
+  }
+}
+
+// ============================
+// アイテム追加
+// ============================
+document.getElementById('imageUpload').addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files);
+  for (const file of files) {
+    const base64 = await fileToBase64(file);
+    const id = 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    itemIdToFile[id] = base64;
+    const item = document.createElement('div');
+    item.className = 'altar-item frame-' + currentFrame;
+    item.dataset.id = id;
+    item.style.left = (15 + Math.random() * 50) + '%';
+    item.style.top = (15 + Math.random() * 50) + '%';
+    item.style.zIndex = zIndexCounter++;
+    const wrap = document.createElement('div'); wrap.className = 'media-wrap';
+    const isVideo = file.type.startsWith('video');
+    let media;
+    if (isVideo) {
+      media = document.createElement('video'); media.src = base64; media.autoplay = true;
+      media.muted = true; media.loop = true; media.playsInline = true; media.dataset.muted = 'true';
+    } else { media = document.createElement('img'); media.src = base64; }
+    media.draggable = false;
+    wrap.appendChild(media); item.appendChild(wrap);
+
+    const toolbar = document.createElement('div'); toolbar.className = 'item-toolbar';
+    toolbar.innerHTML = `
+      <button class="tb-btn" data-action="front" title="最前面へ">⇧</button>
+      <button class="tb-btn" data-action="back" title="最背面へ">⇩</button>
+      <button class="tb-btn ${isVideo ? '' : 'hidden'}" data-action="mute" title="音ON/OFF">🔇</button>
+      <button class="tb-btn" data-action="delete" title="削除">🗑️</button>
+      <button class="tb-btn" data-action="deselect" title="選択解除">✕</button>`;
+    toolbar.querySelectorAll('.tb-btn').forEach(b => {
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); handleToolbar(b.dataset.action, id); });
+    });
+    item.appendChild(toolbar);
+
+    ['nw','ne','sw','se'].forEach(dir => {
+      const h = document.createElement('div'); h.className = 'resize-handle ' + dir;
+      item.appendChild(h); setupResize(h, item, media, dir);
+    });
+    itemsLayer.appendChild(item); setupDrag(item);
+  }
+  autoSave(); e.target.value = '';
+});
+
+// ============================
+// ツールバー
+// ============================
+function handleToolbar(action, id) {
+  const item = document.querySelector(`.altar-item[data-id="${id}"]`); if (!item) return;
+  const media = item.querySelector('img, video');
+  switch (action) {
+    case 'front': item.style.zIndex = zIndexCounter++; break;
+    case 'back': item.style.zIndex = 1; break;
+    case 'mute':
+      if (media.tagName === 'VIDEO') {
+        media.muted = !media.muted; media.dataset.muted = media.muted ? 'true' : 'false';
+        const btn = item.querySelector('[data-action="mute"]'); btn.textContent = media.muted ? '🔇' : '🔊';
+        if (!media.muted) media.play().catch(() => {});
+      }
+      break;
+    case 'delete':
+      item.remove(); delete itemIdToFile[id]; selectedIds.delete(id); updateSelectionUI(); break;
+    case 'deselect':
+      if (selectedIds.has(id)) selectItem(id, true); return;
+  }
+  autoSave();
+}
+
+// ============================
+// ドラッグ（Shift+クリックで複数選択）
+// ============================
+function setupDrag(el) {
+  let startX, startY, initLeft, initTop; let isDragging = false;
+  const onDown = (e) => {
+    if (e.target.closest('.item-toolbar')) return;
+    if (e.target.classList.contains('resize-handle')) return;
+
+    const isShift = e.shiftKey;
+    if (!isShift && !selectedIds.has(el.dataset.id)) {
+      selectItem(el.dataset.id, false);
+    } else if (isShift) {
+      selectItem(el.dataset.id, true);
+    }
+
+    const evt = e.touches ? e.touches[0] : e;
+    startX = evt.clientX; startY = evt.clientY;
+    initLeft = el.offsetLeft; initTop = el.offsetTop;
+    isDragging = true; el.style.cursor = 'grabbing';
+
+    const onMove = (ev) => {
+      if (!isDragging) return; ev.preventDefault();
+      const evtt = ev.touches ? ev.touches[0] : ev;
+      const dx = evtt.clientX - startX; const dy = evtt.clientY - startY;
+      if (selectedIds.size > 1 && selectedIds.has(el.dataset.id)) {
+        selectedIds.forEach(sid => {
+          const sItem = document.querySelector(`.altar-item[data-id="${sid}"]`);
+          if (sItem && sItem !== el) {
+            sItem.style.left = (parseFloat(sItem.dataset.dragStartLeft || sItem.offsetLeft) + dx) + 'px';
+            sItem.style.top = (parseFloat(sItem.dataset.dragStartTop || sItem.offsetTop) + dy) + 'px';
+          }
+        });
+      }
+      el.style.left = (initLeft + dx) + 'px';
+      el.style.top = (initTop + dy) + 'px';
+    };
+    const onUp = () => {
+      isDragging = false;
+      document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp);
+      document.removeEventListener('touchmove', onMove); document.removeEventListener('touchend', onUp);
+      el.style.cursor = 'grab';
+      selectedIds.forEach(sid => {
+        const sItem = document.querySelector(`.altar-item[data-id="${sid}"]`);
+        if (sItem) { delete sItem.dataset.dragStartLeft; delete sItem.dataset.dragStartTop; }
+      });
+      autoSave();
+    };
+    selectedIds.forEach(sid => {
+      const sItem = document.querySelector(`.altar-item[data-id="${sid}"]`);
+      if (sItem) { sItem.dataset.dragStartLeft = sItem.offsetLeft; sItem.dataset.dragStartTop = sItem.offsetTop; }
+    });
+    document.addEventListener('mousemove', onMove); document.addEventListener('mouseup', onUp);
+    document.addEventListener('touchmove', onMove, { passive: false }); document.addEventListener('touchend', onUp);
+  };
+  el.addEventListener('mousedown', onDown); el.addEventListener('touchstart', onDown, { passive: false });
+}
+
+// ============================
+// リサイズ（4隅）
+// ============================
+function setupResize(handle, item, media, dir) {
+  let startX, startY, startW, startH, startL, startT, ratio;
+  const onDown = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const evt = e.touches ? e.touches[0] : e;
+    startX = evt.clientX; startY = evt.clientY;
+    startW = media.offsetWidth; startH = media.offsetHeight;
+    startL = item.offsetLeft; startT = item.offsetTop;
+    ratio = startW / startH; selectItem(item.dataset.id, false);
+    const onMove = (ev) => {
+      const evtt = ev.touches ? ev.touches[0] : ev;
+      const dx = evtt.clientX - startX; const dy = evtt.clientY - startY;
+      let newW = startW, newH = startH, newL = startL, newT = startT;
+      if (dir.includes('e')) newW = Math.max(50, startW + dx);
+      if (dir.includes('w')) { newW = Math.max(50, startW - dx); newL = startL + (startW - newW); }
+      if (dir.includes('s')) newH = Math.max(50, startH + dy);
+      if (dir.includes('n')) { newH = Math.max(50, startH - dy); newT = startT + (startH - newH); }
+      newH = newW / ratio;
+      if (dir.includes('n')) newT = startT + startH - newH;
+      media.style.maxWidth = 'none'; media.style.maxHeight = 'none';
+      media.style.width = newW + 'px'; media.style.height = newH + 'px';
+      item.style.left = newL + 'px'; item.style.top = newT + 'px';
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp);
+      document.removeEventListener('touchmove', onMove); document.removeEventListener('touchend', onUp);
+      autoSave();
+    };
+    document.addEventListener('mousemove', onMove); document.addEventListener('mouseup', onUp);
+    document.addEventListener('touchmove', onMove, { passive: false }); document.addEventListener('touchend', onUp);
+  };
+  handle.addEventListener('mousedown', onDown); handle.addEventListener('touchstart', onDown, { passive: false });
+}
+
+// ============================
+// クリア
+// ============================
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if (!confirm('この祭壇の内容をすべて消去しますか？')) return;
+  itemsLayer.innerHTML = ''; effectsLayer.innerHTML = ''; itemIdToFile = {};
+  stopSparkles(); selectedIds.clear(); updateSelectionUI();
+  document.getElementById('sparkleToggle').checked = false;
+  document.getElementById('spotlightToggle').checked = false;
+  document.getElementById('extraToggle').checked = true;
+  spotlightOverlay.classList.remove('on'); updateExtraEffects(); autoSave();
+});
+
+// ============================
+// 自動保存
+// ============================
+let saveTimeout = null;
+function autoSave() {
+  if (saveTimeout) clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(() => saveCurrentSlot(), 500);
+}
+
+// ============================
+// JSON保存・読み込み
+// ============================
+async function fileToBase64(file) {
+  return new Promise((resolve) => { const reader = new FileReader(); reader.onloadend = () => resolve(reader.result); reader.readAsDataURL(file); });
+}
+
+async function buildFullSaveData() {
+  const slot = getCurrentSlot(); if (!slot) return null;
+  const items = [];
+  for (const item of itemsLayer.querySelectorAll('.altar-item')) {
+    const media = item.querySelector('img, video');
+    const isVideo = media.tagName === 'VIDEO';
+    const id = item.dataset.id;
+    items.push({
+      id, type: isVideo ? 'video' : 'image',
+      src: itemIdToFile[id] || '',
+      x: item.style.left, y: item.style.top,
+      width: media.style.width || media.offsetWidth + 'px',
+      height: media.style.height || media.offsetHeight + 'px',
+      zIndex: parseInt(item.style.zIndex) || 1,
+      frame: item.className.match(/frame-(\w+)/)?.[1] || currentFrame,
+      muted: isVideo ? media.muted : true
+    });
+  }
+  return {
+    version: 7,
+    exportDate: new Date().toISOString(),
+    slotName: slot.name,
+    template: currentTemplate,
+    frame: currentFrame,
+    oshiColor: document.getElementById('oshiColor').value,
+    subColor: document.getElementById('subColor').value,
+    frameColor: document.getElementById('frameColor').value,
+    frameWidth: parseInt(document.getElementById('frameWidth').value),
+    shadowSize: parseInt(document.getElementById('shadowSize').value),
+    shadowColor: document.getElementById('shadowColorPicker').value,
+    sparkle: document.getElementById('sparkleToggle').checked,
+    spotlight: document.getElementById('spotlightToggle').checked,
+    extra: document.getElementById('extraToggle').checked,
+    bgImage: bgImageBase64,
+    bgImageEnabled: bgImageLayer.classList.contains('active'),
+    gradSettings: { ...gradSettings },
+    items
+  };
+}
+
+document.getElementById('saveJsonBtn').addEventListener('click', async () => {
+  const data = await buildFullSaveData(); if (!data) return;
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.download = '推し祭壇_' + new Date().toLocaleString('ja-JP', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/[/\s:]/g, '') + '.json';
+  link.href = URL.createObjectURL(blob); link.click();
+});
+
+document.getElementById('loadJsonInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const text = await file.text(); const data = JSON.parse(text);
+    const slot = getCurrentSlot(); if (slot) {
+      itemIdToFile = {};
+      for (const item of data.items || []) {
+        if (item.src) itemIdToFile[item.id] = item.src;
+      }
+      slot.data = {
+        version: data.version || 7,
+        template: data.template, frame: data.frame,
+        oshiColor: data.oshiColor, subColor: data.subColor,
+        frameColor: data.frameColor || '#ff6b9d', frameWidth: data.frameWidth || 2,
+        shadowSize: data.shadowSize || 0,
+        shadowColor: data.shadowColor || data.oshiColor || '#ff6b9d',
+        sparkle: data.sparkle, spotlight: data.spotlight, extra: data.extra,
+        bgImage: data.bgImage, bgImageEnabled: data.bgImageEnabled,
+        gradSettings: data.gradSettings || { color1: '#f5f5fa', color2: '#e8e8f0', color3: '#d4d4e0', angle: 135, midPos: 50 },
+        items: data.items || []
+      };
+      saveSlots(); loadSlot(slot.id);
+    }
+  } catch (err) { alert('読み込みに失敗しました: ' + err.message); }
+  e.target.value = '';
+});
+
+// ============================
+// グラデーションモーダル
+// ============================
+const gradModal = document.getElementById('gradModal');
+function buildGradientCSS() {
+  const { color1, color2, color3, angle, midPos } = gradSettings;
+  return `linear-gradient(${angle}deg, ${color1} 0%, ${color2} ${midPos}%, ${color3} 100%)`;
+}
+function updateModernGradient() {
+  document.documentElement.style.setProperty('--modern-gradient', buildGradientCSS());
+}
+function updateGradPreview() { document.getElementById('gradPreview').style.background = buildGradientCSS(); }
+function updateGradModalInputs() {
+  document.getElementById('gradColor1').value = gradSettings.color1;
+  document.getElementById('gradHex1').value = gradSettings.color1;
+  document.getElementById('gradColor2').value = gradSettings.color2;
+  document.getElementById('gradHex2').value = gradSettings.color2;
+  document.getElementById('gradColor3').value = gradSettings.color3;
+  document.getElementById('gradHex3').value = gradSettings.color3;
+  document.getElementById('gradAngle').value = gradSettings.angle;
+  document.getElementById('gradAngleVal').textContent = gradSettings.angle + '°';
+  document.getElementById('gradMidPos').value = gradSettings.midPos;
+  document.getElementById('gradMidPosVal').textContent = gradSettings.midPos + '%';
+  updateGradPreview();
+}
+document.getElementById('gradEditBtn').addEventListener('click', () => { updateGradModalInputs(); gradModal.classList.add('active'); });
+['1','2','3'].forEach(i => {
+  const picker = document.getElementById('gradColor' + i);
+  const hex = document.getElementById('gradHex' + i);
+  picker.addEventListener('input', () => { gradSettings['color' + i] = picker.value; hex.value = picker.value; updateGradPreview(); });
+  hex.addEventListener('change', () => {
+    let val = hex.value.trim(); if (!val.startsWith('#')) val = '#' + val;
+    if (/^#[0-9A-F]{6}$/i.test(val)) { gradSettings['color' + i] = val; picker.value = val; updateGradPreview(); }
+    else hex.value = gradSettings['color' + i]; });
+});
+document.getElementById('gradAngle').addEventListener('input', (e) => { gradSettings.angle = parseInt(e.target.value); document.getElementById('gradAngleVal').textContent = gradSettings.angle + '°'; updateGradPreview(); });
+document.getElementById('gradMidPos').addEventListener('input', (e) => { gradSettings.midPos = parseInt(e.target.value); document.getElementById('gradMidPosVal').textContent = gradSettings.midPos + '%'; updateGradPreview(); });
+document.getElementById('gradApply').addEventListener('click', () => { updateModernGradient(); gradModal.classList.remove('active'); autoSave(); });
+document.getElementById('gradCancel').addEventListener('click', () => { const slot = getCurrentSlot(); if (slot && slot.data.gradSettings) { gradSettings = { ...slot.data.gradSettings }; updateModernGradient(); } gradModal.classList.remove('active'); });
+gradModal.addEventListener('click', (e) => { if (e.target === gradModal) gradModal.classList.remove('active'); });
+
+// ============================
+// 初期化実行
+// ============================
+initStorage();
+</script>
+</body>
+</html>
