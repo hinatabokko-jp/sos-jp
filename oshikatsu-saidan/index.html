@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>推し祭壇メーカー</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app" id="appRoot">
+
+  <!-- トリミングオーバーレイ -->
+  <div class="crop-overlay" id="cropOverlay">
+    <div class="crop-hint">画像をドラッグで位置調整 / 黒い四角をドラッグで表示領域変更</div>
+    <div class="crop-preview-wrap" id="cropPreviewWrap">
+      <img id="cropImage" src="" alt="">
+      <div class="crop-mask" id="cropMaskTop"></div>
+      <div class="crop-mask" id="cropMaskRight"></div>
+      <div class="crop-mask" id="cropMaskBottom"></div>
+      <div class="crop-mask" id="cropMaskLeft"></div>
+      <div class="crop-handle nw" id="cropHandleNw"></div>
+      <div class="crop-handle n" id="cropHandleN"></div>
+      <div class="crop-handle ne" id="cropHandleNe"></div>
+      <div class="crop-handle w" id="cropHandleW"></div>
+      <div class="crop-handle e" id="cropHandleE"></div>
+      <div class="crop-handle sw" id="cropHandleSw"></div>
+      <div class="crop-handle s" id="cropHandleS"></div>
+      <div class="crop-handle se" id="cropHandleSe"></div>
+    </div>
+    <div class="crop-actions">
+      <button class="crop-btn cancel" id="cropCancel">キャンセル</button>
+      <button class="crop-btn apply" id="cropApply">決定</button>
+    </div>
+  </div>
+
+  <div class="float-panel" id="selectionSection">
+    <div class="float-header" id="floatHeader">
+      <span>🖼 選択中（<span id="selCount">0</span>枚）</span>
+      <button class="float-close" id="floatClose">✕</button>
+    </div>
+    <div class="float-body">
+      <div class="float-toolbar-row" id="floatToolbarRow">
+        <button class="float-tb-btn" data-action="front" title="最前面へ">⇧</button>
+        <button class="float-tb-btn" data-action="back" title="最背面へ">⇩</button>
+        <button class="float-tb-btn hidden" data-action="mute" id="floatMuteBtn" title="音ON/OFF">🔇</button>
+        <button class="float-tb-btn" data-action="delete" title="削除">🗑</button>
+        <button class="float-tb-btn" data-action="deselect" title="選択解除">✕</button>
+      </div>
+      <div class="modal-section-title">✂️ トリミング</div>
+      <button class="crop-start-btn" id="cropStartBtn">🖼 トリミングを開始</button>
+      <div class="modal-section-title">配置</div>
+      <div class="align-grid compact">
+        <button class="align-btn" data-align="left"><span class="align-icon">←</span><span class="align-label">左揃え</span></button>
+        <button class="align-btn" data-align="centerH"><span class="align-icon">↔</span><span class="align-label">中央揃え</span></button>
+        <button class="align-btn" data-align="right"><span class="align-icon">→</span><span class="align-label">右揃え</span></button>
+        <button class="align-btn" data-align="top"><span class="align-icon">↑</span><span class="align-label">上揃え</span></button>
+        <button class="align-btn" data-align="centerV"><span class="align-icon">↕</span><span class="align-label">中央揃え</span></button>
+        <button class="align-btn" data-align="bottom"><span class="align-icon">↓</span><span class="align-label">下揃え</span></button>
+        <button class="align-btn wide" data-align="distributeH"><span class="align-icon">↔</span><span class="align-label">左右に整列</span></button>
+        <button class="align-btn wide" data-align="distributeV"><span class="align-icon">↕</span><span class="align-label">上下に整列</span></button>
+      </div>
+      <div class="modal-section-title">サイズ（px）</div>
+      <div class="num-row">
+        <label>横幅</label>
+        <input type="number" id="selWidth" min="20" placeholder="自動">
+        <span>px</span>
+      </div>
+      <div class="num-row">
+        <label>縦幅</label>
+        <input type="number" id="selHeight" min="20" placeholder="自動">
+        <span>px</span>
+      </div>
+      <div class="modal-section-title">フレームスタイル</div>
+      <div class="frame-list" id="selFrameList">
+        <button class="frame-btn" data-frame="none">なし（デフォルト）</button>
+        <button class="frame-btn" data-frame="acrylic">アクリルスタンド風</button>
+        <button class="frame-btn" data-frame="cheki">チェキ風（白枠）</button>
+        <button class="frame-btn" data-frame="poster">ポスター風（黒枠）</button>
+        <button class="frame-btn" data-frame="transparent">透過スタンプ（背景なし）</button>
+      </div>
+      <div class="color-row" style="margin-top:10px;">
+        <label>フレームの色</label>
+        <input type="color" id="selFrameColor" value="#ff6b9d">
+      </div>
+      <div class="slider-row">
+        <label>フレームの太さ</label>
+        <input type="range" id="selFrameWidth" min="0" max="20" value="2">
+        <span class="slider-val" id="selFrameWidthVal">2px</span>
+      </div>
+      <div class="modal-section-title">影の設定</div>
+      <div class="color-row" style="margin-top:10px;">
+        <label>影の色</label>
+        <input type="color" id="selShadowColor" value="#ff6b9d">
+      </div>
+      <div class="slider-row">
+        <label>影の大きさ</label>
+        <input type="range" id="selShadowSize" min="0" max="30" value="0">
+        <span class="slider-val" id="selShadowSizeVal">0px</span>
+      </div>
+    </div>
+  </div>
+
+  <aside class="sidebar" id="sidebar">
+    <h1>推し祭壇メーカー</h1>
+    <p class="subtitle">あなただけの推し空間を作ろう</p>
+    <div class="section" data-section="altar">
+      <div class="section-title">📋 マイ祭壇</div>
+      <div class="slot-list" id="slotList"></div>
+      <div class="slot-input-row">
+        <input type="text" class="slot-input" id="newSlotName" placeholder="新しい祭壇の名前">
+        <button class="add-slot-btn" id="addSlotBtn">＋ 追加</button>
+      </div>
+      <div class="slot-actions">
+        <button class="slot-action-btn" id="saveJsonBtn">💾 JSON保存</button>
+        <div class="file-input-wrap" style="flex:1;">
+          <input type="file" id="loadJsonInput" accept=".json,application/json">
+          <div class="file-label" style="padding:8px; font-size:0.75rem;">📂 JSON読込</div>
+        </div>
+      </div>
+    </div>
+    <div class="section" data-section="template">
+      <div class="section-title">🎨 祭壇の雰囲気</div>
+      <div class="template-grid">
+        <button class="template-btn" data-template="modern">シンプルモダン</button>
+        <button class="template-btn active" data-template="live">ライブ会場風</button>
+        <button class="template-btn" data-template="church">教会風</button>
+        <button class="template-btn" data-template="japanese">和風</button>
+        <button class="template-btn" data-template="dream">夢幻</button>
+      </div>
+      <button class="grad-edit-btn hidden" id="gradEditBtn">🎨 背景グラデーションを編集</button>
+    </div>
+    <div class="section" data-section="color">
+      <div class="section-title">🎨 推しカラー</div>
+      <div class="color-row">
+        <label>メインカラー</label>
+        <input type="color" id="oshiColor" value="#ff6b9d">
+      </div>
+      <div class="color-row">
+        <label>サブカラー</label>
+        <input type="color" id="subColor" value="#ffd93d">
+      </div>
+    </div>
+    <div class="section" data-section="bg">
+      <div class="section-title">🏞️ 背景画像</div>
+      <div class="file-input-wrap">
+        <input type="file" id="bgImageUpload" accept="image/*">
+        <div class="file-label">タップして背景画像を選ぶ</div>
+      </div>
+      <div class="toggle-row" style="margin-top:10px;">
+        <span>背景画像を使用</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="bgImageToggle">
+          <span class="slider-switch"></span>
+        </label>
+      </div>
+      <button class="clear-btn" id="clearBgBtn" style="margin-top:8px; background:rgba(255,255,255,0.05); color:var(--muted); border-color:var(--border);">背景画像をクリア</button>
+    </div>
+    <div class="section" data-section="add">
+      <div class="section-title">🖼 画像を挿入</div>
+      <div class="file-input-wrap">
+        <input type="file" id="imageUpload" accept="image/*,video/*" multiple>
+        <div class="file-label">タップして写真や動画を選ぶ<br><small>（複数選択OK）</small></div>
+      </div>
+    </div>
+    <div class="section" data-section="effect">
+      <div class="section-title">✨ 演出</div>
+      <div class="toggle-row">
+        <span>キラキラエフェクト</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="sparkleToggle">
+          <span class="slider-switch"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <span>スポットライト</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="spotlightToggle">
+          <span class="slider-switch"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <span>テンプレート専用演出</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="extraToggle" checked>
+          <span class="slider-switch"></span>
+        </label>
+      </div>
+    </div>
+    <button class="clear-btn" id="clearBtn">この祭壇をクリア</button>
+    <p class="hint">
+      💡 Shift+クリックで複数選択できます<br>
+      💡 画像はドラッグで動かせます<br>
+      💡 四隅の丸でどこからでもサイズ変更できます
+    </p>
+  </aside>
+
+  <main class="main" id="mainArea">
+    <div class="altar-stage live" id="altarStage">
+      <div class="bg-image-layer" id="bgImageLayer"></div>
+      <div class="template-bg" id="templateBg"></div>
+      <div class="spotlight-overlay" id="spotlightOverlay"></div>
+      <div class="stage-lights on" id="stageLights">
+        <div class="light-beam"></div>
+        <div class="light-beam"></div>
+        <div class="light-beam"></div>
+      </div>
+      <div class="church-rays on" id="churchRays"></div>
+      <div class="modern-glow on" id="modernGlow"></div>
+      <div id="effectsLayer"></div>
+      <div id="itemsLayer"></div>
+    </div>
+  </main>
+</div>
+
+<button class="fullscreen-toggle" id="fullscreenToggle">□</button>
+
+<nav class="bottom-nav" id="bottomNav">
+  <ul class="bottom-nav-list">
+    <li><button class="bottom-nav-item" data-target="altar"><span class="nav-icon">📋</span><span class="nav-label">マイ祭壇</span></button></li>
+    <li><button class="bottom-nav-item" data-target="template"><span class="nav-icon">🎨</span><span class="nav-label">雰囲気</span></button></li>
+    <li><button class="bottom-nav-item" data-target="add"><span class="nav-icon">🖼</span><span class="nav-label">挿入</span></button></li>
+    <li><button class="bottom-nav-item" data-target="effect"><span class="nav-icon">✨</span><span class="nav-label">演出</span></button></li>
+    <li><button class="bottom-nav-item" data-target="more"><span class="nav-icon">⚙️</span><span class="nav-label">その他</span></button></li>
+  </ul>
+</nav>
+
+<div class="bottom-sheet-overlay" id="bottomSheetOverlay"></div>
+<div class="bottom-sheet" id="bottomSheet">
+  <div class="bottom-sheet-handle"></div>
+  <div class="bottom-sheet-header">
+    <span class="bottom-sheet-title" id="bottomSheetTitle">メニュー</span>
+    <button class="bottom-sheet-close" id="bottomSheetClose">✕</button>
+  </div>
+  <div class="bottom-sheet-body" id="bottomSheetBody"></div>
+</div>
+
+<div class="modal-overlay" id="gradModal">
+  <div class="modal-box">
+    <div class="modal-title">🎨 背景グラデーションを編集</div>
+    <div class="modal-preview" id="gradPreview"></div>
+    <div class="modal-section-title">カラー設定（3地点）</div>
+    <div class="modal-color-row">
+      <label>開始色</label>
+      <input type="color" id="gradColor1" value="#f5f5fa">
+      <input type="text" class="hex-input" id="gradHex1" value="#f5f5fa">
+    </div>
+    <div class="modal-color-row">
+      <label>中間色</label>
+      <input type="color" id="gradColor2" value="#e8e8f0">
+      <input type="text" class="hex-input" id="gradHex2" value="#e8e8f0">
+    </div>
+    <div class="modal-color-row">
+      <label>終了色</label>
+      <input type="color" id="gradColor3" value="#d4d4e0">
+      <input type="text" class="hex-input" id="gradHex3" value="#d4d4e0">
+    </div>
+    <div class="modal-section-title">グラデーション設定</div>
+    <div class="modal-slider-row">
+      <label>角度</label>
+      <input type="range" id="gradAngle" min="0" max="360" value="135">
+      <span class="val" id="gradAngleVal">135°</span>
+    </div>
+    <div class="modal-slider-row">
+      <label>中間位置</label>
+      <input type="range" id="gradMidPos" min="0" max="100" value="50">
+      <span class="val" id="gradMidPosVal">50%</span>
+    </div>
+    <div class="modal-btns">
+      <button class="modal-btn secondary" id="gradCancel">キャンセル</button>
+      <button class="modal-btn primary" id="gradApply">適用</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
