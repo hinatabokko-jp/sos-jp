@@ -107,12 +107,18 @@ html, body {
   font-size: 0.75rem; color: var(--muted); min-width: 50px;
 }
 .num-row input[type="number"] {
-  flex: 1; padding: 6px 8px;
+  flex: 0 1 80px;
+  min-width: 60px;
+  max-width: 80px;
+  padding: 6px 8px;
   border: 1px solid var(--border); border-radius: 8px;
   background: rgba(255,255,255,0.05); color: var(--text);
   font-size: 0.8rem; outline: none;
 }
-.num-row span { font-size: 0.75rem; color: var(--muted); }
+.num-row span {
+  flex-shrink: 0;
+  font-size: 0.75rem; color: var(--muted);
+}
 
 .slot-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
 .slot-item {
@@ -633,6 +639,69 @@ html, body {
   .fullscreen .altar-stage { width: 100%; height: 100%; }
   .media-wrap img, .media-wrap video, .media-wrap canvas { max-width: 120px; max-height: 160px; }
 }
+
+/* フローティング選択パネル */
+.float-panel {
+  position: fixed;
+  top: 80px;
+  right: 20px;
+  width: 280px;
+  max-height: 70vh;
+  background: rgba(26, 26, 46, 0.95);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--panel-shadow);
+  z-index: 200;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+.float-panel.active { display: flex; }
+
+/* サイズ入力欄の調整 */
+.num-row input[type="number"] {
+  flex: 0 1 80px;
+  min-width: 60px;
+  max-width: 80px;
+}
+.num-row span {
+  flex-shrink: 0;
+}
+
+.float-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: color-mix(in oklab, var(--oshi-color) 10%, var(--panel-bg));
+  border-bottom: 1px solid var(--border);
+  cursor: grab;
+  user-select: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--oshi-color);
+}
+.float-header:active { cursor: grabbing; }
+.float-close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+.float-close:hover {
+  background: rgba(255,100,100,0.2);
+  color: #ff9999;
+}
+.float-body {
+  padding: 14px;
+  overflow-y: auto;
+}
+
 @media print {
   .sidebar, .modal-overlay, .fullscreen-toggle { display: none !important; }
   .altar-stage { width: 100%; height: 100%; }
@@ -641,6 +710,68 @@ html, body {
 </head>
 <body>
 <div class="app" id="appRoot">
+    <!-- 選択中の画像フローティングウィンドウ -->
+    <div class="float-panel" id="selectionSection">
+      <div class="float-header" id="floatHeader">
+        <span>🖼️ 選択中（<span id="selCount">0</span>枚）</span>
+        <button class="float-close" id="floatClose">✕</button>
+      </div>
+      <div class="float-body">
+        <div class="modal-section-title">配置</div>
+        <div class="align-grid">
+          <button class="align-btn" data-align="left">⬅️ 左揃え</button>
+          <button class="align-btn" data-align="centerH">↔️ 中央揃え</button>
+          <button class="align-btn" data-align="right">➡️ 右揃え</button>
+          <button class="align-btn" data-align="top">⬆️ 上揃え</button>
+          <button class="align-btn" data-align="centerV">↕️ 中央揃え</button>
+          <button class="align-btn" data-align="bottom">⬇️ 下揃え</button>
+          <button class="align-btn" data-align="distributeH">↔️ 左右に整列</button>
+          <button class="align-btn" data-align="distributeV">↕️ 上下に整列</button>
+        </div>
+
+        <div class="modal-section-title">サイズ（px）</div>
+        <div class="num-row">
+          <label>横幅</label>
+          <input type="number" id="selWidth" min="20" placeholder="自動">
+          <span>px</span>
+        </div>
+        <div class="num-row">
+          <label>縦幅</label>
+          <input type="number" id="selHeight" min="20" placeholder="自動">
+          <span>px</span>
+        </div>
+
+        <div class="modal-section-title">フレームスタイル</div>
+        <div class="frame-list" id="selFrameList">
+          <button class="frame-btn" data-frame="none">なし（デフォルト）</button>
+          <button class="frame-btn" data-frame="acrylic">アクリルスタンド風</button>
+          <button class="frame-btn" data-frame="cheki">チェキ風（白枠）</button>
+          <button class="frame-btn" data-frame="poster">ポスター風（黒枠）</button>
+          <button class="frame-btn" data-frame="transparent">透過スタンプ（背景なし）</button>
+        </div>
+        <div class="color-row" style="margin-top:10px;">
+          <label>フレームの色</label>
+          <input type="color" id="selFrameColor" value="#ff6b9d">
+        </div>
+        <div class="slider-row">
+          <label>フレームの太さ</label>
+          <input type="range" id="selFrameWidth" min="0" max="20" value="2">
+          <span class="slider-val" id="selFrameWidthVal">2px</span>
+        </div>
+
+        <div class="modal-section-title">影の設定</div>
+        <div class="color-row" style="margin-top:10px;">
+          <label>影の色</label>
+          <input type="color" id="selShadowColor" value="#ff6b9d">
+        </div>
+        <div class="slider-row">
+          <label>影の大きさ</label>
+          <input type="range" id="selShadowSize" min="0" max="30" value="0">
+          <span class="slider-val" id="selShadowSizeVal">0px</span>
+        </div>
+      </div>
+    </div>
+
   <aside class="sidebar" id="sidebar">
     <h1>推し祭壇メーカー</h1>
     <p class="subtitle">あなただけの推し空間を作ろう</p>
@@ -661,35 +792,6 @@ html, body {
       </div>
     </div>
 
-    <!-- 選択中の画像セクション -->
-    <div class="selection-section" id="selectionSection">
-      <div class="section-title">🖼️ 選択中の画像（<span id="selCount">0</span>枚）</div>
-
-      <div class="modal-section-title">配置</div>
-      <div class="align-grid">
-        <button class="align-btn" data-align="left">⬅️ 左揃え</button>
-        <button class="align-btn" data-align="centerH">↔️ 中央揃え</button>
-        <button class="align-btn" data-align="right">➡️ 右揃え</button>
-        <button class="align-btn" data-align="top">⬆️ 上揃え</button>
-        <button class="align-btn" data-align="centerV">↕️ 中央揃え</button>
-        <button class="align-btn" data-align="bottom">⬇️ 下揃え</button>
-        <button class="align-btn" data-align="distributeH">↔️ 左右に整列</button>
-        <button class="align-btn" data-align="distributeV">↕️ 上下に整列</button>
-      </div>
-
-      <div class="modal-section-title">サイズ（px）</div>
-      <div class="num-row">
-        <label>横幅</label>
-        <input type="number" id="selWidth" min="20" placeholder="自動">
-        <span>px</span>
-      </div>
-      <div class="num-row">
-        <label>縦幅</label>
-        <input type="number" id="selHeight" min="20" placeholder="自動">
-        <span>px</span>
-      </div>
-    </div>
-
     <div class="section">
       <div class="section-title">🎨 祭壇の雰囲気</div>
       <div class="template-grid">
@@ -703,21 +805,7 @@ html, body {
     </div>
 
     <div class="section">
-      <div class="section-title">🖼️ フレームスタイル</div>
-      <div class="frame-list">
-        <button class="frame-btn active" data-frame="acrylic">アクリルスタンド風（透明感）</button>
-        <button class="frame-btn" data-frame="cheki">チェキ風（白枠）</button>
-        <button class="frame-btn" data-frame="poster">ポスター風（シンプル黒枠）</button>
-      </div>
-      <div class="color-row" style="margin-top:10px;">
-        <label>フレームの色</label>
-        <input type="color" id="frameColor" value="#ff6b9d">
-      </div>
-      <div class="slider-row">
-        <label>フレームの太さ</label>
-        <input type="range" id="frameWidth" min="0" max="20" value="2">
-        <span class="slider-val" id="frameWidthVal">2px</span>
-      </div>
+      <div class="section-title">🖼️ 影の設定（全体）</div>
       <div class="slider-row">
         <label>影の大きさ</label>
         <input type="range" id="shadowSize" min="0" max="30" value="0">
@@ -938,6 +1026,8 @@ function saveCurrentSlot() {
   for (const item of itemsLayer.querySelectorAll('.altar-item')) {
     const media = item.querySelector('img, video');
     const isVideo = media.tagName === 'VIDEO';
+    const wrap = item.querySelector('.media-wrap');
+    const frameMatch = item.className.match(/frame-(\w+)/);
     items.push({
       id: item.dataset.id, type: isVideo ? 'video' : 'image',
       src: '',
@@ -945,16 +1035,16 @@ function saveCurrentSlot() {
       width: media.style.width || media.offsetWidth + 'px',
       height: media.style.height || media.offsetHeight + 'px',
       zIndex: parseInt(item.style.zIndex) || 1,
-      frame: item.className.match(/frame-(\w+)/)?.[1] || currentFrame,
+      frame: frameMatch ? frameMatch[1] : 'none',
+      frameColor: wrap ? wrap.style.borderColor || '' : '',
+      frameWidth: wrap ? parseInt(wrap.style.borderWidth) || 0 : 0,
       muted: isVideo ? media.muted : true
     });
   }
   slot.data = {
-    version: 7, template: currentTemplate, frame: currentFrame,
+    version: 7, template: currentTemplate, frame: 'none',
     oshiColor: document.getElementById('oshiColor').value,
     subColor: document.getElementById('subColor').value,
-    frameColor: document.getElementById('frameColor').value,
-    frameWidth: parseInt(document.getElementById('frameWidth').value),
     shadowSize: parseInt(document.getElementById('shadowSize').value),
     shadowColor: document.getElementById('shadowColorPicker').value,
     sparkle: document.getElementById('sparkleToggle').checked,
@@ -1050,20 +1140,18 @@ async function loadSlot(slotId) {
   itemsLayer.innerHTML = ''; effectsLayer.innerHTML = '';
   itemIdToFile = {}; stopSparkles(); selectedIds.clear(); updateSelectionUI();
 
-  currentTemplate = data.template || 'live'; currentFrame = data.frame || 'acrylic';
+  currentTemplate = data.template || 'live'; currentFrame = data.frame || 'none';
   document.querySelectorAll('.template-btn').forEach(b => b.classList.toggle('active', b.dataset.template === currentTemplate));
   document.querySelectorAll('.frame-btn').forEach(b => b.classList.toggle('active', b.dataset.frame === currentFrame));
   altarStage.className = 'altar-stage ' + currentTemplate;
 
   document.getElementById('oshiColor').value = data.oshiColor || '#ff6b9d';
   document.getElementById('subColor').value = data.subColor || '#ffd93d';
-  document.getElementById('frameColor').value = data.frameColor || '#ff6b9d';
-  document.getElementById('frameWidth').value = data.frameWidth || 2;
-  document.getElementById('frameWidthVal').textContent = (data.frameWidth || 2) + 'px';
+  // 個別フレーム設定は各アイテムの復元時に適用される
   document.getElementById('shadowSize').value = data.shadowSize || 0;
   document.getElementById('shadowSizeVal').textContent = (data.shadowSize || 0) + 'px';
   document.getElementById('shadowColorPicker').value = data.shadowColor || data.oshiColor || '#ff6b9d';
-  updateColors(); updateFrameStyle(); updateShadowStyle();
+  updateColors(); updateShadowStyle();
 
   document.getElementById('sparkleToggle').checked = data.sparkle || false;
   document.getElementById('spotlightToggle').checked = data.spotlight || false;
@@ -1090,12 +1178,15 @@ async function loadSlot(slotId) {
 async function restoreItem(itemData) {
   if (itemData.src) itemIdToFile[itemData.id] = itemData.src;
   const item = document.createElement('div');
-  item.className = 'altar-item frame-' + (itemData.frame || currentFrame);
+  item.className = 'altar-item frame-' + (itemData.frame || 'none');
   item.dataset.id = itemData.id;
   item.style.left = itemData.x; item.style.top = itemData.y;
   item.style.zIndex = itemData.zIndex;
 
   const wrap = document.createElement('div'); wrap.className = 'media-wrap';
+  // 個別フレーム色・太さを復元
+  if (itemData.frameColor) wrap.style.borderColor = itemData.frameColor;
+  if (itemData.frameWidth !== undefined && itemData.frameWidth > 0) wrap.style.borderWidth = itemData.frameWidth + 'px';
   let media;
   if (itemData.type === 'video') {
     media = document.createElement('video'); media.autoplay = true;
@@ -1105,6 +1196,10 @@ async function restoreItem(itemData) {
   if (itemData.src) media.src = itemData.src;
   media.draggable = false;
   if (itemData.width) { media.style.maxWidth = 'none'; media.style.maxHeight = 'none'; media.style.width = itemData.width; media.style.height = itemData.height; }
+  // 個別フレーム設定の復元
+  if (itemData.frameColor) item.dataset.frameColor = itemData.frameColor;
+  if (itemData.frameWidth) item.dataset.frameWidth = itemData.frameWidth;
+  applyItemFrameStyle(item);
   wrap.appendChild(media); item.appendChild(wrap);
 
   const isVideo = itemData.type === 'video';
@@ -1162,13 +1257,41 @@ function updateSelectionUI() {
   selCount.textContent = count;
   selectionSection.classList.toggle('active', count > 0);
 
-  if (count === 1) {
+  if (count >= 1) {
     const id = Array.from(selectedIds)[0];
     const item = document.querySelector(`.altar-item[data-id="${id}"]`);
     if (item) {
       const media = item.querySelector('img, video');
       document.getElementById('selWidth').value = parseInt(media.style.width || media.offsetWidth) || '';
       document.getElementById('selHeight').value = parseInt(media.style.height || media.offsetHeight) || '';
+      // フレームスタイルの反映
+      const frameMatch = item.className.match(/frame-(\w+)/);
+      const currentItemFrame = frameMatch ? frameMatch[1] : 'none';
+      document.querySelectorAll('#selFrameList .frame-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.frame === currentItemFrame);
+      });
+      // フレーム色・太さの反映
+      if (item.dataset.frameColor) {
+        document.getElementById('selFrameColor').value = item.dataset.frameColor;
+      }
+      if (item.dataset.frameWidth) {
+        document.getElementById('selFrameWidth').value = item.dataset.frameWidth;
+        document.getElementById('selFrameWidthVal').textContent = item.dataset.frameWidth + 'px';
+      } else {
+        document.getElementById('selFrameWidth').value = 2;
+        document.getElementById('selFrameWidthVal').textContent = '2px';
+      }
+      // 影設定の反映
+      if (item.dataset.shadowColor) {
+        document.getElementById('selShadowColor').value = item.dataset.shadowColor;
+      }
+      if (item.dataset.shadowSize !== undefined) {
+        document.getElementById('selShadowSize').value = item.dataset.shadowSize;
+        document.getElementById('selShadowSizeVal').textContent = item.dataset.shadowSize + 'px';
+      } else {
+        document.getElementById('selShadowSize').value = 0;
+        document.getElementById('selShadowSizeVal').textContent = '0px';
+      }
     }
   } else {
     document.getElementById('selWidth').value = '';
@@ -1255,6 +1378,53 @@ document.querySelectorAll('.align-btn').forEach(btn => {
 });
 
 // ============================
+// 選択中アイテムのフレームスタイル設定
+// ============================
+function applyFrameToSelection(frameName) {
+  selectedIds.forEach(id => {
+    const item = document.querySelector(`.altar-item[data-id="${id}"]`);
+    if (!item) return;
+    item.className = item.className.replace(/frame-\w+/, 'frame-' + frameName);
+  });
+  autoSave();
+}
+
+// フレームボタン（フローティングパネル内）
+document.querySelectorAll('#selFrameList .frame-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#selFrameList .frame-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyFrameToSelection(btn.dataset.frame);
+  });
+});
+
+// フレーム色（個別適用）
+document.getElementById('selFrameColor').addEventListener('input', (e) => {
+  const color = e.target.value;
+  selectedIds.forEach(id => {
+    const item = document.querySelector(`.altar-item[data-id="${id}"]`);
+    if (!item) return;
+    item.style.setProperty('--item-frame-color', color);
+    const wrap = item.querySelector('.media-wrap');
+    if (wrap) wrap.style.borderColor = color;
+  });
+  autoSave();
+});
+
+// フレーム太さ（個別適用）
+document.getElementById('selFrameWidth').addEventListener('input', (e) => {
+  const width = e.target.value;
+  document.getElementById('selFrameWidthVal').textContent = width + 'px';
+  selectedIds.forEach(id => {
+    const item = document.querySelector(`.altar-item[data-id="${id}"]`);
+    if (!item) return;
+    const wrap = item.querySelector('.media-wrap');
+    if (wrap) wrap.style.borderWidth = width + 'px';
+  });
+  autoSave();
+});
+
+// ============================
 // サイズ数値入力
 // ============================
 function applySizeToSelection() {
@@ -1295,24 +1465,14 @@ document.querySelectorAll('.template-btn').forEach(btn => {
   });
 });
 
-document.querySelectorAll('.frame-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.frame-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active'); currentFrame = btn.dataset.frame;
-    itemsLayer.querySelectorAll('.altar-item').forEach(item => {
-      item.className = item.className.replace(/frame-\w+/, 'frame-' + currentFrame);
-    });
-    autoSave();
-  });
-});
+// グローバルフレーム設定は廃止（個別設定に移行）
 
 function updateColors() {
   document.documentElement.style.setProperty('--oshi-color', document.getElementById('oshiColor').value);
 }
 function updateFrameStyle() {
-  document.documentElement.style.setProperty('--frame-color', document.getElementById('frameColor').value);
-  document.documentElement.style.setProperty('--frame-width', document.getElementById('frameWidth').value + 'px');
-  document.getElementById('frameWidthVal').textContent = document.getElementById('frameWidth').value + 'px';
+  // フレームスタイルは各アイテム個別に管理
+  // 影の設定のみグローバル
 }
 function updateShadowStyle() {
   const size = document.getElementById('shadowSize').value;
@@ -1325,8 +1485,7 @@ function updateShadowStyle() {
 
 document.getElementById('oshiColor').addEventListener('input', () => { updateColors(); autoSave(); });
 document.getElementById('subColor').addEventListener('input', autoSave);
-document.getElementById('frameColor').addEventListener('input', () => { updateFrameStyle(); autoSave(); });
-document.getElementById('frameWidth').addEventListener('input', () => { updateFrameStyle(); autoSave(); });
+// グローバルフレーム設定は廃止（個別設定に移行）
 document.getElementById('shadowSize').addEventListener('input', () => { updateShadowStyle(); autoSave(); });
 document.getElementById('shadowColorPicker').addEventListener('input', () => { updateShadowStyle(); autoSave(); });
 
@@ -1431,8 +1590,9 @@ document.getElementById('imageUpload').addEventListener('change', async (e) => {
     const id = 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
     itemIdToFile[id] = base64;
     const item = document.createElement('div');
-    item.className = 'altar-item frame-' + currentFrame;
+    item.className = 'altar-item frame-none';
     item.dataset.id = id;
+    item.dataset.frame = 'none';
     item.style.left = (15 + Math.random() * 50) + '%';
     item.style.top = (15 + Math.random() * 50) + '%';
     item.style.zIndex = zIndexCounter++;
@@ -1622,6 +1782,8 @@ async function buildFullSaveData() {
     const media = item.querySelector('img, video');
     const isVideo = media.tagName === 'VIDEO';
     const id = item.dataset.id;
+    const wrap = item.querySelector('.media-wrap');
+    const frameMatch = item.className.match(/frame-(\w+)/);
     items.push({
       id, type: isVideo ? 'video' : 'image',
       src: itemIdToFile[id] || '',
@@ -1629,7 +1791,9 @@ async function buildFullSaveData() {
       width: media.style.width || media.offsetWidth + 'px',
       height: media.style.height || media.offsetHeight + 'px',
       zIndex: parseInt(item.style.zIndex) || 1,
-      frame: item.className.match(/frame-(\w+)/)?.[1] || currentFrame,
+      frame: frameMatch ? frameMatch[1] : 'none',
+      frameColor: wrap ? wrap.style.borderColor || '' : '',
+      frameWidth: wrap ? parseInt(wrap.style.borderWidth) || 0 : 0,
       muted: isVideo ? media.muted : true
     });
   }
@@ -1638,11 +1802,9 @@ async function buildFullSaveData() {
     exportDate: new Date().toISOString(),
     slotName: slot.name,
     template: currentTemplate,
-    frame: currentFrame,
+    frame: 'none',
     oshiColor: document.getElementById('oshiColor').value,
     subColor: document.getElementById('subColor').value,
-    frameColor: document.getElementById('frameColor').value,
-    frameWidth: parseInt(document.getElementById('frameWidth').value),
     shadowSize: parseInt(document.getElementById('shadowSize').value),
     shadowColor: document.getElementById('shadowColorPicker').value,
     sparkle: document.getElementById('sparkleToggle').checked,
@@ -1659,7 +1821,7 @@ document.getElementById('saveJsonBtn').addEventListener('click', async () => {
   const data = await buildFullSaveData(); if (!data) return;
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const link = document.createElement('a');
-  link.download = '推し祭壇_' + new Date().toLocaleString('ja-JP', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/[/\s:]/g, '') + '.json';
+  link.download = (data.slotName || '推し祭壇') + '_' + new Date().toLocaleString('ja-JP', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/[/\s:]/g, '') + '.json';
   link.href = URL.createObjectURL(blob); link.click();
 });
 
@@ -1674,9 +1836,8 @@ document.getElementById('loadJsonInput').addEventListener('change', async (e) =>
       }
       slot.data = {
         version: data.version || 7,
-        template: data.template, frame: data.frame,
+        template: data.template, frame: 'none',
         oshiColor: data.oshiColor, subColor: data.subColor,
-        frameColor: data.frameColor || '#ff6b9d', frameWidth: data.frameWidth || 2,
         shadowSize: data.shadowSize || 0,
         shadowColor: data.shadowColor || data.oshiColor || '#ff6b9d',
         sparkle: data.sparkle, spotlight: data.spotlight, extra: data.extra,
@@ -1730,6 +1891,137 @@ document.getElementById('gradMidPos').addEventListener('input', (e) => { gradSet
 document.getElementById('gradApply').addEventListener('click', () => { updateModernGradient(); gradModal.classList.remove('active'); autoSave(); });
 document.getElementById('gradCancel').addEventListener('click', () => { const slot = getCurrentSlot(); if (slot && slot.data.gradSettings) { gradSettings = { ...slot.data.gradSettings }; updateModernGradient(); } gradModal.classList.remove('active'); });
 gradModal.addEventListener('click', (e) => { if (e.target === gradModal) gradModal.classList.remove('active'); });
+
+
+// ============================
+// フローティングウィンドウのドラッグ
+// ============================
+(function setupFloatDrag() {
+  const panel = document.getElementById('selectionSection');
+  const header = document.getElementById('floatHeader');
+  if (!panel || !header) return;
+  let isDragging = false, startX, startY, initLeft, initTop;
+  header.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    startX = e.clientX; startY = e.clientY;
+    const rect = panel.getBoundingClientRect();
+    initLeft = rect.left; initTop = rect.top;
+    header.style.cursor = 'grabbing';
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    panel.style.left = (initLeft + e.clientX - startX) + 'px';
+    panel.style.top = (initTop + e.clientY - startY) + 'px';
+    panel.style.right = 'auto';
+  });
+  document.addEventListener('mouseup', () => { isDragging = false; header.style.cursor = 'grab'; });
+})();
+
+
+// ============================
+// 個別フレーム設定（フローティングパネル）
+// ============================
+function applyFrameToSelection(frameName) {
+  selectedIds.forEach(id => {
+    const item = document.querySelector(`.altar-item[data-id="${id}"]`);
+    if (!item) return;
+    // 古い frame クラスを削除して新しいものを追加
+    item.className = item.className.replace(/frame-\w+/, 'frame-' + frameName);
+    // data 属性も更新
+    item.dataset.frame = frameName;
+    // フレームスタイルを適用
+    applyItemFrameStyle(item);
+  });
+  autoSave();
+}
+
+function applyItemFrameStyle(item) {
+  const frame = item.dataset.frame || 'none';
+  const color = item.dataset.frameColor || document.getElementById('selFrameColor').value || '#ff6b9d';
+  const width = item.dataset.frameWidth || document.getElementById('selFrameWidth').value || '2';
+  const wrap = item.querySelector('.media-wrap');
+  if (!wrap) return;
+  if (frame === 'none' || frame === 'transparent') {
+    wrap.style.borderColor = 'transparent';
+    wrap.style.borderWidth = '0px';
+    wrap.style.borderStyle = 'none';
+  } else {
+    wrap.style.borderColor = color;
+    wrap.style.borderWidth = width + 'px';
+    wrap.style.borderStyle = 'solid';
+  }
+}
+
+// フレームボタン（個別設定）
+document.querySelectorAll('#selFrameList .frame-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#selFrameList .frame-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyFrameToSelection(btn.dataset.frame);
+  });
+});
+
+// フレーム色（個別設定）
+document.getElementById('selFrameColor').addEventListener('input', () => {
+  selectedIds.forEach(id => {
+    const item = document.querySelector(`.altar-item[data-id="${id}"]`);
+    if (!item) return;
+    item.dataset.frameColor = document.getElementById('selFrameColor').value;
+    applyItemFrameStyle(item);
+  });
+  autoSave();
+});
+
+// フレーム太さ（個別設定）
+document.getElementById('selFrameWidth').addEventListener('input', () => {
+  document.getElementById('selFrameWidthVal').textContent = document.getElementById('selFrameWidth').value + 'px';
+  selectedIds.forEach(id => {
+    const item = document.querySelector(`.altar-item[data-id="${id}"]`);
+    if (!item) return;
+    item.dataset.frameWidth = document.getElementById('selFrameWidth').value;
+    applyItemFrameStyle(item);
+  });
+  autoSave();
+});
+
+// ============================
+// 影の個別設定（フローティングパネル）
+// ============================
+function applyShadowToSelection() {
+  const color = document.getElementById('selShadowColor').value;
+  const size = document.getElementById('selShadowSize').value;
+  const r = parseInt(color.slice(1,3), 16), g = parseInt(color.slice(3,5), 16), b = parseInt(color.slice(5,7), 16);
+  const shadowRGBA = `rgba(${r}, ${g}, ${b}, 0.4)`;
+  
+  selectedIds.forEach(id => {
+    const item = document.querySelector(`.altar-item[data-id="${id}"]`);
+    if (!item) return;
+    const media = item.querySelector('img, video');
+    if (media) {
+      media.style.filter = `drop-shadow(${size}px ${size}px ${size * 1.5}px ${shadowRGBA})`;
+    }
+    item.dataset.shadowColor = color;
+    item.dataset.shadowSize = size;
+  });
+  autoSave();
+}
+
+document.getElementById('selShadowColor').addEventListener('input', () => {
+  applyShadowToSelection();
+});
+
+document.getElementById('selShadowSize').addEventListener('input', () => {
+  document.getElementById('selShadowSizeVal').textContent = document.getElementById('selShadowSize').value + 'px';
+  applyShadowToSelection();
+});
+
+// ============================
+// フローティングウィンドウ 閉じる
+// ============================
+document.getElementById('floatClose').addEventListener('click', () => {
+  document.getElementById('selectionSection').classList.remove('active');
+});
 
 // ============================
 // 初期化実行
