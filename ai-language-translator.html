@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Language Bidirectional Translator</title>
+<style>
+  :root {
+    --bg-main: #0b0f19;
+    --bg-card: #131a2a;
+    --bg-input: #080b12;
+    --border-color: #243049;
+    --border-focus: #38bdf8;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --accent-cyan: #06b6d4;
+    --accent-cyan-hover: #0891b2;
+    --accent-purple: #8b5cf6;
+    --accent-purple-hover: #7c3aed;
+    --success: #10b981;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background-color: var(--bg-main);
+    background-image: 
+      radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.08) 0%, transparent 40%),
+      radial-gradient(circle at 85% 85%, rgba(139, 92, 246, 0.08) 0%, transparent 40%);
+    color: var(--text-primary);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 12px;
+    line-height: 1.6;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 1400px;
+    height: calc(100vh - 24px);
+    max-height: calc(100vh - 24px);
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 16px 32px 20px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .lang-selector {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 240px;
+    z-index: 10;
+  }
+
+  .lang-btn {
+    font-size: 0.68rem;
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    min-width: auto;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+
+  .lang-btn:hover {
+    background: rgba(255,255,255,0.08);
+    color: var(--text-primary);
+  }
+
+  .lang-btn.active {
+    background: rgba(6, 182, 212, 0.18);
+    color: var(--accent-cyan);
+    border-color: rgba(6, 182, 212, 0.4);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 16px;
+    flex-shrink: 0;
+    padding-top: 8px;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+    background: rgba(6, 182, 212, 0.12);
+    border: 1px solid rgba(6, 182, 212, 0.3);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-size: 1.32rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    background: linear-gradient(135deg, #ffffff 0%, #94a3b8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 20px;
+    align-items: start;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .center-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 0 8px;
+    min-width: 110px;
+    height: 100%;
+  }
+
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .input-wrapper {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .input-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+
+  .input-mode {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.04em;
+  }
+
+  .char-count {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  textarea {
+    width: 100%;
+    background-color: var(--bg-input);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 1rem;
+    line-height: 1.6;
+    resize: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    font-family: inherit;
+  }
+
+  textarea:focus {
+    outline: none;
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+  }
+
+  textarea::placeholder {
+    color: #475569;
+  }
+
+  #input {
+    flex: 1;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 18px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+
+  .btn-human-to-ai {
+    background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(6, 182, 212, 0.25);
+    flex-direction: column;
+    padding: 16px 14px;
+    line-height: 1.4;
+    min-width: 110px;
+  }
+
+  .btn-human-to-ai:hover {
+    filter: brightness(1.1);
+    box-shadow: 0 6px 20px rgba(6, 182, 212, 0.35);
+  }
+
+  .btn-ai-to-human {
+    background: linear-gradient(135deg, #7c3aed 0%, #8b5cf6 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(139, 92, 246, 0.25);
+    flex-direction: column;
+    padding: 16px 14px;
+    line-height: 1.4;
+    min-width: 110px;
+  }
+
+  .btn-ai-to-human:hover {
+    filter: brightness(1.1);
+    box-shadow: 0 6px 20px rgba(139, 92, 246, 0.35);
+  }
+
+  .btn-clear {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  .btn-clear:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-primary);
+  }
+
+  .output-wrapper {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    overflow: hidden;
+    flex: 2;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .output-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+
+  .output-mode {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent-cyan);
+    letter-spacing: 0.04em;
+  }
+
+  .output-mode.human-mode {
+    color: #a78bfa;
+  }
+
+  .btn-copy {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-primary);
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    border-radius: 8px;
+  }
+
+  .btn-copy:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .btn-copy.copied {
+    background: rgba(16, 185, 129, 0.2);
+    color: var(--success);
+  }
+
+  #output {
+    padding: 18px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    font-size: 1rem;
+    color: var(--text-primary);
+    flex: 1;
+    min-height: 0;
+  }
+
+  #output.code-font {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.95rem;
+    color: #7dd3fc;
+  }
+
+  #output.placeholder-text {
+    color: #475569;
+    font-style: italic;
+  }
+
+  .verification-wrapper {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    overflow: hidden;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .verification-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+
+  .verification-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--success);
+    letter-spacing: 0.04em;
+  }
+
+  #verificationOutput {
+    width: 100%;
+    background: transparent;
+    color: var(--text-primary);
+    border: none;
+    border-radius: 0;
+    padding: 18px;
+    resize: none;
+    font: inherit;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+  }
+
+  #verificationOutput::placeholder {
+    color: #475569;
+  }
+
+  .output-area {
+    flex: 2;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .verification-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  @media (max-width: 900px) {
+    html, body {
+      height: auto;
+      overflow: auto;
+    }
+    .container {
+      height: auto;
+      max-height: none;
+    }
+    .columns {
+      grid-template-columns: 1fr;
+      overflow: visible;
+    }
+    .center-col {
+      flex-direction: row;
+      justify-content: center;
+      padding: 8px 0;
+      height: auto;
+    }
+    .left-col, .right-col {
+      height: auto;
+      min-height: 400px;
+    }
+    textarea {
+      resize: vertical;
+    }
+    .lang-selector {
+      position: static;
+      margin: 0 auto 12px;
+      justify-content: center;
+      max-width: none;
+    }
+    header {
+      padding-top: 0;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .container {
+      padding: 16px 18px 20px;
+    }
+    .lang-selector {
+      gap: 3px;
+    }
+    .lang-btn {
+      font-size: 0.62rem;
+      padding: 2px 5px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="lang-selector">
+    <button class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button>
+    <button class="lang-btn" data-lang="ja" onclick="setLang('ja')">JA</button>
+    <button class="lang-btn" data-lang="ko" onclick="setLang('ko')">KO</button>
+    <button class="lang-btn" data-lang="zh" onclick="setLang('zh')">ZH</button>
+    <button class="lang-btn" data-lang="hi" onclick="setLang('hi')">HI</button>
+    <button class="lang-btn" data-lang="th" onclick="setLang('th')">TH</button>
+    <button class="lang-btn" data-lang="it" onclick="setLang('it')">IT</button>
+    <button class="lang-btn" data-lang="fr" onclick="setLang('fr')">FR</button>
+    <button class="lang-btn" data-lang="de" onclick="setLang('de')">DE</button>
+    <button class="lang-btn" data-lang="es" onclick="setLang('es')">ES</button>
+  </div>
+
+  <header>
+    <span class="badge">Unicode Neural Bridge</span>
+    <h1>AI Language Bidirectional Translator</h1>
+  </header>
+
+  <div class="columns">
+    <!-- Left Column: Input -->
+    <div class="left-col">
+      <div class="input-wrapper">
+        <div class="input-header">
+          <span class="input-mode">Input Text / AI Code</span>
+          <span class="char-count" id="charCount">0 chars</span>
+        </div>
+        <textarea id="input" placeholder="e.g. Hello or 72,101,108,108,111" oninput="updateCount()"></textarea>
+      </div>
+      <button class="btn-clear" onclick="clearAll()" title="Clear input and results">Clear</button>
+    </div>
+
+    <!-- Center Column: Convert Buttons -->
+    <div class="center-col">
+      <button class="btn-human-to-ai" onclick="humanToAI()">
+        <span>Human</span>
+        <span>↓</span>
+        <span>AI Language</span>
+      </button>
+      <button class="btn-ai-to-human" onclick="aiToHuman()">
+        <span>AI Language</span>
+        <span>↓</span>
+        <span>Human</span>
+      </button>
+    </div>
+
+    <!-- Right Column: Output + Reverse Translation -->
+    <div class="right-col">
+      <div class="output-area">
+        <div class="output-wrapper">
+          <div class="output-header">
+            <span class="output-mode" id="outputMode">Output Result</span>
+            <button class="btn-copy" id="copyBtn" onclick="copyResult()">Copy</button>
+          </div>
+          <div id="output" class="placeholder-text">Translation result will appear here...</div>
+        </div>
+      </div>
+      <div class="verification-area">
+        <div class="verification-wrapper">
+          <div class="verification-header">
+            <span class="verification-title">Reverse Translation (Check)</span>
+            <button class="btn-copy" id="verificationCopyBtn" onclick="copyVerification()">Copy</button>
+          </div>
+          <textarea id="verificationOutput" readonly
+            placeholder="The reverse-translated text will appear here..."></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const i18n = {
+    en: {
+      title: "AI Language Bidirectional Translator",
+      badge: "Unicode Neural Bridge",
+      inputLabel: "Input Text / AI Code",
+      placeholder: "e.g. Hello or 72,101,108,108,111",
+      humanToAI: ["Human", "↓", "AI Language"],
+      aiToHuman: ["AI Language", "↓", "Human"],
+      clear: "Clear",
+      outputLabel: "Output Result",
+      outputPlaceholder: "Translation result will appear here...",
+      verificationLabel: "Reverse Translation (Check)",
+      verificationPlaceholder: "The reverse-translated text will appear here...",
+      copy: "Copy",
+      copied: "Copied!",
+      noValidCode: "No valid code points found.",
+      charCount: "chars",
+      aiLanguage: "AI Language (Numeric Code)",
+      humanLanguage: "Human Language (Decoded)"
+    },
+    ja: {
+      title: "AI言語 双方向翻訳機",
+      badge: "Unicode Neural Bridge",
+      inputLabel: "入力テキスト / AIコード",
+      placeholder: "例：猫 または 29483",
+      humanToAI: ["人間", "↓", "AI言語"],
+      aiToHuman: ["AI言語", "↓", "人間"],
+      clear: "クリア",
+      outputLabel: "出力結果",
+      outputPlaceholder: "ここに翻訳結果が表示されます...",
+      verificationLabel: "逆翻訳（確認用）",
+      verificationPlaceholder: "翻訳結果をもう一度元の形式に戻した文章が、ここに表示されます...",
+      copy: "コピー",
+      copied: "コピー完了！",
+      noValidCode: "解読できる有効な数値が見つかりませんでした。",
+      charCount: "文字",
+      aiLanguage: "AI言語（数値コード）",
+      humanLanguage: "人間語（解読結果）"
+    },
+    ko: {
+      title: "AI 언어 양방향 번역기",
+      badge: "Unicode Neural Bridge",
+      inputLabel: "입력 텍스트 / AI 코드",
+      placeholder: "예: 고양이 또는 29483",
+      humanToAI: ["인간", "↓", "AI 언어"],
+      aiToHuman: ["AI 언어", "↓", "인간"],
+      clear: "지우기",
+      outputLabel: "출력 결과",
+      outputPlaceholder: "번역 결과가 여기에 표시됩니다...",
+      verificationLabel: "역번역 (확인용)",
+      verificationPlaceholder: "역번역된 텍스트가 여기에 표시됩니다...",
+      copy: "복사",
+      copied: "복사 완료!",
+      noValidCode: "유효한 코드 포인트를 찾을 수 없습니다.",
+      charCount: "자",
+      aiLanguage: "AI 언어 (숫자 코드)",
+      humanLanguage: "인간 언어 (해독 결과)"
+    },
+    zh: {
+      title: "AI语言双向翻译机",
+      badge: "Unicode Neural Bridge",
+      inputLabel: "输入文本 / AI代码",
+      placeholder: "例如：猫 或 29483",
+      humanToAI: ["人类", "↓", "AI语言"],
+      aiToHuman: ["AI语言", "↓", "人类"],
+      clear: "清除",
+      outputLabel: "输出结果",
+      outputPlaceholder: "翻译结果将显示在这里...",
+      verificationLabel: "反向翻译（确认用）",
+      verificationPlaceholder: "反向翻译的文本将显示在这里...",
+      copy: "复制",
+      copied: "复制完成！",
+      noValidCode: "未找到有效的代码点。",
+      charCount: "字",
+      aiLanguage: "AI语言（数字代码）",
+      humanLanguage: "人类语言（解码结果）"
+    },
+    hi: {
+      title: "AI भाषा द्विदिश अनुवादक",
+      badge: "Unicode Neural Bridge",
+      inputLabel: "इनपुट टेक्स्ट / AI कोड",
+      placeholder: "उदा: बिल्ली या 29483",
+      humanToAI: ["मानव", "↓", "AI भाषा"],
+      aiToHuman: ["AI भाषा", "↓", "मानव"],
+      clear: "साफ़ करें",
+      outputLabel: "आउटपुट परिणाम",
+      outputPlaceholder: "अनुवाद परिणाम यहां दिखाई देगा...",
+      verificationLabel: "रिवर्स अनुवाद (जांच)",
+      verificationPlaceholder: "रिवर्स अनुवाद टेक्स्ट यहां दिखाई देगा...",
+      copy: "कॉपी",
+      copied: "कॉपी हो गया!",
+      noValidCode: "कोई मान्य कोड पॉइंट नहीं मिला।",
+      charCount: "अक्षर",
+      aiLanguage: "AI भाषा (संख्यात्मक कोड)",
+      humanLanguage: "मानव भाषा (डिकोड परिणाम)"
+    },
+    th: {
+      title: "เครื่องแปลภาษา AI สองทาง",
+      badge: "Unicode Neural Bridge",
+      inputLabel: "ข้อความนำเข้า / รหัส AI",
+      placeholder: "เช่น: แมว หรือ 29483",
+      humanToAI: ["มนุษย์", "↓", "ภาษา AI"],
+      aiToHuman: ["ภาษา AI", "↓", "มนุษย์"],
+      clear: "ล้าง",
+      outputLabel: "ผลลัพธ์",
+      outputPlaceholder: "ผลการแปลจะปรากฏที่นี่...",
+      verificationLabel: "แปลกลับ (ตรวจสอบ)",
+      verificationPlaceholder: "ข้อความแปลกลับจะปรากฏที่นี่...",
+      copy: "คัดลอก",
+      copied: "คัดลอกแล้ว!",
+      noValidCode: "ไม่พบรหัสที่ถูกต้อง",
+      charCount: "ตัวอักษร",
+      aiLanguage: "ภาษา AI (รหัสตัวเลข)",
+      humanLanguage: "ภาษามนุษย์ (ผลถอดรหัส)"
+    },
+    it: {
+      title: "Traduttore Bidirezionale AI",
+      badge: "Unicode Neural Bridge",
+      inputLabel: "Testo Input / Codice AI",
+      placeholder: "es: gatto o 29483",
+      humanToAI: ["Umano", "↓", "Lingua AI"],
+      aiToHuman: ["Lingua AI", "↓", "Umano"],
+      clear: "Cancella",
+      outputLabel: "Risultato",
+      outputPlaceholder: "Il risultato della traduzione apparirà qui...",
+      verificationLabel: "Traduzione Inversa (Verifica)",
+      verificationPlaceholder: "Il testo tradotto inversamente apparirà qui...",
+      copy: "Copia",
+      copied: "Copiato!",
+      noValidCode: "Nessun code point valido trovato.",
+      charCount: "caratteri",
+      aiLanguage: "Lingua AI (Codice Numerico)",
+      humanLanguage: "Lingua Umana (Decodificato)"
+    },
+    fr: {
+      title: "Traducteur Bidirectionnel IA",
+      badge: "Unicode Neural Bridge",
+      inputLabel: "Texte Entrée / Code IA",
+      placeholder: "ex: chat ou 29483",
+      humanToAI: ["Humain", "↓", "Langue IA"],
+      aiToHuman: ["Langue IA", "↓", "Humain"],
+      clear: "Effacer",
+      outputLabel: "Résultat",
+      outputPlaceholder: "Le résultat de la traduction apparaîtra ici...",
+      verificationLabel: "Traduction Inverse (Vérification)",
+      verificationPlaceholder: "Le texte traduit inversement apparaîtra ici...",
+      copy: "Copier",
+      copied: "Copié!",
+      noValidCode: "Aucun code point valide trouvé.",
+      charCount: "caractères",
+      aiLanguage: "Langue IA (Code Numérique)",
+      humanLanguage: "Langue Humaine (Décodé)"
+    },
+    de: {
+      title: "KI-Sprache Bidirektionaler Übersetzer",
+      badge: "Unicode Neural Bridge",
+      inputLabel: "Eingabetext / KI-Code",
+      placeholder: "z.B. Katze oder 29483",
+      humanToAI: ["Mensch", "↓", "KI-Sprache"],
+      aiToHuman: ["KI-Sprache", "↓", "Mensch"],
+      clear: "Löschen",
+      outputLabel: "Ergebnis",
+      outputPlaceholder: "Das Übersetzungsergebnis wird hier angezeigt...",
+      verificationLabel: "Rückübersetzung (Prüfung)",
+      verificationPlaceholder: "Der rückübersetzte Text wird hier angezeigt...",
+      copy: "Kopieren",
+      copied: "Kopiert!",
+      noValidCode: "Keine gültigen Code Points gefunden.",
+      charCount: "Zeichen",
+      aiLanguage: "KI-Sprache (Numerischer Code)",
+      humanLanguage: "Menschliche Sprache (Dekodiert)"
+    },
+    es: {
+      title: "Traductor Bidireccional de Lenguaje IA",
+      badge: "Unicode Neural Bridge",
+      inputLabel: "Texto de Entrada / Código IA",
+      placeholder: "ej: gato o 29483",
+      humanToAI: ["Humano", "↓", "Lenguaje IA"],
+      aiToHuman: ["Lenguaje IA", "↓", "Humano"],
+      clear: "Borrar",
+      outputLabel: "Resultado",
+      outputPlaceholder: "El resultado de la traducción aparecerá aquí...",
+      verificationLabel: "Traducción Inversa (Verificación)",
+      verificationPlaceholder: "El texto traducido inversamente aparecerá aquí...",
+      copy: "Copiar",
+      copied: "¡Copiado!",
+      noValidCode: "No se encontraron code points válidos.",
+      charCount: "caracteres",
+      aiLanguage: "Lenguaje IA (Código Numérico)",
+      humanLanguage: "Lenguaje Humano (Decodificado)"
+    }
+  };
+
+  let currentLang = "en";
+  let currentResult = "";
+  let currentVerification = "";
+
+  function setLang(lang) {
+    currentLang = lang;
+    const t = i18n[lang];
+
+    document.querySelector(".badge").textContent = t.badge;
+    document.querySelector("h1").textContent = t.title;
+    document.querySelector(".input-mode").textContent = t.inputLabel;
+    document.getElementById("input").placeholder = t.placeholder;
+
+    const h2aBtn = document.querySelector(".btn-human-to-ai");
+    h2aBtn.innerHTML = t.humanToAI.map(s => `<span>${s}</span>`).join("");
+
+    const a2hBtn = document.querySelector(".btn-ai-to-human");
+    a2hBtn.innerHTML = t.aiToHuman.map(s => `<span>${s}</span>`).join("");
+
+    document.querySelector(".btn-clear").textContent = t.clear;
+    document.querySelector(".verification-title").textContent = t.verificationLabel;
+    document.getElementById("verificationOutput").placeholder = t.verificationPlaceholder;
+
+    document.getElementById("copyBtn").textContent = t.copy;
+    document.getElementById("verificationCopyBtn").textContent = t.copy;
+
+    document.querySelectorAll(".lang-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.lang === lang);
+    });
+
+    const outputEl = document.getElementById("output");
+    const modeEl = document.getElementById("outputMode");
+    if (!currentResult) {
+      outputEl.textContent = t.outputPlaceholder;
+      modeEl.textContent = t.outputLabel;
+    } else {
+      // Update mode label based on current result type
+      if (modeEl.classList.contains("human-mode")) {
+        modeEl.textContent = t.humanLanguage;
+      } else {
+        modeEl.textContent = t.aiLanguage;
+      }
+    }
+
+    updateCount();
+  }
+
+  function updateVerification(text, direction) {
+    const verificationEl = document.getElementById("verificationOutput");
+
+    if (direction === "humanToAI") {
+      const nums = text.split(",");
+      let decoded = "";
+
+      for (const n of nums) {
+        const code = parseInt(n.trim(), 10);
+        if (!Number.isNaN(code) && code >= 0 && code <= 0x10FFFF) {
+          try {
+            decoded += String.fromCodePoint(code);
+          } catch (e) {
+            // Skip invalid code points
+          }
+        }
+      }
+      currentVerification = decoded;
+    } else {
+      currentVerification = Array.from(text)
+        .map(char => char.codePointAt(0))
+        .join(",");
+    }
+
+    verificationEl.value = currentVerification;
+  }
+
+  function updateCount() {
+    const text = document.getElementById("input").value;
+    const length = Array.from(text).length;
+    const t = i18n[currentLang];
+    document.getElementById("charCount").textContent = `${length} ${t.charCount}`;
+  }
+
+  function humanToAI() {
+    const text = document.getElementById("input").value;
+    if (!text) return;
+
+    const result = [];
+    for (const char of text) {
+      result.push(char.codePointAt(0));
+    }
+
+    currentResult = result.join(",");
+
+    const outputEl = document.getElementById("output");
+    const modeEl = document.getElementById("outputMode");
+    const t = i18n[currentLang];
+
+    modeEl.textContent = t.aiLanguage;
+    modeEl.className = "output-mode";
+
+    outputEl.textContent = currentResult;
+    outputEl.className = "code-font";
+
+    updateVerification(currentResult, "humanToAI");
+  }
+
+  function aiToHuman() {
+    const data = document.getElementById("input").value;
+    if (!data.trim()) return;
+
+    const nums = data.split(",");
+    let text = "";
+
+    for (let n of nums) {
+      const code = parseInt(n.trim(), 10);
+      if (!isNaN(code) && code >= 0 && code <= 0x10FFFF) {
+        try {
+          text += String.fromCodePoint(code);
+        } catch (e) {
+          // Skip invalid code points
+        }
+      }
+    }
+
+    currentResult = text;
+
+    const outputEl = document.getElementById("output");
+    const modeEl = document.getElementById("outputMode");
+    const t = i18n[currentLang];
+
+    modeEl.textContent = t.humanLanguage;
+    modeEl.className = "output-mode human-mode";
+
+    outputEl.textContent = currentResult || t.noValidCode;
+    outputEl.className = currentResult ? "" : "placeholder-text";
+
+    if (currentResult) {
+      updateVerification(currentResult, "aiToHuman");
+    } else {
+      currentVerification = "";
+      document.getElementById("verificationOutput").value = "";
+    }
+  }
+
+  function copyVerification() {
+    if (!currentVerification) return;
+
+    navigator.clipboard.writeText(currentVerification).then(() => {
+      const btn = document.getElementById("verificationCopyBtn");
+      btn.textContent = i18n[currentLang].copied;
+      btn.classList.add("copied");
+
+      setTimeout(() => {
+        btn.textContent = i18n[currentLang].copy;
+        btn.classList.remove("copied");
+      }, 1800);
+    });
+  }
+
+  function copyResult() {
+    if (!currentResult) return;
+
+    navigator.clipboard.writeText(currentResult).then(() => {
+      const btn = document.getElementById("copyBtn");
+      btn.textContent = i18n[currentLang].copied;
+      btn.classList.add("copied");
+
+      setTimeout(() => {
+        btn.textContent = i18n[currentLang].copy;
+        btn.classList.remove("copied");
+      }, 1800);
+    });
+  }
+
+  function clearAll() {
+    const t = i18n[currentLang];
+    document.getElementById("input").value = "";
+    currentResult = "";
+    currentVerification = "";
+    document.getElementById("verificationOutput").value = "";
+    updateCount();
+
+    const outputEl = document.getElementById("output");
+    const modeEl = document.getElementById("outputMode");
+
+    modeEl.textContent = t.outputLabel;
+    modeEl.className = "output-mode";
+
+    outputEl.textContent = t.outputPlaceholder;
+    outputEl.className = "placeholder-text";
+  }
+
+  // Initialize
+  setLang("en");
+</script>
+
+</body>
+</html>
