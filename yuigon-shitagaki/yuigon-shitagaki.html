@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>遺言書・エンディングノート 下書きアプリ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f7f5f0;
+  --surface: #ffffff;
+  --ink: #2c2c2c;
+  --muted: #6b655d;
+  --accent: #3d5c5c;
+  --accent-weak: #e8f0f0;
+  --accent-strong: #264d4d;
+  --warning: #b23a2e;
+  --warning-weak: #fcece9;
+  --line: #e0dbd4;
+  --radius: 12px;
+  --shadow: 0 2px 6px rgba(0,0,0,0.06), 0 8px 24px -12px rgba(0,0,0,0.14);
+  --step-0: clamp(0.95rem, 0.92rem + 0.2vw, 1.05rem);
+  --step-1: clamp(1.1rem, 1.05rem + 0.3vw, 1.3rem);
+  --step-2: clamp(1.4rem, 1.25rem + 0.7vw, 1.9rem);
+  --step-3: clamp(1.8rem, 1.5rem + 1.2vw, 2.6rem);
+  --space: clamp(1rem, 0.8rem + 0.8vw, 1.6rem);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--step-0);
+  line-height: 1.8;
+}
+header {
+  background: var(--accent);
+  color: #fff;
+  padding: calc(var(--space)*1.2) var(--space);
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+header h1 {
+  margin: 0;
+  font-family: "Noto Serif JP", serif;
+  font-size: var(--step-2);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+header p {
+  margin: 0.4rem 0 0;
+  opacity: 0.9;
+  font-size: 0.95em;
+}
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: var(--space);
+}
+.nav {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: calc(var(--space)*1.2) 0;
+}
+.nav button {
+  border: 1.5px solid var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.95em;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+.nav button:hover, .nav button.active {
+  background: var(--accent);
+  color: #fff;
+}
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: calc(var(--space)*1.2);
+  margin-bottom: var(--space);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+}
+.card h2 {
+  margin: 0 0 0.8rem;
+  font-family: "Noto Serif JP", serif;
+  font-size: var(--step-1);
+  color: var(--accent-strong);
+  border-bottom: 2px solid var(--accent-weak);
+  padding-bottom: 0.4rem;
+}
+.card h3 {
+  margin: 1.2rem 0 0.5rem;
+  font-size: 1.05em;
+  color: var(--accent);
+}
+label {
+  display: block;
+  margin: 1rem 0 0.35rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+input[type="text"],
+input[type="date"],
+textarea,
+select {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 1em;
+  background: #fff;
+  color: var(--ink);
+  transition: border-color 0.2s;
+}
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 0.75rem 1.6rem;
+  border-radius: 8px;
+  font-size: 1em;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  margin-top: 0.8rem;
+}
+.btn:hover { background: var(--accent-strong); }
+.btn:active { transform: translateY(1px); }
+.btn.secondary {
+  background: #fff;
+  color: var(--accent);
+  border: 1.5px solid var(--accent);
+}
+.btn.secondary:hover { background: var(--accent-weak); }
+.btn.warning { background: var(--warning); }
+.btn-row {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 0.6rem;
+}
+.guide-box {
+  background: var(--accent-weak);
+  border-left: 4px solid var(--accent);
+  padding: 1rem 1.2rem;
+  border-radius: 0 8px 8px 0;
+  margin: 1rem 0;
+}
+.guide-box h4 {
+  margin: 0 0 0.5rem;
+  color: var(--accent-strong);
+  font-size: 1em;
+}
+.guide-box ul {
+  margin: 0.4rem 0;
+  padding-left: 1.3rem;
+}
+.guide-box li { margin: 0.3rem 0; }
+.guide-box .warning-box {
+  background: var(--warning-weak);
+  border-left: 4px solid var(--warning);
+  padding: 0.8rem 1rem;
+  border-radius: 0 8px 8px 0;
+  margin: 0.8rem 0;
+}
+.guide-box .warning-box strong { color: var(--warning); }
+.steps {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.2rem;
+  flex-wrap: wrap;
+}
+.step {
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--muted);
+  font-size: 0.9em;
+  font-weight: 500;
+}
+.step.active {
+  background: var(--accent);
+  color: #fff;
+}
+.preview-box {
+  background: #fffef8;
+  border: 1.5px dashed var(--accent);
+  padding: 1.5rem;
+  border-radius: var(--radius);
+  font-family: "Noto Serif JP", serif;
+  line-height: 2;
+  white-space: pre-wrap;
+  margin-top: 1rem;
+}
+.checklist label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-weight: 400;
+  cursor: pointer;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.checklist input[type="checkbox"] {
+  margin-top: 0.35rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--accent);
+}
+.property-item {
+  background: #fafafa;
+  border: 1px solid var(--line);
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 0.8rem;
+}
+.hidden { display: none !important; }
+footer {
+  text-align: center;
+  padding: calc(var(--space)*2) var(--space) calc(var(--space)*3);
+  color: var(--muted);
+  font-size: 0.9em;
+}
+@media print {
+  header, .nav, .btn-row, footer, .no-print { display: none !important; }
+  .preview-box { border: 1px solid #999; }
+}
+@media (max-width: 480px) {
+  .container { padding: 0.8rem; }
+  .card { padding: 1rem; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>遺言書・エンディングノート 下書き</h1>
+  <p>大切な人のために、自分の言葉で残す</p>
+</header>
+<div class="container">
+  <nav class="nav no-print">
+    <button onclick="showPage('top')" class="active" id="nav-top">はじめに</button>
+    <button onclick="showPage('will')" id="nav-will">遺言書の下書き</button>
+    <button onclick="showPage('ending')" id="nav-ending">エンディングノート</button>
+    <button onclick="showPage('guide')" id="nav-guide">法律ガイド</button>
+    <button onclick="showPage('storage')" id="nav-storage">保管方法</button>
+  </nav>
+
+  <section id="page-top">
+    <div class="card">
+      <h2>このアプリについて</h2>
+      <p>このアプリは、<strong>遺言書やエンディングノートの下書きを作る</strong>ためのものです。入力した内容をもとに、清書用の文章を組み立てて表示します。</p>
+      <div class="guide-box warning-box">
+        <strong>重要：</strong>遺言書は最終的に<strong>自分の手で全文を手書き</strong>しなければ法律上無効になります。このアプリは「下書き作成支援ツール」であり、自動生成された文章を印刷して署名するだけでは効力がありません。
+      </div>
+      <h3>使い方</h3>
+      <ol>
+        <li>「遺言書の下書き」または「エンディングノート」を選ぶ</li>
+        <li>テキストボックスに入力していく</li>
+        <li>プレビュー画面で文章を確認する</li>
+        <li>それを見ながら、白紙に<strong>手書きで清書</strong>する</li>
+        <li>「法律ガイド」を確認して、必須要件を満たしているかチェック</li>
+      </ol>
+      <div class="btn-row">
+        <button class="btn" onclick="showPage('will')">遺言書の下書きを始める</button>
+        <button class="btn secondary" onclick="showPage('ending')">エンディングノートを始める</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-will" class="hidden">
+    <div class="steps no-print">
+      <span class="step active" id="step-1">① 基本情報</span>
+      <span class="step" id="step-2">② 財産リスト</span>
+      <span class="step" id="step-3">③ 相続人・分配</span>
+      <span class="step" id="step-4">④ 特別な指定</span>
+      <span class="step" id="step-5">⑤ プレビュー</span>
+    </div>
+    <div class="card" id="will-step1">
+      <h2>① 基本情報</h2>
+      <label>遺言者の氏名（戸籍通りのフルネーム）</label>
+      <input type="text" id="w-name" placeholder="例：山田 花子">
+      <label>住所</label>
+      <input type="text" id="w-address" placeholder="例：東京都千代田区...">
+      <label>今日の日付（参考：清書時は必ず手書きで正確な年月日を記入）</label>
+      <input type="date" id="w-date">
+      <div class="guide-box">
+        <h4>日付の書き方（法律ガイドより）</h4>
+        <ul>
+          <li>「令和○年○月○日」と<strong>具体的な年月日</strong>を書く必要があります</li>
+          <li>「吉日」「下旬」などは日付が特定できないため<strong>無効</strong>になります</li>
+          <li>スタンプ印ではなく、必ず<strong>手書き</strong>で記入してください</li>
+        </ul>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="willNext(2)">次へ</button>
+      </div>
+    </div>
+    <div class="card hidden" id="will-step2">
+      <h2>② 財産リスト</h2>
+      <p>持っている財産を入力してください。財産目録はパソコン作成のものを添付してもOKです（各ページに署名押印が必要）。</p>
+      <div id="property-list">
+        <div class="property-item">
+          <label>財産の種類</label>
+          <select class="p-type">
+            <option value="">選択してください</option>
+            <option value="預貯金">預貯金</option>
+            <option value="不動産（土地）">不動産（土地）</option>
+            <option value="不動産（建物）">不動産（建物）</option>
+            <option value="有価証券">有価証券（株・投資信託など）</option>
+            <option value="生命保険">生命保険</option>
+            <option value="動産（車・貴金属など）">動産（車・貴金属など）</option>
+            <option value="その他">その他</option>
+          </select>
+          <label>詳細（金融機関名・住所・番号など）</label>
+          <input type="text" class="p-detail" placeholder="例：○○銀行 普通預金 口座番号...">
+          <label>目安の金額・評価額（任意）</label>
+          <input type="text" class="p-value" placeholder="例：約500万円">
+        </div>
+      </div>
+      <button class="btn secondary" onclick="addProperty()">＋ 財産を追加</button>
+      <div class="btn-row">
+        <button class="btn secondary" onclick="willNext(1)">戻る</button>
+        <button class="btn" onclick="willNext(3)">次へ</button>
+      </div>
+    </div>
+    <div class="card hidden" id="will-step3">
+      <h2>③ 相続人と分配</h2>
+      <p>誰に、どの財産を、どのように渡したいかを入力してください。</p>
+      <div id="heir-list">
+        <div class="property-item">
+          <label>相続人の氏名</label>
+          <input type="text" class="h-name" placeholder="例：山田 太郎">
+          <label>続柄</label>
+          <input type="text" class="h-relation" placeholder="例：長男">
+          <label>渡す財産・割合</label>
+          <textarea class="h-content" placeholder="例：預貯金の全額、○○の土地"></textarea>
+        </div>
+      </div>
+      <button class="btn secondary" onclick="addHeir()">＋ 相続人を追加</button>
+      <div class="btn-row">
+        <button class="btn secondary" onclick="willNext(2)">戻る</button>
+        <button class="btn" onclick="willNext(4)">次へ</button>
+      </div>
+    </div>
+    <div class="card hidden" id="will-step4">
+      <h2>④ 特別な指定・遺贈</h2>
+      <label>法定相続人以外の人・団体への遺贈があれば記入</label>
+      <textarea id="w-special" placeholder="例：友人 ○○に絵画1点を遺贈する。&#10;例：○○慈善団体に100万円を遺贈する。"></textarea>
+      <label>遺言執行者を指定する場合（任意）</label>
+      <input type="text" id="w-executor" placeholder="例：山田 次郎（弟）">
+      <label>その他の要望・注意事項</label>
+      <textarea id="w-etc" placeholder="例：ペットの世話を○○に任せたい。&#10;例：葬儀は○○の形で行ってほしい。"></textarea>
+      <div class="btn-row">
+        <button class="btn secondary" onclick="willNext(3)">戻る</button>
+        <button class="btn" onclick="generateWillPreview()">プレビューを表示</button>
+      </div>
+    </div>
+    <div class="card hidden" id="will-step5">
+      <h2>⑤ 遺言書の下書き（プレビュー）</h2>
+      <p>以下の文章を参考に、<strong>白紙に自分の手で全文を手書き</strong>してください。</p>
+      <div class="guide-box warning-box">
+        <strong>必ず手書きで清書してください。</strong>この画面の文章を印刷して署名しても法律上無効です。
+      </div>
+      <div class="preview-box" id="will-preview"></div>
+      <div class="btn-row no-print">
+        <button class="btn secondary" onclick="willNext(4)">戻って修正</button>
+        <button class="btn" onclick="showPage('guide')">法律ガイドでチェック</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-ending" class="hidden">
+    <div class="card">
+      <h2>エンディングノート</h2>
+      <p>遺言書とは別に、大切な人に伝えたい気持ちや、自分の希望を自由に書き残せます。法律上の効力はありませんが、心の支えになります。</p>
+      <label>大切な人へのメッセージ</label>
+      <textarea id="e-message" placeholder="家族や友人に伝えたいこと"></textarea>
+      <label>葬儀・お別れの希望</label>
+      <textarea id="e-funeral" placeholder="例：宗教は○○、静かな式がいい、散骨してほしい など"></textarea>
+      <label>ペットの世話の希望（いる場合）</label>
+      <textarea id="e-pet" placeholder="例：○○に預けてほしい、○○病院に連絡して など"></textarea>
+      <label>デジタル資産（パソコン・スマホ・SNS・アカウントなど）</label>
+      <textarea id="e-digital" placeholder="例：パソコンのパスワードは○○、△△のアカウントは消してほしい など"></textarea>
+      <label>その他の希望・伝えたいこと</label>
+      <textarea id="e-etc" placeholder="思いつくことを自由に"></textarea>
+      <div class="btn-row no-print">
+        <button class="btn" onclick="generateEndingPreview()">プレビューを表示</button>
+      </div>
+      <div id="ending-preview-area" class="hidden">
+        <h3 style="margin-top:1.5rem;">プレビュー</h3>
+        <div class="preview-box" id="ending-preview"></div>
+        <div class="btn-row no-print">
+          <button class="btn secondary" onclick="document.getElementById('ending-preview-area').classList.add('hidden')">閉じる</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-guide" class="hidden">
+    <div class="card">
+      <h2>法律ガイド：自筆証書遺言の必須要件</h2>
+      <p>遺言書（自筆証書遺言）が法律上有効になるには、以下の4つをすべて満たす必要があります。どれか1つでも欠けると<strong>無効</strong>になります。</p>
+      <div class="guide-box">
+        <h4>① 全文を自分で手書きすること</h4>
+        <ul>
+          <li>遺言書の本文のすべてを、<strong>遺言者本人が自書（手書き）</strong>しなければなりません</li>
+          <li>パソコンで作成して印刷したもの、誰かに代筆してもらったものは<strong>無効</strong>です</li>
+          <li>ボールペンやサインペンなど、消えにくい筆記具を使ってください</li>
+        </ul>
+      </div>
+      <div class="guide-box">
+        <h4>② 日付を正確に書くこと</h4>
+        <ul>
+          <li><strong>年・月・日</strong>を具体的に記載する必要があります</li>
+          <li>「令和○年○月○日」のように、特定できる形で書いてください</li>
+          <li><strong>NG例：</strong>「吉日」「下旬」「○月○日」（年がない）など</li>
+          <li>スタンプ印（日付印）を使うのも無効になります。必ず手書きで</li>
+        </ul>
+      </div>
+      <div class="guide-box">
+        <h4>③ 氏名を自分で書くこと</h4>
+        <ul>
+          <li>戸籍に記載されている<strong>フルネーム</strong>を手書きしてください</li>
+          <li>苗字だけ・名前だけ、ニックネーム、スタンプ印は原則として避けてください</li>
+        </ul>
+      </div>
+      <div class="guide-box">
+        <h4>④ 押印すること</h4>
+        <ul>
+          <li>認印でも実印でも<strong>OK</strong>です</li>
+          <li>シャチハタなどのスタンプ印は<strong>NG</strong>です</li>
+          <li>印影が薄い・欠けていると無効になる場合があるので、はっきり押してください</li>
+        </ul>
+      </div>
+      <div class="guide-box warning-box">
+        <h4>訂正・変更について</h4>
+        <ul>
+          <li>修正液・修正テープは<strong>使わないでください</strong></li>
+          <li>訂正する場合は、二重線で消し、その場所を指示して「訂正した」と付記し、<strong>署名と押印</strong>が必要です</li>
+          <li>内容を大きく変えたい場合は、新しく書き直す方が安全です</li>
+        </ul>
+      </div>
+      <div class="guide-box">
+        <h4>財産目録について</h4>
+        <ul>
+          <li>財産のリスト（財産目録）は、<strong>パソコン作成やコピーを添付してもOK</strong>です</li>
+          <li>ただし、すべてのページに<strong>署名と押印</strong>が必要です</li>
+          <li>両面印刷の場合は、両面に署名・押印してください</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <h2>手書き後のチェックリスト</h2>
+      <p>清書したら、以下を一つずつ確認してください。</p>
+      <div class="checklist">
+        <label><input type="checkbox"> 全文を自分の手で書いた（印刷・代筆ではない）</label>
+        <label><input type="checkbox"> 日付は「令和○年○月○日」と具体的に書いた</label>
+        <label><input type="checkbox"> 氏名は戸籍通りのフルネームで書いた</label>
+        <label><input type="checkbox"> 認印または実印を押した（シャチハタは使っていない）</label>
+        <label><input type="checkbox"> 修正液・修正テープは使っていない</label>
+        <label><input type="checkbox"> 財産目録を添付する場合は、各ページに署名・押印した</label>
+        <label><input type="checkbox"> 内容に矛盾や漏れがないか読み返した</label>
+      </div>
+    </div>
+  </section>
+
+
+  <section id="page-storage" class="hidden">
+    <div class="card">
+      <h2>遺言書の保管方法について</h2>
+      <p>遺言書を書いた後、どうやって大切に保管し、いざという時に家族に届けるか。いくつかの方法と工夫をまとめました。</p>
+
+      <div class="guide-box">
+        <h4>① 自宅で保管する場合</h4>
+        <p>封筒に入れて封印するのが実務上推奨されています。法律上の義務ではありませんが、以下の理由から望ましいです。</p>
+        <ul>
+          <li>遺言書の汚損・紛失を防ぐ</li>
+          <li>第三者による差し替えや書き加えを防ぎやすくする</li>
+          <li>発見した家族に「重要な書類である」と伝わる</li>
+        </ul>
+        <p>封筒の裏などに「遺言書」と書いておき、金庫や箪笥の引き出しなど、家族が整理する際に必ず目にする場所へ。</p>
+      </div>
+
+      <div class="guide-box">
+        <h4>② 法務局に預ける場合（自筆証書遺言保管制度）</h4>
+        <p>法務局に預けると紛失・改ざんの心配がなくなります。手数料は1通3,900円です。</p>
+        <ul>
+          <li>遺言書はホチキス止めせず、バラバラのまま提出</li>
+          <li>封筒は不要です</li>
+          <li>法務局がスキャナで読み取り、画像データも保管します</li>
+          <li>生前は遺言者本人しか閲覧できません</li>
+        </ul>
+      </div>
+
+      <div class="guide-box warning-box">
+        <h4>③ 法務局に預けた場合の「通知」の仕組み</h4>
+        <p>法務局に預けただけでは、自動的に家族に知らせてくれるわけではありません。2種類の通知があります。</p>
+        <ul>
+          <li><strong>指定者通知：</strong>申請時に最大3名まで指定できる人に、死亡確認後に通知が届きます。これは<strong>希望者のみ</strong>です。</li>
+          <li><strong>関係遺言書保管通知：</strong>相続人の誰かが法務局に閲覧請求をしたことがきっかけで、他の相続人にも通知が届きます。</li>
+        </ul>
+        <p><strong>重要：</strong>指定者通知を設定していないと、誰かが法務局に照会しない限り、遺言書が眠ったままになる可能性があります。</p>
+      </div>
+
+      <div class="guide-box">
+        <h4>④ 「手がかり」の工夫（オリエンテーリング方式）</h4>
+        <p>法務局に預けたことを家族に伝えるための、ちょっとした工夫です。</p>
+        <ul>
+          <li>白い封筒に「遺言書について」と書いておく</li>
+          <li>中に法務局の<strong>保管証のコピー</strong>を入れておく</li>
+          <li>「法務局に預けてあります」というメモを同封する</li>
+          <li>封筒の裏に保管番号・法務局名・問い合わせ先を書いておく</li>
+          <li>保険証券や通帳と一緒に置いておく</li>
+        </ul>
+        <p>これで家族が整理しているうちに必ず見つけて、法務局への照会がスムーズに行えます。</p>
+      </div>
+
+      <div class="guide-box">
+        <h4>⑤ 保管証のコピーを渡しておく</h4>
+        <p>法務局に預けると「保管証」が交付されます。このコピーを信頼できる家族や友人に渡しておくことも有効です。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>保管方法の比較</h2>
+      <table style="width:100%;border-collapse:collapse;margin-top:1rem;">
+        <thead>
+          <tr style="border-bottom:2px solid var(--accent);">
+            <th style="text-align:left;padding:0.6rem;">項目</th>
+            <th style="text-align:left;padding:0.6rem;">自宅保管</th>
+            <th style="text-align:left;padding:0.6rem;">法務局保管</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid var(--line);">
+            <td style="padding:0.6rem;">費用</td>
+            <td style="padding:0.6rem;">不要</td>
+            <td style="padding:0.6rem;">1通3,900円</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--line);">
+            <td style="padding:0.6rem;">紛失リスク</td>
+            <td style="padding:0.6rem;">あり</td>
+            <td style="padding:0.6rem;">なし</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--line);">
+            <td style="padding:0.6rem;">改ざんリスク</td>
+            <td style="padding:0.6rem;">あり</td>
+            <td style="padding:0.6rem;">なし</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--line);">
+            <td style="padding:0.6rem;">死後の通知</td>
+            <td style="padding:0.6rem;">なし（自分で伝える）</td>
+            <td style="padding:0.6rem;">指定者通知＋連鎖通知</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--line);">
+            <td style="padding:0.6rem;">封筒の必要性</td>
+            <td style="padding:0.6rem;">封印しておくと望ましい</td>
+            <td style="padding:0.6rem;">不要（バラバラで提出）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <footer class="no-print">
+    <p>このアプリは下書き作成支援ツールです。法律上の効力を保証するものではありません。<br>詳しくは法務局や専門家にご相談ください。</p>
+  </footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
