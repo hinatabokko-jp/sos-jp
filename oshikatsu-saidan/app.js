@@ -5,29 +5,22 @@ const STORAGE_CURRENT = 'oshi_altar_current';
 
 let slots = [];
 let currentSlotId = null;
-let currentTemplate = 'live';
-let currentFrame = 'acrylic';
 let zIndexCounter = 10;
 let selectedIds = new Set();
 let itemIdToFile = {};
 let bgImageBase64 = '';
 let gradSettings = { color1: '#f5f5fa', color2: '#e8e8f0', color3: '#d4d4e0', angle: 135, midPos: 50 };
-let isFullscreen = false;
 
 const appRoot = document.getElementById('appRoot');
 const sidebar = document.getElementById('sidebar');
 const fullscreenToggle = document.getElementById('fullscreenToggle');
 const altarStage = document.getElementById('altarStage');
 const itemsLayer = document.getElementById('itemsLayer');
-const effectsLayer = document.getElementById('effectsLayer');
 const bgImageLayer = document.getElementById('bgImageLayer');
-const stageLights = document.getElementById('stageLights');
-const churchRays = document.getElementById('churchRays');
-const modernGlow = document.getElementById('modernGlow');
 const selectionSection = document.getElementById('selectionSection');
 const selCount = document.getElementById('selCount');
 
-/* ========== SNOW風 ボトムナビ ========== */
+/* ========== ボトムナビ ========== */
 const bottomNav = document.getElementById('bottomNav');
 const bottomSheet = document.getElementById('bottomSheet');
 const bottomSheetOverlay = document.getElementById('bottomSheetOverlay');
@@ -37,35 +30,22 @@ const bottomSheetClose = document.getElementById('bottomSheetClose');
 
 const sectionTitles = {
   altar: '📋 マイ祭壇',
-  template: '🎨 祭壇の雰囲気',
-  color: '🎨 推しカラー',
+  grad: '🎨 背景グラデーションを編集',
   bg: '🏞️ 背景画像',
-  add: '🖼 画像を挿入',
-  effect: '✨ 演出',
-  more: '⚙️ その他の設定'
+  add: '🖼 画像を挿入'
 };
 
 function openBottomSheet(targetKey) {
   const isMobile = window.innerWidth <= 768;
   if (!isMobile) return;
 
-  let content = '';
-  if (targetKey === 'more') {
-    const moreSections = ['color', 'bg'];
-    moreSections.forEach(key => {
-      const sec = sidebar.querySelector(`[data-section="${key}"]`);
-      if (sec) content += sec.outerHTML;
-    });
-    bottomSheetTitle.textContent = '⚙️ その他の設定';
-  } else {
-    const sec = sidebar.querySelector(`[data-section="${targetKey}"]`);
-    if (sec) {
-      content = sec.outerHTML;
-      bottomSheetTitle.textContent = sectionTitles[targetKey] || 'メニュー';
-    }
+  const sec = sidebar.querySelector(`[data-section="${targetKey}"]`);
+  if (sec) {
+    bottomSheetBody.innerHTML = sec.outerHTML;
+    bottomSheetTitle.textContent = sectionTitles[targetKey] || 'メニュー';
   }
 
-  bottomSheetBody.innerHTML = content;
+  bottomSheetBody.innerHTML = sec ? sec.outerHTML : '';
   rebindMobileInputs();
   bottomSheetOverlay.classList.add('active');
   bottomSheet.classList.add('active');
@@ -82,12 +62,6 @@ function closeBottomSheet() {
 }
 
 function rebindMobileInputs() {
-  const oshi = bottomSheetBody.querySelector('#oshiColor');
-  if (oshi) oshi.addEventListener('input', () => { updateColors(); autoSave(); });
-
-  const sub = bottomSheetBody.querySelector('#subColor');
-  if (sub) sub.addEventListener('input', autoSave);
-
   const bgUp = bottomSheetBody.querySelector('#bgImageUpload');
   if (bgUp) bgUp.addEventListener('change', async (e) => {
     const file = e.target.files[0]; if (!file) return;
@@ -113,23 +87,6 @@ function rebindMobileInputs() {
   const imgUp = bottomSheetBody.querySelector('#imageUpload');
   if (imgUp) imgUp.addEventListener('change', handleImageUpload);
 
-  const extraToggle = bottomSheetBody.querySelector('#extraToggle');
-  if (extraToggle) extraToggle.addEventListener('change', (e) => { updateExtraEffects(); autoSave(); });
-
-  const templateBtns = bottomSheetBody.querySelectorAll('.template-btn');
-  templateBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.template-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active'); currentTemplate = btn.dataset.template;
-      altarStage.className = 'altar-stage ' + currentTemplate;
-      updateExtraEffects();
-      const gradBtn = document.getElementById('gradEditBtn');
-      if (gradBtn) gradBtn.classList.toggle('hidden', currentTemplate !== 'modern');
-      autoSave();
-    });
-  });
-
-  // モバイル用のグラデーション編集ボタンを再バインド
   const mobileGradBtn = bottomSheetBody.querySelector('#gradEditBtn');
   if (mobileGradBtn) {
     mobileGradBtn.addEventListener('click', () => {
@@ -183,14 +140,19 @@ bottomSheetOverlay.addEventListener('click', closeBottomSheet);
 
 /* ========== 全画面ボタン（□ / ✕） ========== */
 fullscreenToggle.addEventListener('click', () => {
-  isFullscreen = !isFullscreen;
+  const isFullscreen = !document.body.classList.contains('fs-mode');
   if (isFullscreen) {
     sidebar.classList.add('hidden');
     appRoot.classList.add('fullscreen');
+    document.body.classList.add('fs-mode');
+    bottomNav.classList.add('hidden');
+    closeBottomSheet();
     fullscreenToggle.textContent = '✕';
   } else {
     sidebar.classList.remove('hidden');
     appRoot.classList.remove('fullscreen');
+    document.body.classList.remove('fs-mode');
+    bottomNav.classList.remove('hidden');
     fullscreenToggle.textContent = '□';
   }
 });
@@ -455,11 +417,7 @@ function createSlot(name) {
     id: 'slot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
     name: name || '無名の祭壇',
     data: {
-      version: 9,
-      template: 'live', frame: 'acrylic',
-      oshiColor: '#ff6b9d', subColor: '#ffd93d',
-      frameColor: '#ff6b9d', frameWidth: 2,
-      extra: true,
+      version: 10,
       bgImage: '', bgImageEnabled: false,
       gradSettings: { color1: '#f5f5fa', color2: '#e8e8f0', color3: '#d4d4e0', angle: 135, midPos: 50 },
       items: []
@@ -498,10 +456,7 @@ function saveCurrentSlot() {
     });
   }
   slot.data = {
-    version: 9, template: currentTemplate, frame: 'none',
-    oshiColor: document.getElementById('oshiColor').value,
-    subColor: document.getElementById('subColor').value,
-    extra: document.getElementById('extraToggle').checked,
+    version: 10,
     bgImage: bgImageBase64, bgImageEnabled: bgImageLayer.classList.contains('active'),
     gradSettings: { ...gradSettings }, items
   };
@@ -567,24 +522,11 @@ document.getElementById('addSlotBtn').addEventListener('click', () => {
 async function loadSlot(slotId) {
   const slot = slots.find(s => s.id === slotId); if (!slot) return;
   const data = slot.data || {};
-  itemsLayer.innerHTML = ''; effectsLayer.innerHTML = '';
+  itemsLayer.innerHTML = '';
   itemIdToFile = {}; selectedIds.clear(); updateSelectionUI();
-
-  currentTemplate = data.template || 'live'; currentFrame = data.frame || 'none';
-  document.querySelectorAll('.template-btn').forEach(b => b.classList.toggle('active', b.dataset.template === currentTemplate));
-  document.querySelectorAll('.frame-btn').forEach(b => b.classList.toggle('active', b.dataset.frame === currentFrame));
-  altarStage.className = 'altar-stage ' + currentTemplate;
-
-  document.getElementById('oshiColor').value = data.oshiColor || '#ff6b9d';
-  document.getElementById('subColor').value = data.subColor || '#ffd93d';
-  updateColors();
-
-  document.getElementById('extraToggle').checked = data.extra !== false;
-  updateExtraEffects();
 
   gradSettings = data.gradSettings || { color1: '#f5f5fa', color2: '#e8e8f0', color3: '#d4d4e0', angle: 135, midPos: 50 };
   updateModernGradient(); updateGradModalInputs();
-  document.getElementById('gradEditBtn').classList.toggle('hidden', currentTemplate !== 'modern');
 
   bgImageBase64 = data.bgImage || '';
   if (bgImageBase64) {
@@ -713,9 +655,7 @@ function updateSelectionUI() {
 }
 
 altarStage.addEventListener('click', (e) => {
-  if (e.target === altarStage || e.target === itemsLayer || e.target === effectsLayer ||
-      e.target.classList.contains('church-rays') ||
-      e.target.classList.contains('modern-glow') || e.target.id === 'templateBg' || e.target.id === 'bgImageLayer') {
+  if (e.target === altarStage || e.target === itemsLayer || e.target.id === 'bgImageLayer') {
     selectedIds.clear();
     document.querySelectorAll('.altar-item.selected, .altar-item.multi-selected').forEach(el => {
       el.classList.remove('selected', 'multi-selected');
@@ -894,25 +834,6 @@ function applySizeToSelection() {
 document.getElementById('selWidth').addEventListener('change', applySizeToSelection);
 document.getElementById('selHeight').addEventListener('change', applySizeToSelection);
 
-/* ========== テンプレート ========== */
-document.querySelectorAll('.template-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.template-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active'); currentTemplate = btn.dataset.template;
-    altarStage.className = 'altar-stage ' + currentTemplate;
-    updateExtraEffects();
-    document.getElementById('gradEditBtn').classList.toggle('hidden', currentTemplate !== 'modern');
-    autoSave();
-  });
-});
-
-function updateColors() {
-  document.documentElement.style.setProperty('--oshi-color', document.getElementById('oshiColor').value);
-}
-
-document.getElementById('oshiColor').addEventListener('input', () => { updateColors(); autoSave(); });
-document.getElementById('subColor').addEventListener('input', autoSave);
-
 /* ========== 背景画像 ========== */
 document.getElementById('bgImageUpload').addEventListener('change', async (e) => {
   const file = e.target.files[0]; if (!file) return;
@@ -930,35 +851,6 @@ document.getElementById('clearBgBtn').addEventListener('click', () => {
   bgImageBase64 = ''; bgImageLayer.style.backgroundImage = ''; bgImageLayer.classList.remove('active');
   document.getElementById('bgImageToggle').checked = false; autoSave();
 });
-
-/* ========== テンプレート専用演出 ========== */
-document.getElementById('extraToggle').addEventListener('change', (e) => { updateExtraEffects(); autoSave(); });
-function updateExtraEffects() {
-  const on = document.getElementById('extraToggle').checked;
-  stageLights.classList.toggle('on', on && currentTemplate === 'live');
-  churchRays.classList.toggle('on', on && currentTemplate === 'church');
-  modernGlow.classList.toggle('on', on && currentTemplate === 'modern');
-  effectsLayer.querySelectorAll('.sakura-petal').forEach(el => el.remove());
-  if (on && currentTemplate === 'japanese') {
-    for (let i = 0; i < 15; i++) {
-      const petal = document.createElement('div'); petal.className = 'sakura-petal';
-      petal.style.left = Math.random() * 100 + '%';
-      petal.style.animationDuration = (5 + Math.random() * 7) + 's';
-      petal.style.animationDelay = Math.random() * 5 + 's';
-      petal.style.width = (8 + Math.random() * 8) + 'px'; petal.style.height = petal.style.width;
-      effectsLayer.appendChild(petal);
-    }
-  }
-  effectsLayer.querySelectorAll('.star-dot').forEach(el => el.remove());
-  if (on && currentTemplate === 'dream') {
-    for (let i = 0; i < 40; i++) {
-      const star = document.createElement('div'); star.className = 'star-dot';
-      star.style.left = Math.random() * 100 + '%'; star.style.top = Math.random() * 100 + '%';
-      star.style.animationDelay = Math.random() * 3 + 's'; star.style.animationDuration = (2 + Math.random() * 3) + 's';
-      effectsLayer.appendChild(star);
-    }
-  }
-}
 
 /* ========== アイテム追加 ========== */
 async function handleImageUpload(e) {
@@ -1088,10 +980,9 @@ function setupResize(handle, item, media, dir) {
 /* ========== クリア ========== */
 function clearAltar() {
   if (!confirm('この祭壇の内容をすべて消去しますか？')) return;
-  itemsLayer.innerHTML = ''; effectsLayer.innerHTML = ''; itemIdToFile = {};
+  itemsLayer.innerHTML = ''; itemIdToFile = {};
   selectedIds.clear(); updateSelectionUI();
-  document.getElementById('extraToggle').checked = true;
-  updateExtraEffects(); autoSave();
+  autoSave();
 }
 document.getElementById('clearBtn').addEventListener('click', clearAltar);
 
@@ -1132,14 +1023,9 @@ async function buildFullSaveData() {
     });
   }
   return {
-    version: 9,
+    version: 10,
     exportDate: new Date().toISOString(),
     slotName: slot.name,
-    template: currentTemplate,
-    frame: 'none',
-    oshiColor: document.getElementById('oshiColor').value,
-    subColor: document.getElementById('subColor').value,
-    extra: document.getElementById('extraToggle').checked,
     bgImage: bgImageBase64,
     bgImageEnabled: bgImageLayer.classList.contains('active'),
     gradSettings: { ...gradSettings },
@@ -1165,10 +1051,7 @@ async function handleJsonLoad(e) {
         if (item.src) itemIdToFile[item.id] = item.src;
       }
       slot.data = {
-        version: data.version || 9,
-        template: data.template, frame: 'none',
-        oshiColor: data.oshiColor, subColor: data.subColor,
-        extra: data.extra,
+        version: data.version || 10,
         bgImage: data.bgImage, bgImageEnabled: data.bgImageEnabled,
         gradSettings: data.gradSettings || { color1: '#f5f5fa', color2: '#e8e8f0', color3: '#d4d4e0', angle: 135, midPos: 50 },
         items: data.items || []
