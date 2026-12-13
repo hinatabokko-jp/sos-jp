@@ -119,27 +119,9 @@
         </div>
       </div>
     </div>
-    <div class="section" data-section="template">
-      <div class="section-title">🎨 祭壇の雰囲気</div>
-      <div class="template-grid">
-        <button class="template-btn" data-template="modern">シンプルモダン</button>
-        <button class="template-btn active" data-template="live">ライブ会場風</button>
-        <button class="template-btn" data-template="church">教会風</button>
-        <button class="template-btn" data-template="japanese">和風</button>
-        <button class="template-btn" data-template="dream">夢幻</button>
-      </div>
-      <button class="grad-edit-btn hidden" id="gradEditBtn">🎨 背景グラデーションを編集</button>
-    </div>
-    <div class="section" data-section="color">
-      <div class="section-title">🎨 推しカラー</div>
-      <div class="color-row">
-        <label>メインカラー</label>
-        <input type="color" id="oshiColor" value="#ff6b9d">
-      </div>
-      <div class="color-row">
-        <label>サブカラー</label>
-        <input type="color" id="subColor" value="#ffd93d">
-      </div>
+    <div class="section" data-section="grad">
+      <div class="section-title">🎨 背景グラデーションを編集</div>
+      <button class="grad-edit-btn" id="gradEditBtn">🎨 背景グラデーションを編集</button>
     </div>
     <div class="section" data-section="bg">
       <div class="section-title">🏞️ 背景画像</div>
@@ -163,16 +145,6 @@
         <div class="file-label">タップして写真や動画を選ぶ<br><small>（複数選択OK）</small></div>
       </div>
     </div>
-    <div class="section" data-section="effect">
-      <div class="section-title">✨ 演出</div>
-      <div class="toggle-row">
-        <span>テンプレート専用演出</span>
-        <label class="toggle-switch">
-          <input type="checkbox" id="extraToggle" checked>
-          <span class="slider-switch"></span>
-        </label>
-      </div>
-    </div>
     <button class="clear-btn" id="clearBtn">この祭壇をクリア</button>
     <p class="hint">
       💡 Shift+クリックで複数選択できます<br>
@@ -182,17 +154,8 @@
   </aside>
 
   <main class="main" id="mainArea">
-    <div class="altar-stage live" id="altarStage">
+    <div class="altar-stage" id="altarStage">
       <div class="bg-image-layer" id="bgImageLayer"></div>
-      <div class="template-bg" id="templateBg"></div>
-      <div class="stage-lights on" id="stageLights">
-        <div class="light-beam"></div>
-        <div class="light-beam"></div>
-        <div class="light-beam"></div>
-      </div>
-      <div class="church-rays on" id="churchRays"></div>
-      <div class="modern-glow on" id="modernGlow"></div>
-      <div id="effectsLayer"></div>
       <div id="itemsLayer"></div>
     </div>
   </main>
@@ -203,10 +166,9 @@
 <nav class="bottom-nav" id="bottomNav">
   <ul class="bottom-nav-list">
     <li><button class="bottom-nav-item" data-target="altar"><span class="nav-icon">📋</span><span class="nav-label">マイ祭壇</span></button></li>
-    <li><button class="bottom-nav-item" data-target="template"><span class="nav-icon">🎨</span><span class="nav-label">雰囲気</span></button></li>
+    <li><button class="bottom-nav-item" data-target="grad"><span class="nav-icon">🎨</span><span class="nav-label">グラデーション</span></button></li>
+    <li><button class="bottom-nav-item" data-target="bg"><span class="nav-icon">🏞️</span><span class="nav-label">背景画像</span></button></li>
     <li><button class="bottom-nav-item" data-target="add"><span class="nav-icon">🖼</span><span class="nav-label">挿入</span></button></li>
-    <li><button class="bottom-nav-item" data-target="effect"><span class="nav-icon">✨</span><span class="nav-label">演出</span></button></li>
-    <li><button class="bottom-nav-item" data-target="more"><span class="nav-icon">⚙️</span><span class="nav-label">その他</span></button></li>
   </ul>
 </nav>
 
