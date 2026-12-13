@@ -7,6 +7,12 @@ let slots = [];
 let currentSlotId = null;
 let zIndexCounter = 10;
 let selectedIds = new Set();
+let isPinching = false;
+let pinchState = null;
+let stageScale = 1;
+let stagePanX = 0;
+let stagePanY = 0;
+
 let itemIdToFile = {};
 let bgImageBase64 = '';
 let gradSettings = { color1: '#f5f5fa', color2: '#e8e8f0', color3: '#d4d4e0', angle: 135, midPos: 50 };
@@ -400,6 +406,78 @@ function setupCropDrag() {
   wrap.addEventListener('touchstart', onDown, { passive: false });
 }
 setupCropDrag();
+
+
+function updateStageTransform() {
+  const t = `translate(${stagePanX}px, ${stagePanY}px) scale(${stageScale})`;
+  itemsLayer.style.transform = t;
+  itemsLayer.style.transformOrigin = '0 0';
+  bgImageLayer.style.transform = t;
+  bgImageLayer.style.transformOrigin = '0 0';
+}
+
+/* ========== キャンバス ピンチズーム・パン ========== */
+function initStageGesture() {
+  altarStage.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      // 2本指でキャンバス操作開始
+      if (e.target.closest('.altar-item')) {
+        // アイテム上でも2本指ならキャンバス操作を優先
+      }
+      isPinching = true;
+      const t0 = e.touches[0];
+      const t1 = e.touches[1];
+      const dx = t0.clientX - t1.clientX;
+      const dy = t0.clientY - t1.clientY;
+      pinchState = {
+        startDist: Math.hypot(dx, dy),
+        startScale: stageScale,
+        startPanX: stagePanX,
+        startPanY: stagePanY,
+        startCenterX: (t0.clientX + t1.clientX) / 2,
+        startCenterY: (t0.clientY + t1.clientY) / 2
+      };
+    }
+  }, { passive: false });
+
+  altarStage.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && pinchState) {
+      e.preventDefault();
+      const t0 = e.touches[0];
+      const t1 = e.touches[1];
+      const dx = t0.clientX - t1.clientX;
+      const dy = t0.clientY - t1.clientY;
+      const dist = Math.hypot(dx, dy);
+      const centerX = (t0.clientX + t1.clientX) / 2;
+      const centerY = (t0.clientY + t1.clientY) / 2;
+
+      const newScale = Math.min(Math.max(0.5, pinchState.startScale * (dist / pinchState.startDist)), 5);
+      stageScale = newScale;
+      stagePanX = pinchState.startPanX + (centerX - pinchState.startCenterX);
+      stagePanY = pinchState.startPanY + (centerY - pinchState.startCenterY);
+      updateStageTransform();
+    }
+  }, { passive: false });
+
+  const onTouchEnd = () => {
+    if (isPinching && event.touches.length < 2) {
+      isPinching = false;
+      pinchState = null;
+    }
+  };
+  altarStage.addEventListener('touchend', onTouchEnd);
+  altarStage.addEventListener('touchcancel', onTouchEnd);
+
+  // PC用: Ctrl/Cmd + ホイールでズーム
+  altarStage.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      const delta = e.deltaY > 0 ? 0.9 : 1.1;
+      stageScale = Math.min(Math.max(0.5, stageScale * delta), 5);
+      updateStageTransform();
+    }
+  }, { passive: false });
+}
 
 /* ========== 初期化 ========== */
 function initStorage() {
@@ -890,6 +968,7 @@ document.getElementById('imageUpload').addEventListener('change', handleImageUpl
 function setupDrag(el) {
   let startX, startY, initLeft, initTop; let isDragging = false;
   const onDown = (e) => {
+    if (isPinching) return;
     if (e.target.closest('.item-toolbar')) return;
     if (e.target.classList.contains('resize-handle')) return;
 
@@ -906,9 +985,10 @@ function setupDrag(el) {
     isDragging = true; el.style.cursor = 'grabbing';
 
     const onMove = (ev) => {
-      if (!isDragging) return; ev.preventDefault();
+      if (!isDragging || isPinching) return; ev.preventDefault();
       const evtt = ev.touches ? ev.touches[0] : ev;
-      const dx = evtt.clientX - startX; const dy = evtt.clientY - startY;
+      const dx = (evtt.clientX - startX) / stageScale;
+      const dy = (evtt.clientY - startY) / stageScale;
       if (selectedIds.size > 1 && selectedIds.has(el.dataset.id)) {
         selectedIds.forEach(sid => {
           const sItem = document.querySelector(`.altar-item[data-id="${sid}"]`);
@@ -946,6 +1026,7 @@ function setupDrag(el) {
 function setupResize(handle, item, media, dir) {
   let startX, startY, startW, startH, startL, startT, ratio;
   const onDown = (e) => {
+    if (isPinching) return;
     e.preventDefault(); e.stopPropagation();
     const evt = e.touches ? e.touches[0] : e;
     startX = evt.clientX; startY = evt.clientY;
@@ -953,8 +1034,10 @@ function setupResize(handle, item, media, dir) {
     startL = item.offsetLeft; startT = item.offsetTop;
     ratio = startW / startH; selectItem(item.dataset.id, false);
     const onMove = (ev) => {
+      if (isPinching) return;
       const evtt = ev.touches ? ev.touches[0] : ev;
-      const dx = evtt.clientX - startX; const dy = evtt.clientY - startY;
+      const dx = (evtt.clientX - startX) / stageScale;
+      const dy = (evtt.clientY - startY) / stageScale;
       let newW = startW, newH = startH, newL = startL, newT = startT;
       if (dir.includes('e')) newW = Math.max(50, startW + dx);
       if (dir.includes('w')) { newW = Math.max(50, startW - dx); newL = startL + (startW - newW); }
@@ -1177,5 +1260,13 @@ document.getElementById('floatClose').addEventListener('click', () => {
   document.getElementById('selectionSection').classList.remove('active');
 });
 
+
+/* ========== キャンバスビューリセット ========== */
+document.getElementById('resetViewBtn').addEventListener('click', () => {
+  stageScale = 1; stagePanX = 0; stagePanY = 0;
+  updateStageTransform();
+});
 /* ========== 初期化実行 ========== */
+initStageGesture();
 initStorage();
+updateStageTransform();
