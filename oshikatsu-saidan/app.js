@@ -21,7 +21,6 @@ const altarStage = document.getElementById('altarStage');
 const itemsLayer = document.getElementById('itemsLayer');
 const effectsLayer = document.getElementById('effectsLayer');
 const bgImageLayer = document.getElementById('bgImageLayer');
-const spotlightOverlay = document.getElementById('spotlightOverlay');
 const stageLights = document.getElementById('stageLights');
 const churchRays = document.getElementById('churchRays');
 const modernGlow = document.getElementById('modernGlow');
@@ -41,7 +40,7 @@ const sectionTitles = {
   template: '🎨 祭壇の雰囲気',
   color: '🎨 推しカラー',
   bg: '🏞️ 背景画像',
-  add: '🖼 推しを配置',
+  add: '🖼 画像を挿入',
   effect: '✨ 演出',
   more: '⚙️ その他の設定'
 };
@@ -114,16 +113,6 @@ function rebindMobileInputs() {
   const imgUp = bottomSheetBody.querySelector('#imageUpload');
   if (imgUp) imgUp.addEventListener('change', handleImageUpload);
 
-  const sparkToggle = bottomSheetBody.querySelector('#sparkleToggle');
-  if (sparkToggle) sparkToggle.addEventListener('change', (e) => {
-    e.target.checked ? startSparkles() : stopSparkles(); autoSave();
-  });
-
-  const spotToggle = bottomSheetBody.querySelector('#spotlightToggle');
-  if (spotToggle) spotToggle.addEventListener('change', (e) => {
-    spotlightOverlay.classList.toggle('on', e.target.checked); autoSave();
-  });
-
   const extraToggle = bottomSheetBody.querySelector('#extraToggle');
   if (extraToggle) extraToggle.addEventListener('change', (e) => { updateExtraEffects(); autoSave(); });
 
@@ -134,10 +123,20 @@ function rebindMobileInputs() {
       btn.classList.add('active'); currentTemplate = btn.dataset.template;
       altarStage.className = 'altar-stage ' + currentTemplate;
       updateExtraEffects();
-      document.getElementById('gradEditBtn').classList.toggle('hidden', currentTemplate !== 'modern');
+      const gradBtn = document.getElementById('gradEditBtn');
+      if (gradBtn) gradBtn.classList.toggle('hidden', currentTemplate !== 'modern');
       autoSave();
     });
   });
+
+  // モバイル用のグラデーション編集ボタンを再バインド
+  const mobileGradBtn = bottomSheetBody.querySelector('#gradEditBtn');
+  if (mobileGradBtn) {
+    mobileGradBtn.addEventListener('click', () => {
+      updateGradModalInputs();
+      gradModal.classList.add('active');
+    });
+  }
 
   const newSlot = bottomSheetBody.querySelector('#newSlotName');
   const addSlot = bottomSheetBody.querySelector('#addSlotBtn');
@@ -460,7 +459,7 @@ function createSlot(name) {
       template: 'live', frame: 'acrylic',
       oshiColor: '#ff6b9d', subColor: '#ffd93d',
       frameColor: '#ff6b9d', frameWidth: 2,
-      sparkle: false, spotlight: false, extra: true,
+      extra: true,
       bgImage: '', bgImageEnabled: false,
       gradSettings: { color1: '#f5f5fa', color2: '#e8e8f0', color3: '#d4d4e0', angle: 135, midPos: 50 },
       items: []
@@ -502,8 +501,6 @@ function saveCurrentSlot() {
     version: 9, template: currentTemplate, frame: 'none',
     oshiColor: document.getElementById('oshiColor').value,
     subColor: document.getElementById('subColor').value,
-    sparkle: document.getElementById('sparkleToggle').checked,
-    spotlight: document.getElementById('spotlightToggle').checked,
     extra: document.getElementById('extraToggle').checked,
     bgImage: bgImageBase64, bgImageEnabled: bgImageLayer.classList.contains('active'),
     gradSettings: { ...gradSettings }, items
@@ -571,7 +568,7 @@ async function loadSlot(slotId) {
   const slot = slots.find(s => s.id === slotId); if (!slot) return;
   const data = slot.data || {};
   itemsLayer.innerHTML = ''; effectsLayer.innerHTML = '';
-  itemIdToFile = {}; stopSparkles(); selectedIds.clear(); updateSelectionUI();
+  itemIdToFile = {}; selectedIds.clear(); updateSelectionUI();
 
   currentTemplate = data.template || 'live'; currentFrame = data.frame || 'none';
   document.querySelectorAll('.template-btn').forEach(b => b.classList.toggle('active', b.dataset.template === currentTemplate));
@@ -582,11 +579,8 @@ async function loadSlot(slotId) {
   document.getElementById('subColor').value = data.subColor || '#ffd93d';
   updateColors();
 
-  document.getElementById('sparkleToggle').checked = data.sparkle || false;
-  document.getElementById('spotlightToggle').checked = data.spotlight || false;
   document.getElementById('extraToggle').checked = data.extra !== false;
-  spotlightOverlay.classList.toggle('on', data.spotlight || false);
-  updateExtraEffects(); if (data.sparkle) startSparkles();
+  updateExtraEffects();
 
   gradSettings = data.gradSettings || { color1: '#f5f5fa', color2: '#e8e8f0', color3: '#d4d4e0', angle: 135, midPos: 50 };
   updateModernGradient(); updateGradModalInputs();
@@ -720,7 +714,7 @@ function updateSelectionUI() {
 
 altarStage.addEventListener('click', (e) => {
   if (e.target === altarStage || e.target === itemsLayer || e.target === effectsLayer ||
-      e.target.classList.contains('spotlight-overlay') || e.target.classList.contains('church-rays') ||
+      e.target.classList.contains('church-rays') ||
       e.target.classList.contains('modern-glow') || e.target.id === 'templateBg' || e.target.id === 'bgImageLayer') {
     selectedIds.clear();
     document.querySelectorAll('.altar-item.selected, .altar-item.multi-selected').forEach(el => {
@@ -937,43 +931,6 @@ document.getElementById('clearBgBtn').addEventListener('click', () => {
   document.getElementById('bgImageToggle').checked = false; autoSave();
 });
 
-/* ========== スポットライト ========== */
-document.getElementById('spotlightToggle').addEventListener('change', (e) => {
-  spotlightOverlay.classList.toggle('on', e.target.checked); autoSave();
-});
-altarStage.addEventListener('mousemove', (e) => {
-  if (!document.getElementById('spotlightToggle').checked) return;
-  const rect = altarStage.getBoundingClientRect();
-  const x = ((e.clientX - rect.left) / rect.width) * 100;
-  const y = ((e.clientY - rect.top) / rect.height) * 100;
-  spotlightOverlay.style.background = `radial-gradient(circle at ${x}% ${y}%, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.05) 20%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.92) 100%)`;
-});
-altarStage.addEventListener('touchmove', (e) => {
-  if (!document.getElementById('spotlightToggle').checked) return;
-  const rect = altarStage.getBoundingClientRect(); const touch = e.touches[0];
-  const x = ((touch.clientX - rect.left) / rect.width) * 100;
-  const y = ((touch.clientY - rect.top) / rect.height) * 100;
-  spotlightOverlay.style.background = `radial-gradient(circle at ${x}% ${y}%, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.05) 20%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.92) 100%)`;
-}, { passive: true });
-
-/* ========== キラキラ ========== */
-let sparkleInterval = null;
-document.getElementById('sparkleToggle').addEventListener('change', (e) => {
-  e.target.checked ? startSparkles() : stopSparkles(); autoSave();
-});
-function startSparkles() {
-  stopSparkles();
-  sparkleInterval = setInterval(() => {
-    const sparkle = document.createElement('div'); sparkle.className = 'sparkle';
-    sparkle.style.left = Math.random() * 100 + '%'; sparkle.style.top = Math.random() * 100 + '%';
-    sparkle.style.animationDelay = Math.random() * 2 + 's';
-    sparkle.style.animationDuration = (1.5 + Math.random() * 2) + 's';
-    const size = 4 + Math.random() * 6; sparkle.style.width = size + 'px'; sparkle.style.height = size + 'px';
-    effectsLayer.appendChild(sparkle); setTimeout(() => sparkle.remove(), 4000);
-  }, 300);
-}
-function stopSparkles() { if (sparkleInterval) clearInterval(sparkleInterval); effectsLayer.querySelectorAll('.sparkle').forEach(el => el.remove()); }
-
 /* ========== テンプレート専用演出 ========== */
 document.getElementById('extraToggle').addEventListener('change', (e) => { updateExtraEffects(); autoSave(); });
 function updateExtraEffects() {
@@ -985,7 +942,8 @@ function updateExtraEffects() {
   if (on && currentTemplate === 'japanese') {
     for (let i = 0; i < 15; i++) {
       const petal = document.createElement('div'); petal.className = 'sakura-petal';
-      petal.style.left = Math.random() * 100 + '%'; petal.style.animationDuration = (5 + Math.random() * 7) + 's';
+      petal.style.left = Math.random() * 100 + '%';
+      petal.style.animationDuration = (5 + Math.random() * 7) + 's';
       petal.style.animationDelay = Math.random() * 5 + 's';
       petal.style.width = (8 + Math.random() * 8) + 'px'; petal.style.height = petal.style.width;
       effectsLayer.appendChild(petal);
@@ -1131,11 +1089,9 @@ function setupResize(handle, item, media, dir) {
 function clearAltar() {
   if (!confirm('この祭壇の内容をすべて消去しますか？')) return;
   itemsLayer.innerHTML = ''; effectsLayer.innerHTML = ''; itemIdToFile = {};
-  stopSparkles(); selectedIds.clear(); updateSelectionUI();
-  document.getElementById('sparkleToggle').checked = false;
-  document.getElementById('spotlightToggle').checked = false;
+  selectedIds.clear(); updateSelectionUI();
   document.getElementById('extraToggle').checked = true;
-  spotlightOverlay.classList.remove('on'); updateExtraEffects(); autoSave();
+  updateExtraEffects(); autoSave();
 }
 document.getElementById('clearBtn').addEventListener('click', clearAltar);
 
@@ -1183,8 +1139,6 @@ async function buildFullSaveData() {
     frame: 'none',
     oshiColor: document.getElementById('oshiColor').value,
     subColor: document.getElementById('subColor').value,
-    sparkle: document.getElementById('sparkleToggle').checked,
-    spotlight: document.getElementById('spotlightToggle').checked,
     extra: document.getElementById('extraToggle').checked,
     bgImage: bgImageBase64,
     bgImageEnabled: bgImageLayer.classList.contains('active'),
@@ -1214,7 +1168,7 @@ async function handleJsonLoad(e) {
         version: data.version || 9,
         template: data.template, frame: 'none',
         oshiColor: data.oshiColor, subColor: data.subColor,
-        sparkle: data.sparkle, spotlight: data.spotlight, extra: data.extra,
+        extra: data.extra,
         bgImage: data.bgImage, bgImageEnabled: data.bgImageEnabled,
         gradSettings: data.gradSettings || { color1: '#f5f5fa', color2: '#e8e8f0', color3: '#d4d4e0', angle: 135, midPos: 50 },
         items: data.items || []
