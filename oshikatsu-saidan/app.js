@@ -569,7 +569,7 @@ function saveCurrentSlot() {
     const frameMatch = item.className.match(/frame-(\w+)/);
     items.push({
       id: item.dataset.id, type: isVideo ? 'video' : 'image',
-      src: '',
+      src: itemIdToFile[item.dataset.id] || '',,
       x: item.style.left, y: item.style.top,
       width: media.style.width || media.offsetWidth + 'px',
       height: media.style.height || media.offsetHeight + 'px',
@@ -651,6 +651,11 @@ async function loadSlot(slotId) {
   const data = slot.data || {};
   itemsLayer.innerHTML = '';
   itemIdToFile = {}; selectedIds.clear(); updateSelectionUI();
+
+  // 画像・動画データを復元
+  for (const item of (data.items || [])) {
+    if (item.src) itemIdToFile[item.id] = item.src;
+  }
 
   gradSettings = data.gradSettings || { color1: '#f5f5fa', color2: '#e8e8f0', color3: '#d4d4e0', angle: 135, midPos: 50 };
   updateModernGradient(); updateGradModalInputs();
