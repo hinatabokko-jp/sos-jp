@@ -700,6 +700,14 @@ async function restoreItem(itemData) {
   if (itemData.frameColor) item.dataset.frameColor = itemData.frameColor;
   if (itemData.frameWidth) item.dataset.frameWidth = itemData.frameWidth;
   applyItemFrameStyle(item);
+　if (itemData.shadowColor && itemData.shadowSize) {
+  const r = parseInt(itemData.shadowColor.slice(1,3), 16);
+  const g = parseInt(itemData.shadowColor.slice(3,5), 16);
+  const b = parseInt(itemData.shadowColor.slice(5,7), 16);
+  const shadowRGBA = `rgba(${r}, ${g}, ${b}, 0.4)`;
+  media.style.filter = `drop-shadow(${itemData.shadowSize}px ${itemData.shadowSize}px ${itemData.shadowSize * 1.5}px ${shadowRGBA})`;
+}
+ 
   wrap.appendChild(media); item.appendChild(wrap);
 
   ['nw','ne','sw','se'].forEach(dir => {
@@ -1271,8 +1279,8 @@ gradModal.addEventListener('click', (e) => { if (e.target === gradModal) gradMod
 /* ========== 個別フレーム設定 ========== */
 function applyItemFrameStyle(item) {
   const frame = item.dataset.frame || 'none';
-  const color = item.dataset.frameColor || document.getElementById('selFrameColor').value || '#ff6b9d';
-  const width = item.dataset.frameWidth || document.getElementById('selFrameWidth').value || '2';
+  const color = item.dataset.frameColor || '#ff6b9d';
+  const width = item.dataset.frameWidth || '2';
   const wrap = item.querySelector('.media-wrap');
   if (!wrap) return;
   if (frame === 'none' || frame === 'transparent') {
