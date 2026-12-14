@@ -578,7 +578,7 @@ function saveCurrentSlot() {
     const frameMatch = item.className.match(/frame-(\w+)/);
     items.push({
       id: item.dataset.id, type: isVideo ? 'video' : 'image',
-      src: itemIdToFile[item.dataset.id] || '',,
+      src: itemIdToFile[item.dataset.id] || '',
       x: item.style.left, y: item.style.top,
       width: media.style.width || media.offsetWidth + 'px',
       height: media.style.height || media.offsetHeight + 'px',
