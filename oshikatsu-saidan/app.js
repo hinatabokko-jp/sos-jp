@@ -553,17 +553,8 @@ function createSlot(name) {
 }
 
 function saveSlots() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(slots));
-    localStorage.setItem(STORAGE_CURRENT, currentSlotId);
-  } catch (e) {
-    if (e.name === 'QuotaExceededError') {
-      alert('保存容量がいっぱいです。画像を減らすか、「JSON保存」でバックアップを取ってください。');
-    } else {
-      alert('ブラウザ保存に失敗しました: ' + e.message);
-    }
-    console.warn('localStorage save failed:', e);
-  }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(slots)); localStorage.setItem(STORAGE_CURRENT, currentSlotId); }
+  catch (e) { console.warn('localStorage save failed:', e); }
 }
 
 function getCurrentSlot() { return slots.find(s => s.id === currentSlotId); }
