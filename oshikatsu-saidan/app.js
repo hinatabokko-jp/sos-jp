@@ -493,7 +493,10 @@ function initStageGesture() {
 
   // PC用: 鑑賞モードでステージドラッグでパン
   altarStage.addEventListener('mousedown', (e) => {
-    if (!isEditMode && (e.target === altarStage || e.target === itemsLayer || e.target.id === 'bgImageLayer')) {
+    if (!isEditMode) {
+      // UIパネルやボタンの上ではパンを開始しない
+      if (e.target.closest('.float-panel, .modal-overlay, .bottom-sheet, .fullscreen-toggle, .mode-toggle, .crop-overlay')) return;
+      
       isPanning = true;
       panStartX = e.clientX;
       panStartY = e.clientY;
