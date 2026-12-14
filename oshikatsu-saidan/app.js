@@ -1321,12 +1321,6 @@ document.getElementById('floatClose').addEventListener('click', () => {
 });
 
 
-/* ========== キャンバスビューリセット ========== */
-document.getElementById('resetViewBtn').addEventListener('click', () => {
-  stageScale = 1; stagePanX = 0; stagePanY = 0;
-  updateStageTransform();
-});
-
 /* ========== 編集/鑑賞モード切替 ========== */
 function setEditMode(editMode) {
   isEditMode = editMode;
