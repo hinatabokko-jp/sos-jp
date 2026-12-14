@@ -16,12 +16,12 @@
   width: 36px;
   height: 36px;
   padding: 0;
-  border: none;
+  border: 1px solid rgba(255,255,255,0.3);
   border-radius: 50%;
-  background: rgba(30, 30, 50, 0.7);
-  backdrop-filter: blur(8px);
-  color: rgba(255,255,255,0.5);
-  font-size: 1.1rem;
+  background: transparent;
+  color: rgba(255,255,255,0.6);
+  font-size: 0.75rem;
+  font-family: sans-serif;
   cursor: pointer;
   transition: all 0.3s;
   display: flex;
@@ -30,8 +30,17 @@
   line-height: 1;
 }
 .mode-toggle:hover {
-  background: rgba(255,100,100,0.5);
-  color: white;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+  @media (max-width: 768px) {
+  .mode-toggle {
+    top: 6px;
+    right: 82px;
+    width: 32px;
+    height: 32px;
+    font-size: 0.7rem;
+  }
 }
 
 /* ===== 鑑賞モード時の非表示設定 ===== */
