@@ -1330,11 +1330,11 @@ function setEditMode(editMode) {
   const btn = document.getElementById('modeToggleBtn');
   if (isEditMode) {
     document.body.classList.remove('view-mode');
-    btn.textContent = '✏️';
+    btn.textContent = '//';
     btn.title = '鑑賞モードに切替';
   } else {
     document.body.classList.add('view-mode');
-    btn.textContent = '👁';
+    btn.textContent = '〇';
     btn.title = '編集モードに切替';
     selectedIds.clear();
     document.querySelectorAll('.altar-item.selected, .altar-item.multi-selected').forEach(el => {
