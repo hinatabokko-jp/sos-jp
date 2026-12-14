@@ -12,6 +12,7 @@ let pinchState = null;
 let stageScale = 1;
 let stagePanX = 0;
 let stagePanY = 0;
+let isEditMode = true; // 編集モード/true、鑑賞モード/false
 
 let itemIdToFile = {};
 let bgImageBase64 = '';
@@ -418,6 +419,10 @@ function updateStageTransform() {
 
 /* ========== キャンバス ピンチズーム・パン ========== */
 function initStageGesture() {
+  let isPanning = false;
+  let panStartX = 0, panStartY = 0;
+  let panStageStartX = 0, panStageStartY = 0;
+
   altarStage.addEventListener('touchstart', (e) => {
     if (e.touches.length === 2) {
       // 2本指でキャンバス操作開始
@@ -437,6 +442,13 @@ function initStageGesture() {
         startCenterX: (t0.clientX + t1.clientX) / 2,
         startCenterY: (t0.clientY + t1.clientY) / 2
       };
+    } else if (e.touches.length === 1 && !isEditMode) {
+      // 鑑賞モード: 1本指でパン開始
+      isPanning = true;
+      panStartX = e.touches[0].clientX;
+      panStartY = e.touches[0].clientY;
+      panStageStartX = stagePanX;
+      panStageStartY = stagePanY;
     }
   }, { passive: false });
 
@@ -456,17 +468,54 @@ function initStageGesture() {
       stagePanX = pinchState.startPanX + (centerX - pinchState.startCenterX);
       stagePanY = pinchState.startPanY + (centerY - pinchState.startCenterY);
       updateStageTransform();
+    } else if (e.touches.length === 1 && isPanning && !isEditMode) {
+      // 鑑賞モード: 1本指でパン
+      e.preventDefault();
+      const dx = e.touches[0].clientX - panStartX;
+      const dy = e.touches[0].clientY - panStartY;
+      stagePanX = panStageStartX + dx;
+      stagePanY = panStageStartY + dy;
+      updateStageTransform();
     }
   }, { passive: false });
 
-  const onTouchEnd = () => {
-    if (isPinching && event.touches.length < 2) {
+  const onTouchEnd = (e) => {
+    if (isPinching && e.touches.length < 2) {
       isPinching = false;
       pinchState = null;
+    }
+    if (e.touches.length === 0) {
+      isPanning = false;
     }
   };
   altarStage.addEventListener('touchend', onTouchEnd);
   altarStage.addEventListener('touchcancel', onTouchEnd);
+
+  // PC用: 鑑賞モードでステージドラッグでパン
+  altarStage.addEventListener('mousedown', (e) => {
+    if (!isEditMode && (e.target === altarStage || e.target === itemsLayer || e.target.id === 'bgImageLayer')) {
+      isPanning = true;
+      panStartX = e.clientX;
+      panStartY = e.clientY;
+      panStageStartX = stagePanX;
+      panStageStartY = stagePanY;
+      e.preventDefault();
+    }
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (isPanning && !isEditMode) {
+      const dx = e.clientX - panStartX;
+      const dy = e.clientY - panStartY;
+      stagePanX = panStageStartX + dx;
+      stagePanY = panStageStartY + dy;
+      updateStageTransform();
+    }
+  });
+
+  document.addEventListener('mouseup', () => {
+    isPanning = false;
+  });
 
   // PC用: Ctrl/Cmd + ホイールでズーム
   altarStage.addEventListener('wheel', (e) => {
@@ -656,6 +705,7 @@ function escapeHtml(text) { const div = document.createElement('div'); div.textC
 
 /* ========== 選択管理 ========== */
 function selectItem(id, toggle = false) {
+  if (!isEditMode) return; // 鑑賞モードでは選択不可
   if (!toggle) {
     selectedIds.forEach(sid => {
       const el = document.querySelector(`.altar-item[data-id="${sid}"]`);
@@ -968,6 +1018,7 @@ document.getElementById('imageUpload').addEventListener('change', handleImageUpl
 function setupDrag(el) {
   let startX, startY, initLeft, initTop; let isDragging = false;
   const onDown = (e) => {
+    if (!isEditMode) return; // 鑑賞モードではドラッグ無効
     if (isPinching) return;
     if (e.target.closest('.item-toolbar')) return;
     if (e.target.classList.contains('resize-handle')) return;
@@ -1026,6 +1077,7 @@ function setupDrag(el) {
 function setupResize(handle, item, media, dir) {
   let startX, startY, startW, startH, startL, startT, ratio;
   const onDown = (e) => {
+    if (!isEditMode) return; // 鑑賞モードではリサイズ無効
     if (isPinching) return;
     e.preventDefault(); e.stopPropagation();
     const evt = e.touches ? e.touches[0] : e;
@@ -1266,6 +1318,31 @@ document.getElementById('resetViewBtn').addEventListener('click', () => {
   stageScale = 1; stagePanX = 0; stagePanY = 0;
   updateStageTransform();
 });
+
+/* ========== 編集/鑑賞モード切替 ========== */
+function setEditMode(editMode) {
+  isEditMode = editMode;
+  const btn = document.getElementById('modeToggleBtn');
+  if (isEditMode) {
+    document.body.classList.remove('view-mode');
+    btn.textContent = '✏️';
+    btn.title = '鑑賞モードに切替';
+  } else {
+    document.body.classList.add('view-mode');
+    btn.textContent = '👁';
+    btn.title = '編集モードに切替';
+    selectedIds.clear();
+    document.querySelectorAll('.altar-item.selected, .altar-item.multi-selected').forEach(el => {
+      el.classList.remove('selected', 'multi-selected');
+    });
+    updateSelectionUI();
+  }
+}
+
+document.getElementById('modeToggleBtn').addEventListener('click', () => {
+  setEditMode(!isEditMode);
+});
+
 /* ========== 初期化実行 ========== */
 initStageGesture();
 initStorage();
