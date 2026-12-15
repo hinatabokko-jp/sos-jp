@@ -36,10 +36,10 @@ const bottomSheetBody = document.getElementById('bottomSheetBody');
 const bottomSheetClose = document.getElementById('bottomSheetClose');
 
 const sectionTitles = {
-  altar: '📋 マイ祭壇',
-  grad: '🎨 背景グラデーションを編集',
-  bg: '🏞️ 背景画像',
-  add: '🖼 画像を挿入'
+  altar: 'FILE',
+  grad: '背景グラデーションを編集',
+  bg: '背景画像',
+  add: '画像を挿入'
 };
 
 function openBottomSheet(targetKey) {
