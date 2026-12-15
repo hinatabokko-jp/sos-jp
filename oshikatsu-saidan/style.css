@@ -503,10 +503,10 @@ html, body {
   width: 36px;
   height: 36px;
   padding: 0;
-  border: none;
+  border: 1px solid rgba(255,255,255,0.3);
   border-radius: 50%;
-  background: rgba(30, 30, 50, 0.7);
-  backdrop-filter: blur(8px);
+  background: transparent;
+  /* backdrop-filter: blur(8px); を削除 */
   color: rgba(255,255,255,0.5);
   font-size: 1.1rem;
   cursor: pointer;
@@ -517,8 +517,9 @@ html, body {
   line-height: 1;
 }
 .fullscreen-toggle:hover {
-  background: rgba(255,100,100,0.5);
-  color: white;
+  background: transparent;
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 /* ===== 背景 ===== */
@@ -859,6 +860,7 @@ body.fs-mode .bottom-nav {
     width: 32px;
     height: 32px;
     font-size: 1rem;
+    border: 1px solid rgba(255,255,255,0.3);
   }
 }
 
