@@ -1,4 +1,4 @@
-// ===== 推し祭壇メーカー - app.js =====
+// ===== COLLECTA - app.js =====
 
 const STORAGE_KEY = 'oshi_altar_slots';
 const STORAGE_CURRENT = 'oshi_altar_current';
@@ -107,7 +107,7 @@ function rebindMobileInputs() {
   if (addSlot) {
     addSlot.addEventListener('click', () => {
       const name = newSlot.value.trim();
-      if (!name) { alert('祭壇の名前を入力してください'); return; }
+      if (!name) { alert('ファイルの名前を入力してください'); return; }
       saveCurrentSlot();
       const newS = createSlot(name); slots.push(newS); currentSlotId = newS.id;
       newSlot.value = ''; saveSlots(); renderSlotList(); loadSlot(newS.id);
@@ -120,7 +120,7 @@ function rebindMobileInputs() {
       const data = await buildFullSaveData(); if (!data) return;
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const link = document.createElement('a');
-      link.download = (data.slotName || '推し祭壇') + '_' + new Date().toLocaleString('ja-JP', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/[/\s:]/g, '') + '.json';
+      link.download = (data.slotName || 'collecta') + '_' + new Date().toLocaleString('ja-JP', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/[/\s:]/g, '') + '.json';
       link.href = URL.createObjectURL(blob); link.click();
     });
   }
@@ -535,7 +535,7 @@ function initStageGesture() {
 function initStorage() {
   try { const saved = localStorage.getItem(STORAGE_KEY); if (saved) slots = JSON.parse(saved); }
   catch (e) { slots = []; }
-  if (!slots || slots.length === 0) slots = [createSlot('推し祭壇 #1')];
+  if (!slots || slots.length === 0) slots = [createSlot('file #1')];
   const savedCurrent = localStorage.getItem(STORAGE_CURRENT);
   currentSlotId = savedCurrent && slots.find(s => s.id === savedCurrent) ? savedCurrent : slots[0].id;
   renderSlotList();
@@ -545,7 +545,7 @@ function initStorage() {
 function createSlot(name) {
   return {
     id: 'slot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
-    name: name || '無名の祭壇',
+    name: name || '無名のファイル',
     data: {
       version: 10,
       bgImage: '', bgImageEnabled: false,
@@ -621,7 +621,7 @@ function handleSlotAction(action, slotId) {
   const slot = slots.find(s => s.id === slotId); if (!slot) return;
   switch (action) {
     case 'rename':
-      const newName = prompt('祭壇の名前を入力してください:', slot.name);
+      const newName = prompt('ファイルの名前を入力してください:', slot.name);
       if (newName && newName.trim()) { slot.name = newName.trim(); saveSlots(); renderSlotList(); }
       break;
     case 'duplicate':
@@ -630,7 +630,7 @@ function handleSlotAction(action, slotId) {
       copy.name = slot.name + ' のコピー'; slots.push(copy); saveSlots(); renderSlotList();
       break;
     case 'delete':
-      if (slots.length <= 1) { alert('最後の祭壇は削除できません'); return; }
+      if (slots.length <= 1) { alert('最後のファイルは削除できません'); return; }
       if (confirm(`「${slot.name}」を削除しますか？`)) {
         slots = slots.filter(s => s.id !== slotId);
         if (currentSlotId === slotId) { currentSlotId = slots[0].id; loadSlot(currentSlotId); }
@@ -642,7 +642,7 @@ function handleSlotAction(action, slotId) {
 
 document.getElementById('addSlotBtn').addEventListener('click', () => {
   const name = document.getElementById('newSlotName').value.trim();
-  if (!name) { alert('祭壇の名前を入力してください'); return; }
+  if (!name) { alert('ファイルの名前を入力してください'); return; }
   saveCurrentSlot();
   const newSlot = createSlot(name); slots.push(newSlot); currentSlotId = newSlot.id;
   document.getElementById('newSlotName').value = ''; saveSlots(); renderSlotList(); loadSlot(newSlot.id);
@@ -1130,7 +1130,7 @@ function setupResize(handle, item, media, dir) {
 
 /* ========== クリア ========== */
 function clearAltar() {
-  if (!confirm('この祭壇の内容をすべて消去しますか？')) return;
+  if (!confirm('このファイルの内容をすべて消去しますか？')) return;
   itemsLayer.innerHTML = ''; itemIdToFile = {};
   selectedIds.clear(); updateSelectionUI();
   autoSave();
@@ -1188,7 +1188,7 @@ document.getElementById('saveJsonBtn').addEventListener('click', async () => {
   const data = await buildFullSaveData(); if (!data) return;
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const link = document.createElement('a');
-  link.download = (data.slotName || '推し祭壇') + '_' + new Date().toLocaleString('ja-JP', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/[/\s:]/g, '') + '.json';
+  link.download = (data.slotName || 'collecta') + '_' + new Date().toLocaleString('ja-JP', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/[/\s:]/g, '') + '.json';
   link.href = URL.createObjectURL(blob); link.click();
 });
 
