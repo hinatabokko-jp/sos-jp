@@ -1,4 +1,4 @@
-/* ===== 推し祭壇メーカー - style.css ===== */
+/* ===== COLLECTA - style.css ===== */
 
 :root {
   --sidebar-bg: rgba(26, 26, 46, 0.95);
@@ -321,7 +321,7 @@ html, body {
   font-size: 0.75rem; color: var(--muted);
 }
 
-/* ===== マイ祭壇 ===== */
+/* ===== FILE ===== */
 .slot-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
 .slot-item {
   display: flex; align-items: center; gap: 6px;
