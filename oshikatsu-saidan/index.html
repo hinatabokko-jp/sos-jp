@@ -11,7 +11,7 @@
 .mode-toggle {
   position: fixed;
   top: 8px;
-  right: 96px;
+  right: 52px;
   z-index: 100;
   width: 36px;
   height: 36px;
@@ -36,7 +36,7 @@
   @media (max-width: 768px) {
   .mode-toggle {
     top: 6px;
-    right: 82px;
+    right: 44px;
     width: 32px;
     height: 32px;
     font-size: 0.7rem;
@@ -69,7 +69,7 @@ body.view-mode .altar-stage:active {
 @media (max-width: 768px) {
   .mode-toggle {
     top: 6px;
-    right: 82px;
+    right: 44px;
     width: 32px;
     height: 32px;
     font-size: 1rem;
@@ -106,7 +106,7 @@ body.view-mode .altar-stage:active {
 
   <div class="float-panel" id="selectionSection">
     <div class="float-header" id="floatHeader">
-      <span>🖼 選択中（<span id="selCount">0</span>枚）</span>
+      <span>選択中（<span id="selCount">0</span>枚）</span>
       <button class="float-close" id="floatClose">✕</button>
     </div>
     <div class="float-body">
@@ -117,8 +117,8 @@ body.view-mode .altar-stage:active {
         <button class="float-tb-btn" data-action="delete" title="削除">🗑</button>
         <button class="float-tb-btn" data-action="deselect" title="選択解除">✕</button>
       </div>
-      <div class="modal-section-title">✂️ トリミング</div>
-      <button class="crop-start-btn" id="cropStartBtn">🖼 トリミングを開始</button>
+      <div class="modal-section-title">トリミング</div>
+      <button class="crop-start-btn" id="cropStartBtn">トリミングを開始</button>
       <div class="modal-section-title">配置</div>
       <div class="align-grid compact">
         <button class="align-btn" data-align="left"><span class="align-icon">←</span><span class="align-label">左揃え</span></button>
@@ -174,26 +174,26 @@ body.view-mode .altar-stage:active {
   <aside class="sidebar" id="sidebar">
     <h1>COLLECTA</h1>
     <div class="section" data-section="altar">
-      <div class="section-title">📋FileName</div>
+      <div class="section-title">FileName</div>
       <div class="slot-list" id="slotList"></div>
       <div class="slot-input-row">
         <input type="text" class="slot-input" id="newSlotName" placeholder="新しい祭壇の名前">
         <button class="add-slot-btn" id="addSlotBtn">＋ 追加</button>
       </div>
       <div class="slot-actions">
-        <button class="slot-action-btn" id="saveJsonBtn">💾 JSON保存</button>
+        <button class="slot-action-btn" id="saveJsonBtn">JSON保存</button>
         <div class="file-input-wrap" style="flex:1;">
           <input type="file" id="loadJsonInput" accept=".json,.txt,application/json,text/plain">
-          <div class="file-label" style="padding:8px; font-size:0.75rem;">📂 JSON読込</div>
+          <div class="file-label" style="padding:8px; font-size:0.75rem;">JSON読込</div>
         </div>
       </div>
     </div>
     <div class="section" data-section="grad">
-      <div class="section-title">🎨 背景グラデーションを編集</div>
-      <button class="grad-edit-btn" id="gradEditBtn">🎨 背景グラデーションを編集</button>
+      <div class="section-title">背景グラデーションを編集</div>
+      <button class="grad-edit-btn" id="gradEditBtn">背景グラデーションを編集</button>
     </div>
     <div class="section" data-section="bg">
-      <div class="section-title">🏞️ 背景画像</div>
+      <div class="section-title">背景画像</div>
       <div class="file-input-wrap">
         <input type="file" id="bgImageUpload" accept="image/*">
         <div class="file-label">タップして背景画像を選ぶ</div>
@@ -208,7 +208,7 @@ body.view-mode .altar-stage:active {
       <button class="clear-btn" id="clearBgBtn" style="margin-top:8px; background:rgba(255,255,255,0.05); color:var(--muted); border-color:var(--border);">背景画像をクリア</button>
     </div>
     <div class="section" data-section="add">
-      <div class="section-title">🖼 画像を挿入</div>
+      <div class="section-title">画像を挿入</div>
       <div class="file-input-wrap">
         <input type="file" id="imageUpload" accept="image/*,video/*" multiple>
         <div class="file-label">タップして写真や動画を選ぶ<br><small>（複数選択OK）</small></div>
@@ -216,9 +216,9 @@ body.view-mode .altar-stage:active {
     </div>
     <button class="clear-btn" id="clearBtn">このファイルをクリア</button>
     <p class="hint">
-      💡 Shift+クリックで複数選択できます<br>
-      💡 画像はドラッグで動かせます<br>
-      💡 四隅の丸でどこからでもサイズ変更できます
+      Shift+クリックで複数選択できます<br>
+      画像はドラッグで動かせます<br>
+      四隅の丸でどこからでもサイズ変更できます
     </p>
   </aside>
 
@@ -235,10 +235,10 @@ body.view-mode .altar-stage:active {
 
 <nav class="bottom-nav" id="bottomNav">
   <ul class="bottom-nav-list">
-    <li><button class="bottom-nav-item" data-target="altar"><span class="nav-icon">📋</span><span class="nav-label">マイ祭壇</span></button></li>
-    <li><button class="bottom-nav-item" data-target="grad"><span class="nav-icon">🎨</span><span class="nav-label">グラデーション</span></button></li>
-    <li><button class="bottom-nav-item" data-target="bg"><span class="nav-icon">🏞️</span><span class="nav-label">背景画像</span></button></li>
-    <li><button class="bottom-nav-item" data-target="add"><span class="nav-icon">🖼</span><span class="nav-label">挿入</span></button></li>
+    <li><button class="bottom-nav-item" data-target="altar"><span class="nav-label">FILE</span></button></li>
+    <li><button class="bottom-nav-item" data-target="grad"><span class="nav-label">背景色</span></button></li>
+    <li><button class="bottom-nav-item" data-target="bg"><span class="nav-label">背景画像</span></button></li>
+    <li><button class="bottom-nav-item" data-target="add"><span class="nav-label">挿入</span></button></li>
   </ul>
 </nav>
 
@@ -254,7 +254,7 @@ body.view-mode .altar-stage:active {
 
 <div class="modal-overlay" id="gradModal">
   <div class="modal-box">
-    <div class="modal-title">🎨 背景グラデーションを編集</div>
+    <div class="modal-title">背景グラデーションを編集</div>
     <div class="modal-preview" id="gradPreview"></div>
     <div class="modal-section-title">カラー設定（3地点）</div>
     <div class="modal-color-row">
