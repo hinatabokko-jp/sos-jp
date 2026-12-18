@@ -233,6 +233,11 @@
       color: var(--text-main);
     }
 
+    .btn-secondary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     /* ==========================================================================
        質問画面
        ========================================================================== */
@@ -352,7 +357,6 @@
     /* ==========================================================================
        結果画面
        ========================================================================== */
-    /* グループのイメージカラーは #screen-result に --group-color として設定される */
     #screen-result {
       --group-color: var(--accent-blue);
     }
@@ -398,7 +402,6 @@
     .result-typename {
       font-size: clamp(1.6rem, 6vw, 2.2rem);
       font-weight: 800;
-      /* ふりがな（ルビ）1行ぶんの縦幅をあけて、コードとの間を広くとる */
       margin-top: clamp(2.2rem, 6vw, 2.2rem);
       line-height: 1.3;
       color: var(--text-main);
@@ -473,10 +476,11 @@
       font-size: 0.85rem;
       font-weight: bold;
       margin-bottom: 5px;
+      gap: 8px;
     }
 
     .axis-left-label { color: #38bdf8; }
-    .axis-right-label { color: #f472b6; }
+    .axis-right-label { color: #f472b6; text-align: right; }
 
     .axis-bar-track {
       width: 100%;
@@ -552,13 +556,79 @@
       gap: 12px;
     }
 
-    @media (min-width: 520px) {
-      .result-actions {
-        flex-direction: row;
+    .result-actions-sub {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 460px) {
+      .result-actions-sub {
+        grid-template-columns: 1fr;
       }
-      .result-actions button {
-        flex: 1;
-      }
+    }
+
+    /* 画像プレビューモーダル（保存フォールバック用） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 2000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .modal-title {
+      font-size: 1rem;
+      font-weight: bold;
+      color: var(--accent-teal);
+      margin-bottom: 8px;
+    }
+
+    .modal-note {
+      font-size: 0.84rem;
+      color: var(--text-sub);
+      margin-bottom: 14px;
+    }
+
+    .modal-preview-img {
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      display: block;
+      margin-bottom: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-actions a,
+    .modal-actions button {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
     }
 
     /* トースト通知（alertの代わり） */
@@ -576,7 +646,7 @@
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
       opacity: 0;
       transition: all 0.3s ease;
-      z-index: 1000;
+      z-index: 3000;
       pointer-events: none;
       white-space: nowrap;
     }
@@ -737,11 +807,27 @@
         </div>
 
         <div class="result-actions">
-          <button id="btn-copy" class="btn-secondary">📋 結果をコピーする</button>
+          <div class="result-actions-sub">
+            <button id="btn-save-image" class="btn-secondary">🖼️ 画像で保存</button>
+            <button id="btn-copy" class="btn-secondary">📋 結果をコピー</button>
+          </div>
           <button id="btn-restart" class="btn-primary">🔄 もういちど診断する</button>
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- 画像保存フォールバック用モーダル -->
+  <div id="image-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div id="modal-title" class="modal-title">🖼️ 診断結果画像プレビュー</div>
+      <p class="modal-note">スマホでは画像を<strong>長押し</strong>して「写真に保存」することもできます。</p>
+      <img id="modal-preview-img" class="modal-preview-img" alt="MBTI診断結果の画像">
+      <div class="modal-actions">
+        <a id="modal-download-link" class="btn-primary" download="MBTI診断結果.png">PNGをダウンロード</a>
+        <button id="btn-close-modal" class="btn-secondary" type="button">とじる</button>
+      </div>
+    </div>
   </div>
 
   <!-- コピー完了などの通知メッセージ -->
@@ -751,339 +837,68 @@
     /**
      * ==========================================================================
      * 1. 質問データ（全30問：E-I 8問 / S-N 8問 / T-F 7問 / J-P 7問）
-     * axis: 'EI' | 'SN' | 'TF' | 'JP'
-     * direction: 1 のとき「そう思う」で左側(E, S, T, J)に加点、-1 のとき右側(I, N, F, P)に加点
      * ==========================================================================
      */
     const QUESTIONS = [
-      // ※もとの20問の順番と文面はそのまま、各軸のうしろに10問を追加
-      // --- E（外向）vs I（内向）：エネルギーの向き（8問） ---
-      {
-        emoji: "🎉",
-        text: "お休みの日は、お友だちや家族とみんなでワイワイ出かけると元気がわいてくる！",
-        axis: "EI",
-        direction: 1
-      },
-      {
-        emoji: "🏠",
-        text: "たくさん遊んだあとは、お部屋でひとり静かにすごす時間がないとつかれちゃう。",
-        axis: "EI",
-        direction: -1
-      },
-      {
-        emoji: "🙋",
-        text: "はじめて会う人とも、自分から話しかけるのがあまりこわくない。",
-        axis: "EI",
-        direction: 1
-      },
-      {
-        emoji: "💭",
-        text: "何か話す前に、まず頭の中でじっくり考えをまとめてからしゃべりたい。",
-        axis: "EI",
-        direction: -1
-      },
-      {
-        emoji: "⚽",
-        text: "少人数でじっくり話すよりも、大勢のグループでにぎやかにすごすほうが好きだ。",
-        axis: "EI",
-        direction: 1
-      },
-      {
-        emoji: "🤫",
-        text: "先生がしつもんしたとき、まわりを見てから手をあげることが多い。",
-        axis: "EI",
-        direction: -1
-      },
-      {
-        emoji: "🍀",
-        text: "休み時間は、教室や友だちの輪でおしゃべりしているとあっという間に時間がすぎる。",
-        axis: "EI",
-        direction: 1
-      },
-      {
-        emoji: "🔦",
-        text: "めずらしい遊びを見つけたら、まず自分ひとりでこっそり試してから人に教えたくなる。",
-        axis: "EI",
-        direction: -1
-      },
-      // --- S（感覚）vs N（直観）：ものの見方・興味の持ち方（8問） ---
-      {
-        emoji: "🔍",
-        text: "お話や説明を聞くときは、「いつ・どこで・なにをしたか」をハッキリ知りたい。",
-        axis: "SN",
-        direction: 1
-      },
-      {
-        emoji: "🚀",
-        text: "「もしも空が飛べたら…」「未来はどうなるかな？」と空想やイメージをふくらませるのが好き！",
-        axis: "SN",
-        direction: -1
-      },
-      {
-        emoji: "🧱",
-        text: "工作や料理をするときは、説明書やレシピの手順どおりにきっちり作るのが安心する。",
-        axis: "SN",
-        direction: 1
-      },
-      {
-        emoji: "🎨",
-        text: "お手本どおりにやるよりも、自分だけのオリジナルのアレンジを考えるほうがワクワクする！",
-        axis: "SN",
-        direction: -1
-      },
-      {
-        emoji: "👀",
-        text: "まだ起きていない未来のことより、今目の前にあることや実際に体験したことを大事にしたい。",
-        axis: "SN",
-        direction: 1
-      },
-      {
-        emoji: "🌌",
-        text: "「10年後の未来はどうなっているかな？」と考えるのがわくわくする。",
-        axis: "SN",
-        direction: -1
-      },
-      {
-        emoji: "📖",
-        text: "図かんを読むなら、絵だけより、くわしく書いてある説明のページをじっくり読むのが好き。",
-        axis: "SN",
-        direction: 1
-      },
-      {
-        emoji: "🎮",
-        text: "新しいゲームは、まず決められたルールを覚えてから遊ぶほうが楽しい。",
-        axis: "SN",
-        direction: 1
-      },
-      // --- T（思考）vs F（感情）：決め方の基準（7問） ---
-      {
-        emoji: "⚖️",
-        text: "ゲームやスポーツのルールは、仲良しの友だちであっても公平に守るべきだと思う。",
-        axis: "TF",
-        direction: 1
-      },
-      {
-        emoji: "💝",
-        text: "何かを決めるとき、「みんなが悲しまないかな？」「うれしいかな？」と気持ちを一番に考える。",
-        axis: "TF",
-        direction: -1
-      },
-      {
-        emoji: "🧩",
-        text: "困っている友だちがいたら、まず「どうすれば解決できるか」の方法を一緒に考えてあげる。",
-        axis: "TF",
-        direction: 1
-      },
-      {
-        emoji: "🤗",
-        text: "お友だちが失敗して落ちこんでいたら、アドバイスよりも先に「つらかったね」とよりそいたい。",
-        axis: "TF",
-        direction: -1
-      },
-      {
-        emoji: "💡",
-        text: "ほめられるときは、「やさしいね！」と言われるより「すごい！頭がいいね！」と言われるほうがうれしい。",
-        axis: "TF",
-        direction: 1
-      },
-      {
-        emoji: "🫶",
-        text: "テストの点数より、「お友だちと仲良くできたか」のほうが気になる。",
-        axis: "TF",
-        direction: -1
-      },
-      {
-        emoji: "🧠",
-        text: "グループで話し合うときは、だれが言ったかよりも「その考えは正しいか」で決めたい。",
-        axis: "TF",
-        direction: 1
-      },
-      // --- J（判断）vs P（知覚）：行動のスタイル（7問） ---
-      {
-        emoji: "📅",
-        text: "宿題やお手伝いは、遊ぶ前にさっさと終わらせてスッキリしたい！",
-        axis: "JP",
-        direction: 1
-      },
-      {
-        emoji: "🎲",
-        text: "きっちり計画を立てるより、その日の気分に合わせて自由に動くほうが楽しい！",
-        axis: "JP",
-        direction: -1
-      },
-      {
-        emoji: "🎒",
-        text: "次の日の準備や持ち物は、前の日の夜のうちにそろえておきたい。",
-        axis: "JP",
-        direction: 1
-      },
-      {
-        emoji: "🌈",
-        text: "予定が急に変わっても、「まあいっか！それも面白そう！」と気楽に楽しめるほうだ。",
-        axis: "JP",
-        direction: -1
-      },
-      {
-        emoji: "✨",
-        text: "机の上やカバンの中は、どこに何があるか決まっていて整理されているほうが好き。",
-        axis: "JP",
-        direction: 1
-      },
-      {
-        emoji: "🗓️",
-        text: "旅行や遠足の予定は、細かい時間まで決まっているほうが安心する。",
-        axis: "JP",
-        direction: 1
-      },
-      {
-        emoji: "✏️",
-        text: "宿題は、好きな科目から気分にまかせて手をつけることが多い。",
-        axis: "JP",
-        direction: -1
-      },
+      { emoji: "🎉", text: "お休みの日は、お友だちや家族とみんなでワイワイ出かけると元気がわいてくる！", axis: "EI", direction: 1 },
+      { emoji: "🏠", text: "たくさん遊んだあとは、お部屋でひとり静かにすごす時間がないとつかれちゃう。", axis: "EI", direction: -1 },
+      { emoji: "🙋", text: "はじめて会う人とも、自分から話しかけるのがあまりこわくない。", axis: "EI", direction: 1 },
+      { emoji: "💭", text: "何か話す前に、まず頭の中でじっくり考えをまとめてからしゃべりたい。", axis: "EI", direction: -1 },
+      { emoji: "⚽", text: "少人数でじっくり話すよりも、大勢のグループでにぎやかにすごすほうが好きだ。", axis: "EI", direction: 1 },
+      { emoji: "🤫", text: "先生がしつもんしたとき、まわりを見てから手をあげることが多い。", axis: "EI", direction: -1 },
+      { emoji: "🍀", text: "休み時間は、教室や友だちの輪でおしゃべりしているとあっという間に時間がすぎる。", axis: "EI", direction: 1 },
+      { emoji: "🔦", text: "めずらしい遊びを見つけたら、まず自分ひとりでこっそり試してから人に教えたくなる。", axis: "EI", direction: -1 },
+
+      { emoji: "🔍", text: "お話や説明を聞くときは、「いつ・どこで・なにをしたか」をハッキリ知りたい。", axis: "SN", direction: 1 },
+      { emoji: "🚀", text: "「もしも空が飛べたら…」「未来はどうなるかな？」と空想やイメージをふくらませるのが好き！", axis: "SN", direction: -1 },
+      { emoji: "🧱", text: "工作や料理をするときは、説明書やレシピの手順どおりにきっちり作るのが安心する。", axis: "SN", direction: 1 },
+      { emoji: "🎨", text: "お手本どおりにやるよりも、自分だけのオリジナルのアレンジを考えるほうがワクワクする！", axis: "SN", direction: -1 },
+      { emoji: "👀", text: "まだ起きていない未来のことより、今目の前にあることや実際に体験したことを大事にしたい。", axis: "SN", direction: 1 },
+      { emoji: "🌌", text: "「10年後の未来はどうなっているかな？」と考えるのがわくわくする。", axis: "SN", direction: -1 },
+      { emoji: "📖", text: "図かんを読むなら、絵だけより、くわしく書いてある説明のページをじっくり読むのが好き。", axis: "SN", direction: 1 },
+      { emoji: "🎮", text: "新しいゲームは、まず決められたルールを覚えてから遊ぶほうが楽しい。", axis: "SN", direction: 1 },
+
+      { emoji: "⚖️", text: "ゲームやスポーツのルールは、仲良しの友だちであっても公平に守るべきだと思う。", axis: "TF", direction: 1 },
+      { emoji: "💝", text: "何かを決めるとき、「みんなが悲しまないかな？」「うれしいかな？」と気持ちを一番に考える。", axis: "TF", direction: -1 },
+      { emoji: "🧩", text: "困っている友だちがいたら、まず「どうすれば解決できるか」の方法を一緒に考えてあげる。", axis: "TF", direction: 1 },
+      { emoji: "🤗", text: "お友だちが失敗して落ちこんでいたら、アドバイスよりも先に「つらかったね」とよりそいたい。", axis: "TF", direction: -1 },
+      { emoji: "💡", text: "ほめられるときは、「やさしいね！」と言われるより「すごい！頭がいいね！」と言われるほうがうれしい。", axis: "TF", direction: 1 },
+      { emoji: "🫶", text: "テストの点数より、「お友だちと仲良くできたか」のほうが気になる。", axis: "TF", direction: -1 },
+      { emoji: "🧠", text: "グループで話し合うときは、だれが言ったかよりも「その考えは正しいか」で決めたい。", axis: "TF", direction: 1 },
+
+      { emoji: "📅", text: "宿題やお手伝いは、遊ぶ前にさっさと終わらせてスッキリしたい！", axis: "JP", direction: 1 },
+      { emoji: "🎲", text: "きっちり計画を立てるより、その日の気分に合わせて自由に動くほうが楽しい！", axis: "JP", direction: -1 },
+      { emoji: "🎒", text: "次の日の準備や持ち物は、前の日の夜のうちにそろえておきたい。", axis: "JP", direction: 1 },
+      { emoji: "🌈", text: "予定が急に変わっても、「まあいっか！それも面白そう！」と気楽に楽しめるほうだ。", axis: "JP", direction: -1 },
+      { emoji: "✨", text: "机の上やカバンの中は、どこに何があるか決まっていて整理されているほうが好き。", axis: "JP", direction: 1 },
+      { emoji: "🗓️", text: "旅行や遠足の予定は、細かい時間まで決まっているほうが安心する。", axis: "JP", direction: 1 },
+      { emoji: "✏️", text: "宿題は、好きな科目から気分にまかせて手をつけることが多い。", axis: "JP", direction: -1 }
     ];
 
     /**
      * ==========================================================================
-     * 2. 16タイプの性格データ（子どもにも分かりやすい優しい表現）
+     * 2. 16タイプの性格データ
      * ==========================================================================
      */
     const TYPE_PROFILES = {
-      ISTJ: {
-        catchphrase: "約束はぜったい守る！みんなが頼りにするしっかり者",
-        trait: "ルールや約束をきちんと守り、任されたことを最後までやりとげるまじめな性格です。あわてず一歩ずつ進むので、まわりから「あなたがいれば安心！」ととても信頼されています。",
-        strength: "計画を立ててコツコツ続ける力、細かいところにもよく気づく観察力、ウソをつかない誠実さ。",
-        hint: "いつもがんばり屋さんなので、たまには「まあいっか！」と肩の力を抜いてリラックスする時間も作ってみてね。",
-        matchCode: "ESFP",
-        matchDesc: "まじめなあなたに、エンターテイナータイプが明るい笑顔と楽しいサプライズを運んでくれます！"
-      },
-      ISFJ: {
-        catchphrase: "まわりの笑顔がいちばんの宝物！心やさしい守り手",
-        trait: "まわりの人のちょっとした変化にすぐ気づき、そっと手を差し伸べられるやさしい性格です。目立とうとしなくても、あなたの気くばりのおかげでクラスや家族が温かくなっています。",
-        strength: "人の気持ちを大切にするやさしさ、ていねいに物事を進める力、困っている人を放っておけない行動力。",
-        hint: "人のためにがんばりすぎてつかれることがあるかも。自分の「やりたいこと」も遠慮せずに伝えてみよう！",
-        matchCode: "ESTP",
-        matchDesc: "やさしいあなたを、起業家タイプがぐいぐい引っ張って新しい世界を見せてくれます！"
-      },
-      INFJ: {
-        catchphrase: "心の奥まで見通す、静かで温かいアイデアマン",
-        trait: "ふだんは落ち着いていて穏やかですが、心の中ではいろいろなことを深く考えています。「みんなが幸せになるにはどうしたらいいかな？」と想像するのが得意な、やさしい知恵袋です。",
-        strength: "人の気持ちを深く理解する共感力、先のことをイメージする想像力、大切な人のために努力できる芯の強さ。",
-        hint: "ひとりで考えこみすぎたら、信頼できる家族や友だちに気持ちを話すと心がスッと軽くなるよ。",
-        matchCode: "ENFP",
-        matchDesc: "運動家タイプの明るさとエネルギーが、あなたの素敵なアイデアを一緒に形にしてくれます！"
-      },
-      INTJ: {
-        catchphrase: "ゴールまでの作戦はバッチリ！ひらめきと知恵のリーダー",
-        trait: "「どうすればもっと良くなるかな？」と考えるのが大好きな研究家タイプです。自分の考えをしっかり持っていて、むずかしい問題でも作戦を立ててクリアしていく力があります。",
-        strength: "先を見通して作戦を立てる力、集中して物事を深く調べる探究心、自分の意見をしっかり持てる自立心。",
-        hint: "自分の考えを言葉にしてまわりと分け合うと、もっとたくさんの仲間が応援してくれるようになるよ！",
-        matchCode: "ENFP",
-        matchDesc: "クールなあなたの作戦を、運動家タイプが楽しく盛り上げて最高のチームになれます！"
-      },
-      ISTP: {
-        catchphrase: "ピンチでも冷静！手を動かして解決するクールな達人",
-        trait: "自分のペースを大切にする自由人です。工作やゲーム、スポーツなど、実際にさわったり動かしたりしながら「なるほど、こうなってるのか！」とコツをつかむのがとても上手です。",
-        strength: "ピンチでもあわてない冷静さ、道具やルールを使いこなす器用さ、ムダをはぶいてスピーディに動く力。",
-        hint: "まわりの人に「今こんなことを考えてるよ」と少しだけ教えてあげると、誤解されずにさらに仲良くなれるよ！",
-        matchCode: "ESFJ",
-        matchDesc: "マイペースなあなたを、領事タイプが温かく見守りながらサポートしてくれます！"
-      },
-      ISFP: {
-        catchphrase: "「好き！」の気持ちを大切にする、やさしいセンスの持ち主",
-        trait: "おだやかでやさしい雰囲気を持ち、絵や音楽、自然など「きれいだな・楽しいな」と感じる心が豊かなタイプです。人をきめつけず、それぞれの個性をそのまま受け入れられます。",
-        strength: "豊かな感性とセンス、今この瞬間を楽しむ力、相手を思いやるやさしい空気づくり。",
-        hint: "「これが好き！」「こうしたい！」という気持ちをもっと自信を持って表に出してみよう！",
-        matchCode: "ENFJ",
-        matchDesc: "主人公タイプがあなたの素敵なセンスを見つけて、たくさんほめて伸ばしてくれます！"
-      },
-      INFP: {
-        catchphrase: "豊かな想像力とやさしい心で、世界をカラフルにいろどる人",
-        trait: "頭の中に楽しい物語やアイデアがたくさん広がっているロマンチストです。自分の「大切な気持ち」をとても大事にしていて、困っている人や動物にそっとよりそう優しさがあります。",
-        strength: "豊かな想像力と創造力、人の痛みに気づける深い優しさ、自分の信じる道を大切にする純粋さ。",
-        hint: "頭の中の素敵なアイデアを、絵や日記、工作など少しずつ形にしてみるともっと楽しくなるよ！",
-        matchCode: "ENFJ",
-        matchDesc: "やさしいあなたを、主人公タイプが力強く応援して夢をかなえる手伝いをしてくれます！"
-      },
-      INTP: {
-        catchphrase: "「なんで？どうして？」が止まらない！知恵と発想の発明家",
-        trait: "気になったことがあると、「どうしてそうなるんだろう？」と納得いくまで考えたくなる好奇心いっぱいの博士タイプです。ほかの人が思いつかないユニークなアイデアを生み出します。",
-        strength: "ものごとの仕組みを見抜く思考力、ユニークな発想力、知識をどんどん吸収する好奇心。",
-        hint: "考えるのが楽しすぎて準備を忘れちゃうこともあるかも？大事な予定だけはメモしておくと安心だね！",
-        matchCode: "ENTJ",
-        matchDesc: "あなたのすごいアイデアを、指揮官タイプが現実の計画にして一緒に成功させてくれます！"
-      },
-      ESTP: {
-        catchphrase: "考えるよりまず行動！スリルと楽しさを見つけるスピードスター",
-        trait: "じっとしているより、体を動かしたり新しいことにチャレンジしたりするのが大好き！どんな場面でもパッと対応できる行動力があり、まわりの人をワクワクさせるムードメーカーです。",
-        strength: "すぐに行動できるスピード感、どんな状況も楽しむポジティブさ、まわりを巻きこむエネルギー。",
-        hint: "勢いで進むのも素敵だけど、大切な場面では「ちょっとだけ一呼吸」おいて確認するとさらに完璧！",
-        matchCode: "ISFJ",
-        matchDesc: "あなたの行動力と、擁護者タイプの細やかな気くばりが合わさると最強のペアになります！"
-      },
-      ESFP: {
-        catchphrase: "みんなを笑顔にする天才！毎日をお祭りみたいに楽しむ人",
-        trait: "明るい笑顔と元気なパワーで、いるだけでその場がパッと華やかになる人気者です。お友だちと楽しくすごすことが大好きで、みんなを喜ばせるアイデアを次々に思いつきます。",
-        strength: "まわりを明るくする笑顔と社交性、今を思いきり楽しむ力、人を楽しませるサービス精神。",
-        hint: "楽しいことがいっぱいで後回しにしがちな宿題や片づけは、「10分だけやる！」と決めるとすぐ終わるよ！",
-        matchCode: "ISTJ",
-        matchDesc: "管理者タイプがしっかりサポートしてくれるので、あなたは安心して思いきり輝けます！"
-      },
-      ENFP: {
-        catchphrase: "「たのしそう！」を見つけ出す天才！自由とひらめきのムードメーカー",
-        trait: "好奇心がいっぱいで、新しいことや楽しいことを見つけるのが大得意！人なつっこくて誰とでもすぐ仲良くなれるので、まわりにはいつも笑顔の輪が広がっています。",
-        strength: "豊かなひらめきと想像力、誰とでも仲良くなれるコミュニケーション力、まわりを元気にする明るさ。",
-        hint: "いろんなことに興味がわくぶん、途中で気が変わっちゃうことも。1つだけでも「最後までやりきる！」と決めると自信がつくよ！",
-        matchCode: "INFJ",
-        matchDesc: "提唱者タイプがあなたのアイデアをじっくり聞いて、素敵な形にまとめてくれます！"
-      },
-      ENTP: {
-        catchphrase: "「こうしたらもっと面白くない？」常識をこえるアイデアマン",
-        trait: "知恵がまわって、ゲームやクイズ、新しい遊び方を考えるのが大好きな発明家タイプです。「なんでこう決まってるんだろう？」と疑問を持ち、もっと楽しくする工夫を次々に見つけます。",
-        strength: "あっと驚くアイデアを生み出す発想力、頭を柔らかくして考える力、ピンチをチャンスに変える機転。",
-        hint: "おしゃべりや議論が楽しくてつい言いすぎちゃうときは、相手の気持ちにもちょっと目を向けてみよう！",
-        matchCode: "INFJ",
-        matchDesc: "あなたの自由な発想を、提唱者タイプが温かく受け止めて良い方向に導いてくれます！"
-      },
-      ESTJ: {
-        catchphrase: "みんなをまとめる頼れる大黒柱！ルールと正義のキャプテン",
-        trait: "責任感が強く、目標に向かってテキパキと物事を進めるリーダータイプです。困っているグループがあれば「よし、こうしよう！」と声をかけて、みんなを正しい方向へ導きます。",
-        strength: "みんなをまとめるリーダーシップ、約束や時間を守る誠実さ、目標をやりぬく実行力。",
-        hint: "人によって進むスピードややり方がちがうこともあるよ。「そんな考え方もあるんだね」と受け入れるとさらに素敵なリーダーに！",
-        matchCode: "ISFP",
-        matchDesc: "冒険家タイプのやわらかい優しさが、がんばり屋のあなたをホッと癒やしてくれます！"
-      },
-      ESFJ: {
-        catchphrase: "「みんな仲良しがいちばん！」気くばり上手なクラスの太陽",
-        trait: "お友だちや家族のことが大好きで、みんなが楽しく仲良くすごせるように自然と動ける優しいリーダーです。お礼やあいさつもきちんとできて、まわりからとても愛されます。",
-        strength: "まわりをよく見て気くばりする力、チームを仲良くまとめる協力性、約束を守るまじめさ。",
-        hint: "みんなに気をくばりすぎて自分がガマンしすぎないように、自分の好きなことも思いきり楽しんでね！",
-        matchCode: "ISTP",
-        matchDesc: "巨匠タイプのクールで頼もしい行動力が、いつもがんばるあなたを助けてくれます！"
-      },
-      ENFJ: {
-        catchphrase: "みんなのいいところを見つけて伸ばす、熱くてやさしいリーダー",
-        trait: "人の良いところを見つけるのが上手で、「あなたならできるよ！」と心から応援できる温かいリーダーです。みんなと一緒に力を合わせて目標を達成することに大きな喜びを感じます。",
-        strength: "人を励まし勇気づける力、相手の気持ちに共感するやさしさ、みんなを引っ張る情熱。",
-        hint: "ほかの人のためにたくさんエネルギーを使うタイプだから、しっかり睡眠と休息をとってパワーを充電しよう！",
-        matchCode: "INFP",
-        matchDesc: "仲介者タイプの豊かな想像力と優しさが、あなたの熱い想いとぴったり響き合います！"
-      },
-      ENTJ: {
-        catchphrase: "大きな夢に向かって一直線！未来を切りひらく指揮官",
-        trait: "高い目標に向かって作戦を立て、みんなを引っ張っていく力強いキャプテンです。「どうすれば成功できるか？」をすばやく考え、むずかしいことにも堂々と立ち向かいます。",
-        strength: "目標を達成する強い意志、全体を見渡して作戦を立てる力、決断力と行動力。",
-        hint: "ゴールに向かって進む途中で、まわりの人の「気持ち」や「ペース」にも少し耳をかたむけると最高のチームになるよ！",
-        matchCode: "INTP",
-        matchDesc: "論理学者タイプの鋭い知恵とアイデアが、あなたの大きな目標達成を強力にサポートします！"
-      }
+      ISTJ: { catchphrase: "約束はぜったい守る！みんなが頼りにするしっかり者", trait: "ルールや約束をきちんと守り、任されたことを最後までやりとげるまじめな性格です。あわてず一歩ずつ進むので、まわりから「あなたがいれば安心！」ととても信頼されています。", strength: "計画を立ててコツコツ続ける力、細かいところにもよく気づく観察力、ウソをつかない誠実さ。", hint: "いつもがんばり屋さんなので、たまには「まあいっか！」と肩の力を抜いてリラックスする時間も作ってみてね。", matchCode: "ESFP", matchDesc: "まじめなあなたに、エンターテイナータイプが明るい笑顔と楽しいサプライズを運んでくれます！" },
+      ISFJ: { catchphrase: "まわりの笑顔がいちばんの宝物！心やさしい守り手", trait: "まわりの人のちょっとした変化にすぐ気づき、そっと手を差し伸べられるやさしい性格です。目立とうとしなくても、あなたの気くばりのおかげでクラスや家族が温かくなっています。", strength: "人の気持ちを大切にするやさしさ、ていねいに物事を進める力、困っている人を放っておけない行動力。", hint: "人のためにがんばりすぎてつかれることがあるかも。自分の「やりたいこと」も遠慮せずに伝えてみよう！", matchCode: "ESTP", matchDesc: "やさしいあなたを、起業家タイプがぐいぐい引っ張って新しい世界を見せてくれます！" },
+      INFJ: { catchphrase: "心の奥まで見通す、静かで温かいアイデアマン", trait: "ふだんは落ち着いていて穏やかですが、心の中ではいろいろなことを深く考えています。「みんなが幸せになるにはどうしたらいいかな？」と想像するのが得意な、やさしい知恵袋です。", strength: "人の気持ちを深く理解する共感力、先のことをイメージする想像力、大切な人のために努力できる芯の強さ。", hint: "ひとりで考えこみすぎたら、信頼できる家族や友だちに気持ちを話すと心がスッと軽くなるよ。", matchCode: "ENFP", matchDesc: "運動家タイプの明るさとエネルギーが、あなたの素敵なアイデアを一緒に形にしてくれます！" },
+      INTJ: { catchphrase: "ゴールまでの作戦はバッチリ！ひらめきと知恵のリーダー", trait: "「どうすればもっと良くなるかな？」と考えるのが大好きな研究家タイプです。自分の考えをしっかり持っていて、むずかしい問題でも作戦を立ててクリアしていく力があります。", strength: "先を見通して作戦を立てる力、集中して物事を深く調べる探究心、自分の意見をしっかり持てる自立心。", hint: "自分の考えを言葉にしてまわりと分け合うと、もっとたくさんの仲間が応援してくれるようになるよ！", matchCode: "ENFP", matchDesc: "クールなあなたの作戦を、運動家タイプが楽しく盛り上げて最高のチームになれます！" },
+      ISTP: { catchphrase: "ピンチでも冷静！手を動かして解決するクールな達人", trait: "自分のペースを大切にする自由人です。工作やゲーム、スポーツなど、実際にさわったり動かしたりしながら「なるほど、こうなってるのか！」とコツをつかむのがとても上手です。", strength: "ピンチでもあわてない冷静さ、道具やルールを使いこなす器用さ、ムダをはぶいてスピーディに動く力。", hint: "まわりの人に「今こんなことを考えてるよ」と少しだけ教えてあげると、誤解されずにさらに仲良くなれるよ！", matchCode: "ESFJ", matchDesc: "マイペースなあなたを、領事タイプが温かく見守りながらサポートしてくれます！" },
+      ISFP: { catchphrase: "「好き！」の気持ちを大切にする、やさしいセンスの持ち主", trait: "おだやかでやさしい雰囲気を持ち、絵や音楽、自然など「きれいだな・楽しいな」と感じる心が豊かなタイプです。人をきめつけず、それぞれの個性をそのまま受け入れられます。", strength: "豊かな感性とセンス、今この瞬間を楽しむ力、相手を思いやるやさしい空気づくり。", hint: "「これが好き！」「こうしたい！」という気持ちをもっと自信を持って表に出してみよう！", matchCode: "ENFJ", matchDesc: "主人公タイプがあなたの素敵なセンスを見つけて、たくさんほめて伸ばしてくれます！" },
+      INFP: { catchphrase: "豊かな想像力とやさしい心で、世界をカラフルにいろどる人", trait: "頭の中に楽しい物語やアイデアがたくさん広がっているロマンチストです。自分の「大切な気持ち」をとても大事にしていて、困っている人や動物にそっとよりそう優しさがあります。", strength: "豊かな想像力と創造力、人の痛みに気づける深い優しさ、自分の信じる道を大切にする純粋さ。", hint: "頭の中の素敵なアイデアを、絵や日記、工作など少しずつ形にしてみるともっと楽しくなるよ！", matchCode: "ENFJ", matchDesc: "やさしいあなたを、主人公タイプが力強く応援して夢をかなえる手伝いをしてくれます！" },
+      INTP: { catchphrase: "「なんで？どうして？」が止まらない！知恵と発想の発明家", trait: "気になったことがあると、「どうしてそうなるんだろう？」と納得いくまで考えたくなる好奇心いっぱいの博士タイプです。ほかの人が思いつかないユニークなアイデアを生み出します。", strength: "ものごとの仕組みを見抜く思考力、ユニークな発想力、知識をどんどん吸収する好奇心。", hint: "考えるのが楽しすぎて準備を忘れちゃうこともあるかも？大事な予定だけはメモしておくと安心だね！", matchCode: "ENTJ", matchDesc: "あなたのすごいアイデアを、指揮官タイプが現実の計画にして一緒に成功させてくれます！" },
+      ESTP: { catchphrase: "考えるよりまず行動！スリルと楽しさを見つけるスピードスター", trait: "じっとしているより、体を動かしたり新しいことにチャレンジしたりするのが大好き！どんな場面でもパッと対応できる行動力があり、まわりの人をワクワクさせるムードメーカーです。", strength: "すぐに行動できるスピード感、どんな状況も楽しむポジティブさ、まわりを巻きこむエネルギー。", hint: "勢いで進むのも素敵だけど、大切な場面では「ちょっとだけ一呼吸」おいて確認するとさらに完璧！", matchCode: "ISFJ", matchDesc: "あなたの行動力と、擁護者タイプの細やかな気くばりが合わさると最強のペアになります！" },
+      ESFP: { catchphrase: "みんなを笑顔にする天才！毎日をお祭りみたいに楽しむ人", trait: "明るい笑顔と元気なパワーで、いるだけでその場がパッと華やかになる人気者です。お友だちと楽しくすごすことが大好きで、みんなを喜ばせるアイデアを次々に思いつきます。", strength: "まわりを明るくする笑顔と社交性、今を思いきり楽しむ力、人を楽しませるサービス精神。", hint: "楽しいことがいっぱいで後回しにしがちな宿題や片づけは、「10分だけやる！」と決めるとすぐ終わるよ！", matchCode: "ISTJ", matchDesc: "管理者タイプがしっかりサポートしてくれるので、あなたは安心して思いきり輝けます！" },
+      ENFP: { catchphrase: "「たのしそう！」を見つけ出す天才！自由とひらめきのムードメーカー", trait: "好奇心がいっぱいで、新しいことや楽しいことを見つけるのが大得意！人なつっこくて誰とでもすぐ仲良くなれるので、まわりにはいつも笑顔の輪が広がっています。", strength: "豊かなひらめきと想像力、誰とでも仲良くなれるコミュニケーション力、まわりを元気にする明るさ。", hint: "いろんなことに興味がわくぶん、途中で気が変わっちゃうことも。1つだけでも「最後までやりきる！」と決めると自信がつくよ！", matchCode: "INFJ", matchDesc: "提唱者タイプがあなたのアイデアをじっくり聞いて、素敵な形にまとめてくれます！" },
+      ENTP: { catchphrase: "「こうしたらもっと面白くない？」常識をこえるアイデアマン", trait: "知恵がまわって、ゲームやクイズ、新しい遊び方を考えるのが大好きな発明家タイプです。「なんでこう決まってるんだろう？」と疑問を持ち、もっと楽しくする工夫を次々に見つけます。", strength: "あっと驚くアイデアを生み出す発想力、頭を柔らかくして考える力、ピンチをチャンスに変える機転。", hint: "おしゃべりや議論が楽しくてつい言いすぎちゃうときは、相手の気持ちにもちょっと目を向けてみよう！", matchCode: "INFJ", matchDesc: "あなたの自由な発想を、提唱者タイプが温かく受け止めて良い方向に導いてくれます！" },
+      ESTJ: { catchphrase: "みんなをまとめる頼れる大黒柱！ルールと正義のキャプテン", trait: "責任感が強く、目標に向かってテキパキと物事を進めるリーダータイプです。困っているグループがあれば「よし、こうしよう！」と声をかけて、みんなを正しい方向へ導きます。", strength: "みんなをまとめるリーダーシップ、約束や時間を守る誠実さ、目標をやりぬく実行力。", hint: "人によって進むスピードややり方がちがうこともあるよ。「そんな考え方もあるんだね」と受け入れるとさらに素敵なリーダーに！", matchCode: "ISFP", matchDesc: "冒険家タイプのやわらかい優しさが、がんばり屋のあなたをホッと癒やしてくれます！" },
+      ESFJ: { catchphrase: "「みんな仲良しがいちばん！」気くばり上手なクラスの太陽", trait: "お友だちや家族のことが大好きで、みんなが楽しく仲良くすごせるように自然と動ける優しいリーダーです。お礼やあいさつもきちんとできて、まわりからとても愛されます。", strength: "まわりをよく見て気くばりする力、チームを仲良くまとめる協力性、約束を守るまじめさ。", hint: "みんなに気をくばりすぎて自分がガマンしすぎないように、自分の好きなことも思いきり楽しんでね！", matchCode: "ISTP", matchDesc: "巨匠タイプのクールで頼もしい行動力が、いつもがんばるあなたを助けてくれます！" },
+      ENFJ: { catchphrase: "みんなのいいところを見つけて伸ばす、熱くてやさしいリーダー", trait: "人の良いところを見つけるのが上手で、「あなたならできるよ！」と心から応援できる温かいリーダーです。みんなと一緒に力を合わせて目標を達成することに大きな喜びを感じます。", strength: "人を励まし勇気づける力、相手の気持ちに共感するやさしさ、みんなを引っ張る情熱。", hint: "ほかの人のためにたくさんエネルギーを使うタイプだから、しっかり睡眠と休息をとってパワーを充電しよう！", matchCode: "INFP", matchDesc: "仲介者タイプの豊かな想像力と優しさが、あなたの熱い想いとぴったり響き合います！" },
+      ENTJ: { catchphrase: "大きな夢に向かって一直線！未来を切りひらく指揮官", trait: "高い目標に向かって作戦を立て、みんなを引っ張っていく力強いキャプテンです。「どうすれば成功できるか？」をすばやく考え、むずかしいことにも堂々と立ち向かいます。", strength: "目標を達成する強い意志、全体を見渡して作戦を立てる力、決断力と行動力。", hint: "ゴールに向かって進む途中で、まわりの人の「気持ち」や「ペース」にも少し耳をかたむけると最高のチームになるよ！", matchCode: "INTP", matchDesc: "論理学者タイプの鋭い知恵とアイデアが、あなたの大きな目標達成を強力にサポートします！" }
     };
 
-    /**
-     * ==========================================================================
-     * 2-2. タイプ名（〇〇者）とグループのイメージカラー
-     * ==========================================================================
-     */
     const TYPE_NAMES = {
       ISTJ: { name: "管理者", kana: "かんりしゃ" },
       ISFJ: { name: "擁護者", kana: "ようごしゃ" },
@@ -1103,12 +918,11 @@
       ENTJ: { name: "指揮官", kana: "しきかん" }
     };
 
-    // よくあるMBTI診断と同じ4グループ（16タイプを4つに分けたもの）
     const GROUP_INFO = {
-      analyst:  { label: "分析家", colorName: "紫", colorVar: "--accent-purple" },
-      diplomat: { label: "外交官", colorName: "緑", colorVar: "--accent-green" },
-      sentinel: { label: "番人",   colorName: "青", colorVar: "--accent-blue" },
-      explorer: { label: "探検家", colorName: "黄", colorVar: "--accent-amber" }
+      analyst:  { label: "分析家", colorName: "紫", colorVar: "--accent-purple", hex: "#a78bfa" },
+      diplomat: { label: "外交官", colorName: "緑", colorVar: "--accent-green",  hex: "#34d399" },
+      sentinel: { label: "番人",   colorName: "青", colorVar: "--accent-blue",   hex: "#38bdf8" },
+      explorer: { label: "探検家", colorName: "黄", colorVar: "--accent-amber",  hex: "#fbbf24" }
     };
 
     const TYPE_GROUP_KEY = {
@@ -1124,20 +938,18 @@
      * ==========================================================================
      */
     let currentQuestionIndex = 0;
-    let userAnswers = new Array(QUESTIONS.length).fill(null); // 各問のスコア (-2 〜 +2)
+    let userAnswers = new Array(QUESTIONS.length).fill(null);
     let userNickname = "";
     let lastResultSummaryText = "";
+    let lastResultData = null;
 
-    // 画面要素
     const screenStart = document.getElementById("screen-start");
     const screenQuiz = document.getElementById("screen-quiz");
     const screenResult = document.getElementById("screen-result");
 
-    // スタート画面要素
     const nicknameInput = document.getElementById("nickname-input");
     const btnStart = document.getElementById("btn-start");
 
-    // 質問画面要素
     const progressCount = document.getElementById("progress-count");
     const progressPercent = document.getElementById("progress-percent");
     const progressBarFill = document.getElementById("progress-bar-fill");
@@ -1146,29 +958,29 @@
     const optionButtons = document.querySelectorAll(".option-btn");
     const btnPrev = document.getElementById("btn-prev");
 
-    // 結果画面要素
+    const btnSaveImage = document.getElementById("btn-save-image");
     const btnCopy = document.getElementById("btn-copy");
     const btnRestart = document.getElementById("btn-restart");
     const toast = document.getElementById("toast");
 
-    /**
-     * 画面切り替えヘルパー関数
-     */
+    const imageModal = document.getElementById("image-modal");
+    const modalPreviewImg = document.getElementById("modal-preview-img");
+    const modalDownloadLink = document.getElementById("modal-download-link");
+    const btnCloseModal = document.getElementById("btn-close-modal");
+
     function showScreen(targetScreen) {
       [screenStart, screenQuiz, screenResult].forEach(s => s.classList.remove("active"));
       targetScreen.classList.add("active");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    /**
-     * トーストメッセージ表示（alertの代わり）
-     */
     function showToast(message) {
       toast.textContent = message;
       toast.classList.add("show");
-      setTimeout(() => {
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
         toast.classList.remove("show");
-      }, 2600);
+      }, 2800);
     }
 
     /**
@@ -1197,28 +1009,23 @@
       questionEmoji.textContent = q.emoji;
       questionText.textContent = q.text;
 
-      // すでに回答済みの場合は選択状態を復元
       const savedScore = userAnswers[currentQuestionIndex];
       optionButtons.forEach(btn => {
         const btnScore = Number(btn.dataset.score);
         btn.classList.toggle("selected", savedScore !== null && btnScore === savedScore);
       });
 
-      // 1問目のときは「もどる」ボタンをトップへ戻る表示にする
       btnPrev.textContent = currentQuestionIndex === 0 ? "← 最初にもどる" : "← 前の質問にもどる";
     }
 
-    // 5段階ボタンのクリックイベント
     optionButtons.forEach(btn => {
       btn.addEventListener("click", () => {
         const score = Number(btn.dataset.score);
         userAnswers[currentQuestionIndex] = score;
 
-        // 視覚的なフィードバック
         optionButtons.forEach(b => b.classList.remove("selected"));
         btn.classList.add("selected");
 
-        // 少しだけ間を置いて次の質問または結果画面へ
         setTimeout(() => {
           if (currentQuestionIndex < QUESTIONS.length - 1) {
             currentQuestionIndex++;
@@ -1230,7 +1037,6 @@
       });
     });
 
-    // 前の質問にもどるボタン
     btnPrev.addEventListener("click", () => {
       if (currentQuestionIndex > 0) {
         currentQuestionIndex--;
@@ -1245,22 +1051,32 @@
      * 5. スコア集計と結果表示ロジック
      * ==========================================================================
      */
+    function buildAxesMeta(scores) {
+      const axesMeta = [
+        { key: "EI", leftName: "外向 (E) みんなとワイワイ", rightName: "内向 (I) ひとり時間だいじ", desc: "エネルギーの充電方法" },
+        { key: "SN", leftName: "感覚 (S) コツコツ現実派", rightName: "直観 (N) ワクワク想像派", desc: "ものの見方・興味の持ち方" },
+        { key: "TF", leftName: "思考 (T) ルール・納得重視", rightName: "感情 (F) やさしさ・気持ち重視", desc: "何かを決めるときの基準" },
+        { key: "JP", leftName: "判断 (J) 計画きっちり派", rightName: "知覚 (P) 自由でのびのび派", desc: "毎日の行動スタイル" }
+      ];
+
+      return axesMeta.map(item => {
+        const score = scores[item.key];
+        const axisMax = QUESTIONS.filter(q => q.axis === item.key).reduce((sum, q) => sum + 2, 0);
+        let leftPercent = Math.round(50 + (score / axisMax) * 45);
+        if (leftPercent === 50) leftPercent = 51;
+        const rightPercent = 100 - leftPercent;
+        return { ...item, leftPercent, rightPercent };
+      });
+    }
+
     function calculateAndShowResult() {
-      // 各軸のスコア（プラスなら左側の文字、マイナスなら右側の文字）
-      // 各問最大2点なので理論上の範囲は E-I・S-N が ±16、T-F・J-P が ±14
-      const axisScores = {
-        EI: 0,
-        SN: 0,
-        TF: 0,
-        JP: 0
-      };
+      const axisScores = { EI: 0, SN: 0, TF: 0, JP: 0 };
 
       QUESTIONS.forEach((q, idx) => {
         const rawScore = userAnswers[idx] ?? 0;
         axisScores[q.axis] += rawScore * q.direction;
       });
 
-      // 4文字のタイプを決定（同点の場合はわずかに右/左へ振り分け）
       const letter1 = axisScores.EI >= 0 ? "E" : "I";
       const letter2 = axisScores.SN >= 0 ? "S" : "N";
       const letter3 = axisScores.TF >= 0 ? "T" : "F";
@@ -1268,40 +1084,28 @@
 
       const mbtiCode = `${letter1}${letter2}${letter3}${letter4}`;
       const profile = TYPE_PROFILES[mbtiCode];
+      const typeName = TYPE_NAMES[mbtiCode];
+      const group = GROUP_INFO[TYPE_GROUP_KEY[mbtiCode]];
+      const axesData = buildAxesMeta(axisScores);
 
-      // ニックネーム反映
       const displayName = userNickname ? `${userNickname}さんのタイプは…！` : "あなたのタイプは…！";
       document.getElementById("result-user").textContent = displayName;
       document.getElementById("result-code").textContent = mbtiCode;
-
-      // 〇〇者というタイプ名（ふりがなつき）
-      const typeName = TYPE_NAMES[mbtiCode];
-      document.getElementById("result-typename").innerHTML =
-        `<ruby>${typeName.name}<rt>${typeName.kana}</rt></ruby>`;
-
-      // グループのイメージカラー
-      const group = GROUP_INFO[TYPE_GROUP_KEY[mbtiCode]];
-      document.getElementById("result-group-name").textContent =
-        `${group.label}グループ（${group.colorName}）`;
-      // 枠の色にも使えるよう、結果画面全体にグループカラーを設定
+      document.getElementById("result-typename").innerHTML = `<ruby>${typeName.name}<rt>${typeName.kana}</rt></ruby>`;
+      document.getElementById("result-group-name").textContent = `${group.label}グループ（${group.colorName}）`;
       screenResult.style.setProperty("--group-color", `var(${group.colorVar})`);
 
       document.getElementById("result-catchphrase").textContent = `「${profile.catchphrase}」`;
-
-      // 詳細テキスト反映
       document.getElementById("result-trait").textContent = profile.trait;
       document.getElementById("result-strength").textContent = profile.strength;
       document.getElementById("result-hint").textContent = profile.hint;
       document.getElementById("result-match-desc").textContent = profile.matchDesc;
-      document.getElementById("result-match-badge").textContent =
-        `✨ ${TYPE_NAMES[profile.matchCode].name}（${profile.matchCode}）`;
+      document.getElementById("result-match-badge").textContent = `✨ ${TYPE_NAMES[profile.matchCode].name}（${profile.matchCode}）`;
 
-      // 4つの指標のパーセンテージバーを描画
-      renderAxesBars(axisScores);
+      renderAxesBars(axesData);
 
-      // シェア・コピー用テキスト生成
       const namePrefix = userNickname ? `【${userNickname}のMBTI診断結果】` : "【MBTI診断結果】";
-      lastResultSummaryText = 
+      lastResultSummaryText =
 `${namePrefix}
 タイプ：${mbtiCode}（${typeName.name}）
 グループ：${group.label}グループ（イメージカラー：${group.colorName}）
@@ -1309,64 +1113,35 @@
 強み：${profile.strength}
 相性バッチリ：${TYPE_NAMES[profile.matchCode].name}（${profile.matchCode}）`;
 
+      lastResultData = {
+        nickname: userNickname,
+        displayName,
+        mbtiCode,
+        typeName,
+        group,
+        profile,
+        matchName: TYPE_NAMES[profile.matchCode].name,
+        matchCode: profile.matchCode,
+        axesData
+      };
+
       showScreen(screenResult);
     }
 
-    /**
-     * スコア(-10〜+10)をパーセンテージ(10%〜90%程度)に変換してバー描画
-     */
-    function renderAxesBars(scores) {
-      const axesMeta = [
-        {
-          key: "EI",
-          leftName: "外向 (E) みんなとワイワイ",
-          rightName: "内向 (I) ひとり時間だいじ",
-          desc: "エネルギーの充電方法"
-        },
-        {
-          key: "SN",
-          leftName: "感覚 (S) コツコツ現実派",
-          rightName: "直観 (N) ワクワク想像派",
-          desc: "ものの見方・興味の持ち方"
-        },
-        {
-          key: "TF",
-          leftName: "思考 (T) ルール・納得重視",
-          rightName: "感情 (F) やさしさ・気持ち重視",
-          desc: "何かを決めるときの基準"
-        },
-        {
-          key: "JP",
-          leftName: "判断 (J) 計画きっちり派",
-          rightName: "知覚 (P) 自由でのびのび派",
-          desc: "毎日の行動スタイル"
-        }
-      ];
-
+    function renderAxesBars(axesData) {
       const container = document.getElementById("axes-container");
       container.innerHTML = "";
 
-      axesMeta.forEach(item => {
-        const score = scores[item.key];
-        // その軸の満点（設問数 × 2点）を計算
-        const axisMax = QUESTIONS
-          .filter(q => q.axis === item.key)
-          .reduce((sum, q) => sum + 2, 0);
-        // 0点のとき50%、満点のとき95%/5%になるようにマッピング
-        let leftPercent = Math.round(50 + (score / axisMax) * 45);
-        // 同点(0)でどちらかに決まった場合は51% vs 49%にして分かりやすくする
-        if (leftPercent === 50) leftPercent = 51;
-        const rightPercent = 100 - leftPercent;
-
+      axesData.forEach(item => {
         const row = document.createElement("div");
         row.className = "axis-row";
         row.innerHTML = `
           <div class="axis-labels">
-            <span class="axis-left-label">${item.leftName} ${leftPercent}%</span>
-            <span class="axis-right-label">${rightPercent}% ${item.rightName}</span>
+            <span class="axis-left-label">${item.leftName} ${item.leftPercent}%</span>
+            <span class="axis-right-label">${item.rightPercent}% ${item.rightName}</span>
           </div>
           <div class="axis-bar-track">
-            <div class="axis-bar-left" style="width: ${leftPercent}%;"></div>
+            <div class="axis-bar-left" style="width: ${item.leftPercent}%;"></div>
           </div>
           <div class="axis-desc">${item.desc}</div>
         `;
@@ -1376,11 +1151,361 @@
 
     /**
      * ==========================================================================
-     * 6. コピー機能 & もういちど診断する機能
+     * 6. 診断結果の全体画像（PNG）生成・保存機能
+     * ==========================================================================
+     */
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function wrapTextLines(ctx, text, maxWidth) {
+      const paragraphs = String(text).split("\n");
+      const lines = [];
+      for (const para of paragraphs) {
+        if (!para) {
+          lines.push("");
+          continue;
+        }
+        let line = "";
+        for (const ch of para) {
+          const testLine = line + ch;
+          if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+            lines.push(line);
+            line = ch;
+          } else {
+            line = testLine;
+          }
+        }
+        if (line) lines.push(line);
+      }
+      return lines;
+    }
+
+    function renderResultCanvas(data) {
+      const width = 900;
+      const padX = 52;
+      const innerW = width - padX * 2;
+      const fontFamily = '"Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "BIZ UDPGothic", "Meiryo", sans-serif';
+
+      // 計測用キャンバス
+      const measureCanvas = document.createElement("canvas");
+      const mctx = measureCanvas.getContext("2d");
+
+      const detailSections = [
+        { title: "🌟 どんな性格？（とくちょう）", color: "#2dd4bf", body: data.profile.trait },
+        { title: "💪 すごいところ（強み）", color: "#fbbf24", body: data.profile.strength },
+        { title: "🍀 もっと楽しくすごすヒント", color: "#a78bfa", body: data.profile.hint },
+        {
+          title: "🤝 相性バッチリのタイプ",
+          color: "#f472b6",
+          body: data.profile.matchDesc,
+          badge: `✨ ${data.matchName}（${data.matchCode}）`
+        }
+      ];
+
+      // 高さ計算
+      let height = 44 + 42 + 78 + 76 + 44 + 54; // 外枠・ヘッダー・コード・タイプ名・グループ・キャッチコピー
+      height += 24 + 56 + data.axesData.length * 108 + 28; // 4軸セクション
+
+      const sectionBlocks = detailSections.map(sec => {
+        mctx.font = `500 24px ${fontFamily}`;
+        const lines = wrapTextLines(mctx, sec.body, innerW - 64);
+        const lineH = 38;
+        const boxH = 44 + 16 + lines.length * lineH + (sec.badge ? 62 : 0) + 28;
+        height += boxH + 18;
+        return { ...sec, lines, lineH, boxH };
+      });
+
+      height += 64; // フッター＆余白
+
+      const canvas = document.createElement("canvas");
+      const scale = 2; // 高精細出力
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      // 背景
+      const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+      bgGrad.addColorStop(0, "#0f172a");
+      bgGrad.addColorStop(0.5, "#111c33");
+      bgGrad.addColorStop(1, "#0f172a");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // メインカード
+      const cardX = 24;
+      const cardY = 24;
+      const cardW = width - 48;
+      const cardH = height - 48;
+
+      ctx.save();
+      ctx.shadowColor = data.group.hex;
+      ctx.shadowBlur = 32;
+      drawRoundRect(ctx, cardX, cardY, cardW, cardH, 32);
+      ctx.fillStyle = "#1e293b";
+      ctx.fill();
+      ctx.restore();
+
+      drawRoundRect(ctx, cardX, cardY, cardW, cardH, 32);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = data.group.hex;
+      ctx.stroke();
+
+      // ヘッダー
+      let y = cardY + 56;
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#2dd4bf";
+      ctx.font = `bold 26px ${fontFamily}`;
+      ctx.fillText(data.displayName, width / 2, y);
+
+      // MBTIコードピル
+      y += 22;
+      ctx.font = `800 58px ${fontFamily}`;
+      const codeW = Math.max(240, ctx.measureText(data.mbtiCode).width + 72);
+      const codeH = 84;
+      const codeGrad = ctx.createLinearGradient(width / 2 - codeW / 2, y, width / 2 + codeW / 2, y + codeH);
+      codeGrad.addColorStop(0, "#38bdf8");
+      codeGrad.addColorStop(1, "#2dd4bf");
+      drawRoundRect(ctx, width / 2 - codeW / 2, y, codeW, codeH, codeH / 2);
+      ctx.fillStyle = codeGrad;
+      ctx.fill();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.textBaseline = "middle";
+      ctx.fillText(data.mbtiCode, width / 2, y + codeH / 2 + 2);
+      ctx.textBaseline = "alphabetic";
+
+      // タイプ名＋ふりがな
+      y += codeH + 56;
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = `600 20px ${fontFamily}`;
+      ctx.fillText(data.typeName.kana, width / 2, y - 42);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = `800 46px ${fontFamily}`;
+      ctx.fillText(data.typeName.name, width / 2, y);
+
+      // グループバッジ
+      y += 20;
+      const badgeText = `${data.group.label}グループ（${data.group.colorName}）`;
+      ctx.font = `bold 22px ${fontFamily}`;
+      const badgeW = ctx.measureText(badgeText).width + 64;
+      const badgeH = 44;
+      drawRoundRect(ctx, width / 2 - badgeW / 2, y, badgeW, badgeH, badgeH / 2);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = data.group.hex;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(width / 2 - badgeW / 2 + 24, y + badgeH / 2, 7, 0, Math.PI * 2);
+      ctx.fillStyle = data.group.hex;
+      ctx.fill();
+
+      ctx.fillStyle = data.group.hex;
+      ctx.textBaseline = "middle";
+      ctx.fillText(badgeText, width / 2 + 10, y + badgeH / 2 + 1);
+      ctx.textBaseline = "alphabetic";
+
+      // キャッチコピー
+      y += badgeH + 40;
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = `bold 24px ${fontFamily}`;
+      const catchLines = wrapTextLines(ctx, `「${data.profile.catchphrase}」`, innerW - 20);
+      catchLines.forEach((line, i) => {
+        ctx.fillText(line, width / 2, y + i * 34);
+      });
+      y += catchLines.length * 34 + 16;
+
+      // 区切り線
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(width - padX, y);
+      ctx.stroke();
+
+      // 4つの心のバランス
+      y += 26;
+      const axesBoxH = 56 + data.axesData.length * 108 + 12;
+      drawRoundRect(ctx, padX, y, innerW, axesBoxH, 22);
+      ctx.fillStyle = "#283548";
+      ctx.fill();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = `bold 25px ${fontFamily}`;
+      ctx.fillText("📊 あなたの4つの心のバランス", padX + 26, y + 40);
+
+      let ay = y + 72;
+      data.axesData.forEach(item => {
+        ctx.font = `bold 20px ${fontFamily}`;
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillText(`${item.leftName} ${item.leftPercent}%`, padX + 26, ay);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#f472b6";
+        ctx.fillText(`${item.rightPercent}% ${item.rightName}`, width - padX - 26, ay);
+
+        const barY = ay + 12;
+        const barW = innerW - 52;
+        const barH = 18;
+        drawRoundRect(ctx, padX + 26, barY, barW, barH, barH / 2);
+        ctx.fillStyle = "#f472b6";
+        ctx.fill();
+
+        const leftW = Math.max(barH, Math.round((barW * item.leftPercent) / 100));
+        ctx.save();
+        drawRoundRect(ctx, padX + 26, barY, barW, barH, barH / 2);
+        ctx.clip();
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(padX + 26, barY, leftW, barH);
+        ctx.restore();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = `500 18px ${fontFamily}`;
+        ctx.fillText(item.desc, width / 2, barY + barH + 28);
+
+        ay += 108;
+      });
+
+      y += axesBoxH + 24;
+
+      // 詳細セクション
+      sectionBlocks.forEach(sec => {
+        drawRoundRect(ctx, padX, y, innerW, sec.boxH, 22);
+        ctx.fillStyle = "rgba(15, 23, 42, 0.58)";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+        ctx.stroke();
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = sec.color;
+        ctx.font = `bold 24px ${fontFamily}`;
+        ctx.fillText(sec.title, padX + 28, y + 38);
+
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = `500 24px ${fontFamily}`;
+        sec.lines.forEach((line, idx) => {
+          ctx.fillText(line, padX + 28, y + 76 + idx * sec.lineH);
+        });
+
+        if (sec.badge) {
+          const by = y + 76 + sec.lines.length * sec.lineH + 14;
+          ctx.font = `bold 22px ${fontFamily}`;
+          const bw = ctx.measureText(sec.badge).width + 36;
+          drawRoundRect(ctx, padX + 28, by, bw, 44, 14);
+          ctx.fillStyle = "rgba(244, 114, 182, 0.16)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(244, 114, 182, 0.45)";
+          ctx.stroke();
+          ctx.fillStyle = "#fbcfe8";
+          ctx.textBaseline = "middle";
+          ctx.fillText(sec.badge, padX + 46, by + 23);
+          ctx.textBaseline = "alphabetic";
+        }
+
+        y += sec.boxH + 18;
+      });
+
+      // フッター
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = `500 18px ${fontFamily}`;
+      ctx.fillText("みんなでMBTI診断 ✨ 全体結果カード", width / 2, cardY + cardH - 22);
+
+      return canvas;
+    }
+
+    function openImageModal(dataUrl, filename) {
+      modalPreviewImg.src = dataUrl;
+      modalDownloadLink.href = dataUrl;
+      modalDownloadLink.download = filename;
+      imageModal.classList.add("open");
+    }
+
+    btnCloseModal.addEventListener("click", () => {
+      imageModal.classList.remove("open");
+    });
+
+    imageModal.addEventListener("click", (e) => {
+      if (e.target === imageModal) {
+        imageModal.classList.remove("open");
+      }
+    });
+
+    btnSaveImage.addEventListener("click", async () => {
+      if (!lastResultData) return;
+
+      const originalText = btnSaveImage.textContent;
+      btnSaveImage.disabled = true;
+      btnSaveImage.textContent = "⏳ 画像を作成中...";
+
+      try {
+        const canvas = renderResultCanvas(lastResultData);
+        const safeName = lastResultData.nickname ? `${lastResultData.nickname}_` : "";
+        const filename = `MBTI診断_${safeName}${lastResultData.mbtiCode}.png`;
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+        const dataUrl = canvas.toDataURL("image/png");
+
+        // スマホ等でファイル共有が使える場合は共有シートを試行
+        if (blob && navigator.canShare) {
+          const file = new File([blob], filename, { type: "image/png" });
+          if (navigator.canShare({ files: [file] }) && navigator.share) {
+            try {
+              await navigator.share({
+                files: [file],
+                title: `MBTI診断結果（${lastResultData.mbtiCode}）`,
+                text: `${lastResultData.displayName} ${lastResultData.mbtiCode}（${lastResultData.typeName.name}）`
+              });
+              showToast("🖼️ 画像を共有・保存しました！");
+              return;
+            } catch (shareErr) {
+              if (shareErr && shareErr.name === "AbortError") {
+                showToast("保存をキャンセルしました");
+                return;
+              }
+            }
+          }
+        }
+
+        // ダウンロードリンク試行 + プレビューモーダル表示
+        const link = document.createElement("a");
+        link.href = dataUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        openImageModal(dataUrl, filename);
+        showToast("🖼️ 全体画像を作成しました！");
+      } catch (err) {
+        showToast("画像の作成に失敗しました。スクショも使ってみてね！");
+      } finally {
+        btnSaveImage.disabled = false;
+        btnSaveImage.textContent = originalText;
+      }
+    });
+
+    /**
+     * ==========================================================================
+     * 7. コピー機能 & もういちど診断する機能
      * ==========================================================================
      */
     btnCopy.addEventListener("click", () => {
-      // iFrame環境でも確実に動くようにexecCommandを使用
       const textarea = document.createElement("textarea");
       textarea.value = lastResultSummaryText;
       textarea.style.position = "fixed";
@@ -1400,6 +1525,7 @@
       nicknameInput.value = "";
       currentQuestionIndex = 0;
       userAnswers = new Array(QUESTIONS.length).fill(null);
+      lastResultData = null;
       showScreen(screenStart);
     });
   </script>
