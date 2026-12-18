@@ -147,6 +147,11 @@
       color: var(--accent-blue);
     }
 
+    .btn-ghost:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .input-row {
       display: flex;
       gap: 10px;
@@ -202,6 +207,10 @@
       white-space: nowrap;
       transition: transform 0.15s ease, filter 0.2s ease;
       box-shadow: 0 6px 18px rgba(2, 132, 199, 0.32);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .btn-primary:hover {
@@ -438,6 +447,7 @@
     .result-actions {
       display: flex;
       justify-content: flex-end;
+      align-items: center;
       gap: 10px;
       flex-wrap: wrap;
     }
@@ -445,7 +455,7 @@
     .copy-toast {
       font-size: 0.8rem;
       color: var(--accent-teal);
-      align-self: center;
+      margin-right: auto;
       opacity: 0;
       transition: opacity 0.25s;
     }
@@ -459,7 +469,7 @@
       display: none;
     }
 
-    /* Modal (60 Encyclopedia) */
+    /* Modal (60 Encyclopedia & Image Preview) */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -487,6 +497,10 @@
       flex-direction: column;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
       overflow: hidden;
+    }
+
+    .modal-panel.compact {
+      max-width: 540px;
     }
 
     .modal-head {
@@ -534,6 +548,35 @@
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
       gap: 10px;
+    }
+
+    .image-modal-body {
+      padding: 18px 20px 22px;
+      overflow-y: auto;
+    }
+
+    .image-modal-note {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    .image-preview-img {
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      display: block;
+      margin-bottom: 14px;
+    }
+
+    .image-modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .image-modal-actions > * {
+      flex: 1;
     }
 
     .dex-card {
@@ -783,6 +826,7 @@
 
           <div class="result-actions">
             <span class="copy-toast" id="copyToast">診断結果をコピーしました！</span>
+            <button type="button" class="btn-ghost" id="saveImageBtn">🖼️ 画像で保存</button>
             <button type="button" class="btn-ghost" id="copyResultBtn">結果をテキストコピー</button>
           </div>
         </section>
@@ -825,6 +869,24 @@
     </div>
   </div>
 
+  <!-- Image Preview Modal -->
+  <div class="modal-backdrop" id="imageModal" role="dialog" aria-modal="true" aria-labelledby="imageModalTitle">
+    <div class="modal-panel compact">
+      <div class="modal-head">
+        <h2 id="imageModalTitle">🖼️ 診断結果画像プレビュー</h2>
+        <button type="button" class="btn-ghost" id="closeImageModalBtn">閉じる ✕</button>
+      </div>
+      <div class="image-modal-body">
+        <p class="image-modal-note">スマホでは画像を<strong>長押し</strong>して「写真に保存」することもできます。</p>
+        <img id="imagePreviewImg" class="image-preview-img" alt="動物占い診断結果の画像" />
+        <div class="image-modal-actions">
+          <a id="imageDownloadLink" class="btn-primary" download="動物占い診断結果.png">PNGをダウンロード</a>
+          <button type="button" class="btn-ghost" id="closeImageModalBtn2">とじる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // 十干・十二支（六十干支生成用）
     const JIKKAN = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"];
@@ -842,6 +904,12 @@
       8: { name: "パープル", hex: "#a855f7" },
       9: { name: "イエロー", hex: "#facc15" },
       0: { name: "ブラック", hex: "#475569" }
+    };
+
+    const GROUP_HEX = {
+      MOON: "#60a5fa",
+      EARTH: "#34d399",
+      SUN: "#fbbf24"
     };
 
     // 12動物の基本データ（絵文字・グループ・特性テンプレート）
@@ -1029,8 +1097,24 @@
     const diagnoseBtn = document.getElementById("diagnoseBtn");
     const resultCard = document.getElementById("resultCard");
     const emptyGuide = document.getElementById("emptyGuide");
+    const saveImageBtn = document.getElementById("saveImageBtn");
+
+    const imageModal = document.getElementById("imageModal");
+    const imagePreviewImg = document.getElementById("imagePreviewImg");
+    const imageDownloadLink = document.getElementById("imageDownloadLink");
+    const closeImageModalBtn = document.getElementById("closeImageModalBtn");
+    const closeImageModalBtn2 = document.getElementById("closeImageModalBtn2");
 
     let currentResultText = "";
+    let lastResultData = null;
+
+    function showCopyToast(message) {
+      const toast = document.getElementById("copyToast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showCopyToast._timer);
+      showCopyToast._timer = setTimeout(() => toast.classList.remove("show"), 2600);
+    }
 
     // 全角数字を半角に変換し数字のみ抽出
     function normalizeDigits(str) {
@@ -1126,26 +1210,19 @@
       }
     }
 
-    // 診断結果を描画
-    function renderResult(digits) {
-      const parsed = parseBirthDate(digits);
-      if (!parsed.valid) {
-        birthInput.classList.add("invalid");
-        datePreview.textContent = parsed.reason === "incomplete"
-          ? "8桁の生年月日（例: 19950824）を入力してください"
-          : parsed.reason;
-        datePreview.className = "date-preview error";
-        birthInput.focus();
-        return;
-      }
+    function applyResultView(meta) {
+      const {
+        birthText,
+        filePrefix,
+        charNo,
+        kanshi,
+        colorInfo,
+        charData,
+        animalInfo
+      } = meta;
 
-      const res = calculateFortune(parsed);
-      const { charNo, kanshi, colorInfo, charData, animalInfo } = res;
-
-      document.getElementById("resBirthText").textContent =
-        `${parsed.year}年${parsed.month}月${parsed.day}日 生まれ`;
-      document.getElementById("resKanshiText").textContent =
-        `日干支：${kanshi}（No.${charNo}）`;
+      document.getElementById("resBirthText").textContent = birthText;
+      document.getElementById("resKanshiText").textContent = `日干支：${kanshi}（No.${charNo}）`;
 
       document.getElementById("resEmoji").textContent = animalInfo.emoji;
       document.getElementById("resNoBadge").textContent = `No.${charNo} / 60`;
@@ -1167,13 +1244,47 @@
 
       currentResultText = [
         `【動物占い 60分類診断結果】`,
-        `生年月日：${parsed.year}年${parsed.month}月${parsed.day}日`,
+        `対象：${birthText}`,
         `キャラクター：No.${charNo}「${charData.title}」`,
         `グループ／カラー：${animalInfo.groupLabel} ／ ${colorInfo.name}`,
         `日干支：${kanshi}`,
         `特徴：${charData.catch}`,
         `基本性格：${animalInfo.basePersonality}`
       ].join("\n");
+
+      lastResultData = {
+        birthText,
+        filePrefix,
+        charNo,
+        kanshi,
+        colorInfo,
+        charData,
+        animalInfo
+      };
+    }
+
+    // 診断結果を描画
+    function renderResult(digits) {
+      const parsed = parseBirthDate(digits);
+      if (!parsed.valid) {
+        birthInput.classList.add("invalid");
+        datePreview.textContent = parsed.reason === "incomplete"
+          ? "8桁の生年月日（例: 19950824）を入力してください"
+          : parsed.reason;
+        datePreview.className = "date-preview error";
+        birthInput.focus();
+        return;
+      }
+
+      const res = calculateFortune(parsed);
+      const birthText = `${parsed.year}年${parsed.month}月${parsed.day}日 生まれ`;
+      const filePrefix = `${digits}_`;
+
+      applyResultView({
+        birthText,
+        filePrefix,
+        ...res
+      });
 
       if (emptyGuide) {
         emptyGuide.classList.add("hidden");
@@ -1242,26 +1353,16 @@
       const charData = SIXTY_CHARACTERS[idx0];
       const animalInfo = ANIMAL_BASE[charData.animal];
 
-      document.getElementById("resBirthText").textContent = "60分類図鑑プレビュー";
-      document.getElementById("resKanshiText").textContent = `日干支：${kanshi}（No.${charNo}）`;
-      document.getElementById("resEmoji").textContent = animalInfo.emoji;
-      document.getElementById("resNoBadge").textContent = `No.${charNo} / 60`;
+      applyResultView({
+        birthText: "60分類図鑑プレビュー",
+        filePrefix: "",
+        charNo,
+        kanshi,
+        colorInfo,
+        charData,
+        animalInfo
+      });
 
-      const groupBadge = document.getElementById("resGroupBadge");
-      groupBadge.textContent = animalInfo.groupLabel;
-      groupBadge.className = `pill pill-group-${animalInfo.group}`;
-
-      document.getElementById("resColorDot").style.backgroundColor = colorInfo.hex;
-      document.getElementById("resColorName").textContent = `${colorInfo.name}（${charData.animal}）`;
-
-      document.getElementById("resTitle").textContent = charData.title;
-      document.getElementById("resCatch").textContent = charData.catch;
-      document.getElementById("resPersonality").textContent = animalInfo.basePersonality;
-      document.getElementById("resStrength").textContent = animalInfo.baseStrength;
-      document.getElementById("resLove").textContent = animalInfo.baseLove;
-      document.getElementById("resAdvice").textContent = animalInfo.baseAdvice;
-
-      currentResultText = `【動物占い 60分類図鑑】No.${charNo}「${charData.title}」（${animalInfo.groupLabel}／${colorInfo.name}）`;
       if (emptyGuide) {
         emptyGuide.classList.add("hidden");
       }
@@ -1270,6 +1371,313 @@
         resultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     }
+
+    // =========================================================================
+    // 画像（PNG）生成・保存ロジック
+    // =========================================================================
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function wrapTextLines(ctx, text, maxWidth) {
+      const paragraphs = String(text).split("\n");
+      const lines = [];
+      for (const para of paragraphs) {
+        if (!para) {
+          lines.push("");
+          continue;
+        }
+        let line = "";
+        for (const ch of para) {
+          const testLine = line + ch;
+          if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+            lines.push(line);
+            line = ch;
+          } else {
+            line = testLine;
+          }
+        }
+        if (line) lines.push(line);
+      }
+      return lines;
+    }
+
+    function renderResultCanvas(data) {
+      const width = 920;
+      const padX = 48;
+      const innerW = width - padX * 2;
+      const fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif';
+      const groupHex = GROUP_HEX[data.animalInfo.group] || "#38bdf8";
+
+      const measureCanvas = document.createElement("canvas");
+      const mctx = measureCanvas.getContext("2d");
+
+      const traits = [
+        { title: "基本性格・本質", body: data.animalInfo.basePersonality },
+        { title: "強み・才能", body: data.animalInfo.baseStrength },
+        { title: "人間関係・恋愛傾向", body: data.animalInfo.baseLove },
+        { title: "開運アクション・アドバイス", body: data.animalInfo.baseAdvice }
+      ];
+
+      mctx.font = `600 26px ${fontFamily}`;
+      const catchLines = wrapTextLines(mctx, data.charData.catch, innerW - 220);
+
+      const traitBlocks = traits.map(t => {
+        mctx.font = `500 22px ${fontFamily}`;
+        const lines = wrapTextLines(mctx, t.body, innerW - 56);
+        const lineH = 34;
+        const boxH = 42 + 12 + lines.length * lineH + 22;
+        return { ...t, lines, lineH, boxH };
+      });
+
+      const heroH = Math.max(210, 128 + catchLines.length * 36);
+      const height =
+        44 + // 外枠上余白
+        68 + // タイトル
+        56 + // 生年月日・干支メタ
+        heroH + 28 + // ヒーローカード
+        traitBlocks.reduce((sum, b) => sum + b.boxH + 18, 0) +
+        62; // フッター
+
+      const canvas = document.createElement("canvas");
+      const scale = 2;
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      // 背景
+      const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+      bgGrad.addColorStop(0, "#0b0f17");
+      bgGrad.addColorStop(0.5, "#111a2b");
+      bgGrad.addColorStop(1, "#0b0f17");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // メインカード
+      const cardX = 24;
+      const cardY = 24;
+      const cardW = width - 48;
+      const cardH = height - 48;
+
+      ctx.save();
+      ctx.shadowColor = groupHex;
+      ctx.shadowBlur = 28;
+      drawRoundRect(ctx, cardX, cardY, cardW, cardH, 28);
+      ctx.fillStyle = "#131a26";
+      ctx.fill();
+      ctx.restore();
+
+      drawRoundRect(ctx, cardX, cardY, cardW, cardH, 28);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = groupHex;
+      ctx.stroke();
+
+      // ヘッダー
+      let y = cardY + 52;
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#2dd4bf";
+      ctx.font = `bold 20px ${fontFamily}`;
+      ctx.fillText("SIXTY CHARACTERS FORTUNE", width / 2, y - 24);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = `800 34px ${fontFamily}`;
+      ctx.fillText("動物占い 60分類キャラクター診断", width / 2, y + 12);
+
+      // メタ情報
+      y += 46;
+      ctx.font = `600 20px ${fontFamily}`;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText(data.birthText, padX, y);
+
+      ctx.textAlign = "right";
+      ctx.fillText(`日干支：${data.kanshi}（No.${data.charNo}）`, width - padX, y);
+
+      // ヒーローカード
+      y += 18;
+      drawRoundRect(ctx, padX, y, innerW, heroH, 20);
+      ctx.fillStyle = "#1a2333";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+      ctx.stroke();
+
+      // 絵文字ボックス
+      const emojiBoxX = padX + 26;
+      const emojiBoxY = y + 26;
+      const emojiBoxS = 112;
+      drawRoundRect(ctx, emojiBoxX, emojiBoxY, emojiBoxS, emojiBoxS, 28);
+      ctx.fillStyle = "#0b0f17";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = groupHex;
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `56px ${fontFamily}`;
+      ctx.fillText(data.animalInfo.emoji, emojiBoxX + emojiBoxS / 2, emojiBoxY + emojiBoxS / 2 + 2);
+      ctx.textBaseline = "alphabetic";
+
+      // バッジ群
+      const textX = emojiBoxX + emojiBoxS + 26;
+      let bx = textX;
+      const by = y + 32;
+      const badges = [
+        { text: `No.${data.charNo} / 60`, fg: "#38bdf8", bg: "rgba(56, 189, 248, 0.16)", border: "rgba(56, 189, 248, 0.4)" },
+        { text: data.animalInfo.groupLabel, fg: groupHex, bg: "rgba(15, 23, 42, 0.55)", border: groupHex },
+        { text: `${data.colorInfo.name}（${data.charData.animal}）`, fg: "#f1f5f9", bg: "rgba(255, 255, 255, 0.08)", border: "rgba(148, 163, 184, 0.35)", dot: data.colorInfo.hex }
+      ];
+
+      badges.forEach(b => {
+        ctx.font = `bold 18px ${fontFamily}`;
+        const bw = ctx.measureText(b.text).width + (b.dot ? 44 : 28);
+        const bh = 34;
+        drawRoundRect(ctx, bx, by, bw, bh, bh / 2);
+        ctx.fillStyle = b.bg;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = b.border;
+        ctx.stroke();
+
+        if (b.dot) {
+          ctx.beginPath();
+          ctx.arc(bx + 16, by + bh / 2, 6, 0, Math.PI * 2);
+          ctx.fillStyle = b.dot;
+          ctx.fill();
+        }
+
+        ctx.fillStyle = b.fg;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(b.text, bx + (b.dot ? 29 : 14), by + bh / 2 + 1);
+        ctx.textBaseline = "alphabetic";
+        bx += bw + 10;
+      });
+
+      // キャラ名
+      const titleY = by + 76;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `800 38px ${fontFamily}`;
+      ctx.fillText(data.charData.title, textX, titleY);
+
+      // キャッチコピー
+      ctx.fillStyle = "#2dd4bf";
+      ctx.font = `600 22px ${fontFamily}`;
+      catchLines.forEach((line, i) => {
+        ctx.fillText(line, textX, titleY + 42 + i * 32);
+      });
+
+      y += heroH + 26;
+
+      // 4項目カード
+      traitBlocks.forEach(sec => {
+        drawRoundRect(ctx, padX, y, innerW, sec.boxH, 18);
+        ctx.fillStyle = "#1a2333";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.2)";
+        ctx.stroke();
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = `bold 21px ${fontFamily}`;
+        ctx.fillText(sec.title, padX + 26, y + 34);
+
+        ctx.fillStyle = "#f1f5f9";
+        ctx.font = `500 22px ${fontFamily}`;
+        sec.lines.forEach((line, idx) => {
+          ctx.fillText(line, padX + 26, y + 70 + idx * sec.lineH);
+        });
+
+        y += sec.boxH + 18;
+      });
+
+      // フッター
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = `500 18px ${fontFamily}`;
+      ctx.fillText("動物占い 60分類キャラクター診断 🐾 全体結果カード", width / 2, cardY + cardH - 20);
+
+      return canvas;
+    }
+
+    function openImageModal(dataUrl, filename) {
+      imagePreviewImg.src = dataUrl;
+      imageDownloadLink.href = dataUrl;
+      imageDownloadLink.download = filename;
+      imageModal.classList.add("open");
+    }
+
+    function closeImageModal() {
+      imageModal.classList.remove("open");
+    }
+
+    closeImageModalBtn.addEventListener("click", closeImageModal);
+    closeImageModalBtn2.addEventListener("click", closeImageModal);
+    imageModal.addEventListener("click", (e) => {
+      if (e.target === imageModal) closeImageModal();
+    });
+
+    saveImageBtn.addEventListener("click", async () => {
+      if (!lastResultData) return;
+
+      const originalText = saveImageBtn.textContent;
+      saveImageBtn.disabled = true;
+      saveImageBtn.textContent = "⏳ 画像を作成中...";
+
+      try {
+        const canvas = renderResultCanvas(lastResultData);
+        const filename = `動物占い_${lastResultData.filePrefix}No${lastResultData.charNo}_${lastResultData.charData.animal}.png`;
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+        const dataUrl = canvas.toDataURL("image/png");
+
+        if (blob && navigator.canShare) {
+          const file = new File([blob], filename, { type: "image/png" });
+          if (navigator.canShare({ files: [file] }) && navigator.share) {
+            try {
+              await navigator.share({
+                files: [file],
+                title: `動物占い No.${lastResultData.charNo}「${lastResultData.charData.title}」`,
+                text: `${lastResultData.birthText} / No.${lastResultData.charNo}「${lastResultData.charData.title}」`
+              });
+              showCopyToast("🖼️ 画像を共有・保存しました！");
+              return;
+            } catch (shareErr) {
+              if (shareErr && shareErr.name === "AbortError") {
+                showCopyToast("保存をキャンセルしました");
+                return;
+              }
+            }
+          }
+        }
+
+        const link = document.createElement("a");
+        link.href = dataUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        openImageModal(dataUrl, filename);
+        showCopyToast("🖼️ 全体画像を作成しました！");
+      } catch {
+        showCopyToast("画像の作成に失敗しました");
+      } finally {
+        saveImageBtn.disabled = false;
+        saveImageBtn.textContent = originalText;
+      }
+    });
 
     // イベント登録
     birthInput.addEventListener("input", () => {
@@ -1305,9 +1713,7 @@
       if (!currentResultText) return;
       try {
         await navigator.clipboard.writeText(currentResultText);
-        const toast = document.getElementById("copyToast");
-        toast.classList.add("show");
-        setTimeout(() => toast.classList.remove("show"), 2200);
+        showCopyToast("診断結果をコピーしました！");
       } catch {
         alert("コピーに失敗しました");
       }
