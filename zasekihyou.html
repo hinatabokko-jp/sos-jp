@@ -64,11 +64,12 @@
       gap: 6px;
       flex-shrink: 0;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .ctm-btn {
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 8px;
-      padding: 6px 11px;
+      padding: 6px 10px;
       font-size: 0.78rem;
       font-weight: 600;
       font-family: inherit;
@@ -112,6 +113,27 @@
       display: inline-flex;
     }
 
+    /* 十字キー群（編集モード時のみ表示） */
+    .zaseki-dpad {
+      display: none;
+      align-items: center;
+      gap: 2px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 9px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    #app-container.edit-mode .zaseki-dpad {
+      display: inline-flex;
+    }
+    .zaseki-dpad .ctm-btn {
+      padding: 5px 7px;
+      min-width: 28px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+    }
+
     /* スマホ用 廊下側 / 窓側 タブバー */
     .zaseki-side-tabs {
       display: none;
@@ -153,12 +175,20 @@
       gap: 6px;
       background: #0b0c15;
     }
+    .zaseki-board-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      height: 100%;
+      flex-shrink: 0;
+    }
     .ctm-grid {
       display: grid;
       grid-template-columns: repeat(6, var(--tile-size, 96px));
       grid-template-rows: repeat(5, var(--tile-size, 96px));
       gap: 0;
-      margin: 0 auto;
       flex-shrink: 0;
     }
 
@@ -195,7 +225,7 @@
       z-index: 2;
     }
 
-    /* スマホ表示（600px以下）: 並び替えせず5x6のまま左3列/右3列をスワイプ切替 */
+    /* スマホ表示（600px以下）: 6列幅のまま左3列/右3列をスワイプ切替、教壇は常に3・4列目の下 */
     @media (max-width: 600px) {
       .ctm-header {
         flex-wrap: wrap;
@@ -209,23 +239,21 @@
         display: flex;
       }
       .ctm-stage {
-        display: flex;
-        flex-direction: column;
         align-items: flex-start;
-        justify-content: space-between;
         overflow-x: auto;
         overflow-y: hidden;
         scroll-snap-type: x mandatory;
         -webkit-overflow-scrolling: touch;
         padding: 6px 0;
-        gap: 6px;
       }
-      .ctm-grid {
-        margin: 0;
+      .zaseki-board-inner {
+        width: var(--grid-width, 576px);
+        align-items: flex-start;
       }
       .zaseki-podium-wrap {
+        width: var(--grid-width, 576px);
         justify-content: flex-start;
-        padding-left: calc(var(--tile-size, 96px) * 0.5);
+        padding-left: calc(var(--tile-size, 96px) * 2);
       }
     }
 
@@ -245,13 +273,18 @@
       cursor: pointer;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
     #app-container.edit-mode .ctm-tile {
-      cursor: grab;
-      touch-action: none;
+      cursor: pointer;
     }
-    #app-container.edit-mode .ctm-tile:active {
-      cursor: grabbing;
+    @media (hover: hover) and (pointer: fine) {
+      #app-container.edit-mode .ctm-tile {
+        cursor: grab;
+      }
+      #app-container.edit-mode .ctm-tile:active {
+        cursor: grabbing;
+      }
     }
     .ctm-tile:hover {
       filter: brightness(1.12);
@@ -274,21 +307,6 @@
       box-shadow: inset 0 0 0 2px rgba(56, 189, 248, 0.35);
       filter: brightness(1.18);
       z-index: 3;
-    }
-    .ctm-drag-ghost {
-      position: fixed;
-      pointer-events: none;
-      z-index: 9998;
-      opacity: 0.88;
-      transform: scale(1.04);
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 8px;
-      text-align: center;
-      border: 2px solid #facc15;
-      overflow: hidden;
     }
     .ctm-tile-title {
       font-size: clamp(0.76rem, 1.4vw, 1rem);
@@ -593,8 +611,12 @@
         <button type="button" class="ctm-btn" id="ctm-toggle-edit-btn">編集</button>
         <button type="button" class="ctm-btn ctm-edit-only" id="ctm-copy-style-btn" title="選択タイルの色・文字色をコピー" disabled>書式コピー</button>
         <button type="button" class="ctm-btn ctm-edit-only" id="ctm-paste-style-btn" title="コピーした色・文字色を選択タイルに貼り付け" disabled>書式貼り付け</button>
-        <button type="button" class="ctm-btn" id="ctm-move-up-btn" title="選択タイルを上へ移動" disabled>⇧</button>
-        <button type="button" class="ctm-btn" id="ctm-move-down-btn" title="選択タイルを下へ移動" disabled>⇩</button>
+        <div class="zaseki-dpad" role="group" aria-label="選択座席の移動">
+          <button type="button" class="ctm-btn" id="ctm-move-up-btn" title="選択タイルを上へ移動" aria-label="上へ移動" disabled>⇧</button>
+          <button type="button" class="ctm-btn" id="ctm-move-down-btn" title="選択タイルを下へ移動" aria-label="下へ移動" disabled>⇩</button>
+          <button type="button" class="ctm-btn" id="ctm-move-left-btn" title="選択タイルを左へ移動" aria-label="左へ移動" disabled>⇦</button>
+          <button type="button" class="ctm-btn" id="ctm-move-right-btn" title="選択タイルを右へ移動" aria-label="右へ移動" disabled>⇨</button>
+        </div>
         <button type="button" class="ctm-btn" id="ctm-open-add-btn">＋ 追加</button>
         <button type="button" class="ctm-btn" id="zaseki-export-json-btn" title="バックアップ用JSONを保存">JSON保存</button>
         <button type="button" class="ctm-btn" id="zaseki-import-json-btn" title="JSONファイルから復元">JSON読込</button>
@@ -608,11 +630,13 @@
     </div>
 
     <div class="ctm-stage" id="ctm-stage">
-      <div class="ctm-grid" id="ctm-grid"></div>
-      <div class="zaseki-podium-wrap" id="zaseki-podium-wrap">
-        <div class="zaseki-podium-tile" id="zaseki-podium-tile" data-tile-id="podium">
-          <span class="ctm-tile-edit-hint" id="zaseki-podium-edit-hint" title="編集">✎</span>
-          <div class="ctm-tile-title" id="zaseki-podium-title">教壇</div>
+      <div class="zaseki-board-inner" id="zaseki-board-inner">
+        <div class="ctm-grid" id="ctm-grid"></div>
+        <div class="zaseki-podium-wrap" id="zaseki-podium-wrap">
+          <div class="zaseki-podium-tile" id="zaseki-podium-tile" data-tile-id="podium">
+            <span class="ctm-tile-edit-hint" id="zaseki-podium-edit-hint" title="編集">✎</span>
+            <div class="ctm-tile-title" id="zaseki-podium-title">教壇</div>
+          </div>
         </div>
       </div>
     </div>
@@ -724,7 +748,6 @@
     let draggedTileId = null;
     let dragOverTileId = null;
     let suppressNextClick = false;
-    let touchDragState = null;
 
     function createDefaultPodium() {
       return {
@@ -932,6 +955,7 @@
 
     function updateGridSize() {
       const stage = document.getElementById("ctm-stage");
+      const boardInner = document.getElementById("zaseki-board-inner");
       const grid = document.getElementById("ctm-grid");
       const podiumWrap = document.getElementById("zaseki-podium-wrap");
       if (!stage || !grid) return;
@@ -964,6 +988,12 @@
       grid.style.setProperty("--tile-size", `${size}px`);
       grid.style.setProperty("--podium-height", `${podiumHeight}px`);
       grid.style.width = `${gridWidth}px`;
+
+      if (boardInner) {
+        boardInner.style.setProperty("--tile-size", `${size}px`);
+        boardInner.style.setProperty("--grid-width", `${gridWidth}px`);
+        boardInner.style.width = isMobileViewport() ? `${gridWidth}px` : "auto";
+      }
       if (podiumWrap) {
         podiumWrap.style.setProperty("--tile-size", `${size}px`);
         podiumWrap.style.setProperty("--podium-height", `${podiumHeight}px`);
@@ -1015,6 +1045,8 @@
       const pasteStyleBtn = document.getElementById("ctm-paste-style-btn");
       const upBtn = document.getElementById("ctm-move-up-btn");
       const downBtn = document.getElementById("ctm-move-down-btn");
+      const leftBtn = document.getElementById("ctm-move-left-btn");
+      const rightBtn = document.getElementById("ctm-move-right-btn");
 
       appEl?.classList.toggle("edit-mode", isEditMode);
 
@@ -1034,20 +1066,21 @@
       if (pasteStyleBtn) {
         pasteStyleBtn.disabled = !hasSelection || copiedStyle === null;
       }
-      if (upBtn) {
-        upBtn.disabled = !isEditMode || isPodiumSelected || selectedIndex <= 0;
-      }
-      if (downBtn) {
-        downBtn.disabled = !isEditMode || isPodiumSelected || selectedIndex === -1 || selectedIndex >= tiles.length - 1;
-      }
+
+      const canSeatMove = isEditMode && !isPodiumSelected && selectedIndex !== -1;
+      const row = canSeatMove ? Math.floor(selectedIndex / COLS) : -1;
+      const col = canSeatMove ? selectedIndex % COLS : -1;
+
+      if (upBtn) upBtn.disabled = !canSeatMove || row <= 0;
+      if (downBtn) downBtn.disabled = !canSeatMove || row >= ROWS - 1;
+      if (leftBtn) leftBtn.disabled = !canSeatMove || col <= 0;
+      if (rightBtn) rightBtn.disabled = !canSeatMove || col >= COLS - 1;
     }
 
     function setEditMode(nextMode) {
       isEditMode = nextMode;
       draggedTileId = null;
       dragOverTileId = null;
-      removeTouchGhost();
-      touchDragState = null;
       if (!isEditMode) {
         selectedTileId = null;
         copiedStyle = null;
@@ -1103,13 +1136,6 @@
       });
     }
 
-    function removeTouchGhost() {
-      if (touchDragState?.ghostEl) {
-        touchDragState.ghostEl.remove();
-        touchDragState.ghostEl = null;
-      }
-    }
-
     function reorderTilesById(sourceId, targetId) {
       if (!sourceId || !targetId || sourceId === targetId) return;
       const fromIdx = tiles.findIndex((t) => t.id === sourceId);
@@ -1121,6 +1147,30 @@
       next.splice(toIdx, 0, moved);
       tiles = next;
       selectedTileId = sourceId;
+      saveTilesToStorage(next);
+      renderTiles();
+    }
+
+    // 十字キー移動：グリッド上の隣接タイルとスワップ（左右は同一行内のみ）
+    function moveSelectedTileDir(dir) {
+      if (!isEditMode || !selectedTileId || selectedTileId === "podium") return;
+      const idx = tiles.findIndex((t) => t.id === selectedTileId);
+      if (idx === -1) return;
+
+      const row = Math.floor(idx / COLS);
+      const col = idx % COLS;
+      let targetIdx = -1;
+
+      if (dir === "up" && row > 0) targetIdx = idx - COLS;
+      else if (dir === "down" && row < ROWS - 1) targetIdx = idx + COLS;
+      else if (dir === "left" && col > 0) targetIdx = idx - 1;
+      else if (dir === "right" && col < COLS - 1) targetIdx = idx + 1;
+
+      if (targetIdx < 0 || targetIdx >= tiles.length) return;
+
+      const next = [...tiles];
+      [next[idx], next[targetIdx]] = [next[targetIdx], next[idx]];
+      tiles = next;
       saveTilesToStorage(next);
       renderTiles();
     }
@@ -1166,15 +1216,18 @@
       const grid = document.getElementById("ctm-grid");
       if (!grid) return;
 
+      const canPointerDrag = window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+
       grid.innerHTML = tiles.map((t) => {
         const titleColorStyle = `color:${escapeHtml(t.titleColor || DEFAULT_TEXT_COLOR)};`;
         const bgStyle = `background:${escapeHtml(t.bg || "#1e293b")};`;
         const selectedClass = isEditMode && t.id === selectedTileId ? " selected" : "";
         const draggingClass = isEditMode && t.id === draggedTileId ? " dragging" : "";
         const dragOverClass = isEditMode && t.id === dragOverTileId && t.id !== draggedTileId ? " drag-over" : "";
+        const draggableAttr = isEditMode && canPointerDrag ? "true" : "false";
         return `
           <div class="ctm-tile${selectedClass}${draggingClass}${dragOverClass}"
-               style="${bgStyle}" data-tile-id="${escapeHtml(t.id)}" draggable="${isEditMode ? "true" : "false"}">
+               style="${bgStyle}" data-tile-id="${escapeHtml(t.id)}" draggable="${draggableAttr}">
             <span class="ctm-tile-edit-hint" style="${titleColorStyle}" data-edit-id="${escapeHtml(t.id)}" title="編集">✎</span>
             <div class="ctm-tile-title" style="${titleColorStyle}">${escapeHtml(t.title)}</div>
           </div>
@@ -1205,7 +1258,7 @@
         });
 
         tileEl.addEventListener("dragstart", (e) => {
-          if (!isEditMode) {
+          if (!isEditMode || !canPointerDrag) {
             e.preventDefault();
             return;
           }
@@ -1266,81 +1319,6 @@
           clearDragOverHighlights();
           document.querySelectorAll("#ctm-grid .ctm-tile.dragging").forEach((el) => el.classList.remove("dragging"));
         });
-
-        tileEl.addEventListener("touchstart", (e) => {
-          if (!isEditMode || e.target.closest(".ctm-tile-edit-hint") || e.touches.length !== 1) return;
-          const touch = e.touches[0];
-          const rectBox = tileEl.getBoundingClientRect();
-          touchDragState = {
-            sourceId: id,
-            startX: touch.clientX,
-            startY: touch.clientY,
-            offsetX: touch.clientX - rectBox.left,
-            offsetY: touch.clientY - rectBox.top,
-            width: rectBox.width,
-            height: rectBox.height,
-            moved: false,
-            targetId: null,
-            ghostEl: null
-          };
-        }, { passive: true });
-
-        tileEl.addEventListener("touchmove", (e) => {
-          if (!isEditMode || !touchDragState || touchDragState.sourceId !== id || e.touches.length !== 1) return;
-          const touch = e.touches[0];
-          if (!touchDragState.moved && Math.hypot(touch.clientX - touchDragState.startX, touch.clientY - touchDragState.startY) > 8) {
-            touchDragState.moved = true;
-            draggedTileId = id;
-            selectedTileId = id;
-            updateToolbarState();
-            renderPodium();
-            tileEl.classList.add("dragging");
-
-            const ghost = document.createElement("div");
-            ghost.className = "ctm-drag-ghost";
-            ghost.style.width = `${touchDragState.width}px`;
-            ghost.style.height = `${touchDragState.height}px`;
-            ghost.style.background = tileEl.style.background;
-            const titleText = tileEl.querySelector(".ctm-tile-title")?.textContent || "";
-            const titleCol = tileEl.querySelector(".ctm-tile-title")?.style.color || DEFAULT_TEXT_COLOR;
-            ghost.innerHTML = `<div class="ctm-tile-title" style="color:${escapeHtml(titleCol)}">${escapeHtml(titleText)}</div>`;
-            document.body.appendChild(ghost);
-            touchDragState.ghostEl = ghost;
-          }
-          if (!touchDragState.moved) return;
-          e.preventDefault();
-          if (touchDragState.ghostEl) {
-            touchDragState.ghostEl.style.left = `${touch.clientX - touchDragState.offsetX}px`;
-            touchDragState.ghostEl.style.top = `${touch.clientY - touchDragState.offsetY}px`;
-          }
-          const underEl = document.elementFromPoint(touch.clientX, touch.clientY);
-          const candidateTile = underEl?.closest("#ctm-grid .ctm-tile");
-          const nextTargetId = candidateTile && candidateTile.dataset.tileId !== id ? candidateTile.dataset.tileId : null;
-          if (touchDragState.targetId !== nextTargetId) {
-            touchDragState.targetId = nextTargetId;
-            dragOverTileId = nextTargetId;
-            clearDragOverHighlights();
-            if (candidateTile && nextTargetId) candidateTile.classList.add("drag-over");
-          }
-        }, { passive: false });
-
-        const finishTouchDrag = () => {
-          if (!touchDragState || touchDragState.sourceId !== id) return;
-          const state = touchDragState;
-          touchDragState = null;
-          removeTouchGhost();
-          clearDragOverHighlights();
-          draggedTileId = null;
-          dragOverTileId = null;
-          if (state.moved) {
-            suppressNextClick = true;
-            if (state.targetId) reorderTilesById(state.sourceId, state.targetId);
-            else renderTiles();
-          }
-        };
-
-        tileEl.addEventListener("touchend", finishTouchDrag);
-        tileEl.addEventListener("touchcancel", finishTouchDrag);
       });
 
       grid.querySelectorAll(".ctm-tile-edit-hint").forEach((btn) => {
@@ -1352,20 +1330,6 @@
       });
 
       updateToolbarState();
-    }
-
-    function moveSelectedTile(delta) {
-      if (!isEditMode || !selectedTileId || selectedTileId === "podium") return;
-      const idx = tiles.findIndex((t) => t.id === selectedTileId);
-      if (idx === -1) return;
-      const targetIdx = idx + delta;
-      if (targetIdx < 0 || targetIdx >= tiles.length) return;
-
-      const next = [...tiles];
-      [next[idx], next[targetIdx]] = [next[targetIdx], next[idx]];
-      tiles = next;
-      saveTilesToStorage(next);
-      renderTiles();
     }
 
     function updatePreview() {
@@ -1485,8 +1449,10 @@
       document.getElementById("ctm-toggle-edit-btn")?.addEventListener("click", () => setEditMode(!isEditMode));
       document.getElementById("ctm-copy-style-btn")?.addEventListener("click", copySelectedStyle);
       document.getElementById("ctm-paste-style-btn")?.addEventListener("click", pasteCopiedStyle);
-      document.getElementById("ctm-move-up-btn")?.addEventListener("click", () => moveSelectedTile(-1));
-      document.getElementById("ctm-move-down-btn")?.addEventListener("click", () => moveSelectedTile(1));
+      document.getElementById("ctm-move-up-btn")?.addEventListener("click", () => moveSelectedTileDir("up"));
+      document.getElementById("ctm-move-down-btn")?.addEventListener("click", () => moveSelectedTileDir("down"));
+      document.getElementById("ctm-move-left-btn")?.addEventListener("click", () => moveSelectedTileDir("left"));
+      document.getElementById("ctm-move-right-btn")?.addEventListener("click", () => moveSelectedTileDir("right"));
       document.getElementById("ctm-open-add-btn")?.addEventListener("click", openAddPanel);
 
       document.getElementById("zaseki-podium-tile")?.addEventListener("click", () => {
