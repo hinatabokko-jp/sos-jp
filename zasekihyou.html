@@ -536,6 +536,7 @@
       padding: 0 18px 16px;
       display: flex;
       justify-content: flex-end;
+      gap: 8px;
     }
 
     #alert-modal {
@@ -686,6 +687,7 @@
         <div class="zaseki-modal-memo" id="zaseki-detail-memo"></div>
       </div>
       <div class="zaseki-modal-actions">
+        <button type="button" class="ctm-btn" id="zaseki-detail-edit">編集</button>
         <button type="button" class="ctm-btn ctm-btn-primary" id="zaseki-detail-close">閉じる</button>
       </div>
     </div>
@@ -714,6 +716,7 @@
     let tiles = [];
     let podium = createDefaultPodium();
     let editingId = null;
+    let detailTargetId = null;
     let isEditMode = false;
     let selectedTileId = null;
     let copiedStyle = null;
@@ -945,7 +948,6 @@
       if (isMobileViewport()) {
         const availW = Math.max(rect.width - 12, 180);
         const maxTileByWidth = Math.floor(availW / 3);
-        // 5行のタイル + ギャップ + 教壇(タイル高の約0.65倍)が有効縦幅に収まるサイズ
         const maxTileByHeight = Math.floor((availH - gap) / (ROWS + 0.65));
         size = Math.max(36, Math.min(maxTileByWidth, maxTileByHeight));
         podiumHeight = Math.max(30, Math.min(Math.floor(size * 0.65), availH - size * ROWS - gap));
@@ -1129,6 +1131,8 @@
       const memo = document.getElementById("zaseki-detail-memo");
       if (!modal || !banner || !memo || !tile) return;
 
+      detailTargetId = tile.id || null;
+
       banner.textContent = tile.title || "名前未設定";
       banner.style.background = tile.bg || "#1e293b";
       banner.style.color = tile.titleColor || "#ffffff";
@@ -1141,6 +1145,7 @@
 
     function closeDetailModal() {
       document.getElementById("zaseki-detail-modal")?.classList.remove("active");
+      detailTargetId = null;
     }
 
     function renderPodium() {
@@ -1522,6 +1527,13 @@
       document.getElementById("ctm-cancel-edit-btn")?.addEventListener("click", closeEditPanel);
       document.getElementById("ctm-save-tile-btn")?.addEventListener("click", saveTile);
 
+      document.getElementById("zaseki-detail-edit")?.addEventListener("click", () => {
+        const targetId = detailTargetId;
+        closeDetailModal();
+        if (targetId) {
+          openEditPanel(targetId);
+        }
+      });
       document.getElementById("zaseki-detail-close")?.addEventListener("click", closeDetailModal);
       document.getElementById("zaseki-detail-modal")?.addEventListener("click", (e) => {
         if (e.target.id === "zaseki-detail-modal") closeDetailModal();
