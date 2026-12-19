@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101722">
 <title>SOS GUARD | 緊急サポート</title>
 <style>
-:root{color-scheme:dark;--bg:#101722;--panel:#1b2635;--muted:#aab7c7;--white:#fff;--red:#c52d35;--blue:#236da5;--teal:#286c78;--slate:#465b72;--amber:#9b641c;--line:#06C755}
+:root{color-scheme:dark;--bg:#101722;--panel:#1b2635;--muted:#aab7c7;--white:#fff;--red:#c52d35;--blue:#236da5;--teal:#286c78;--slate:#465b72;--amber:#9b641c;--line:#05a847}
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(160deg,#172333,#0d131d 70%);color:var(--white);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;min-height:100vh}
 main{width:min(100%,520px);margin:auto;padding:20px 16px calc(28px + env(safe-area-inset-bottom))}
@@ -16,7 +16,7 @@ h1{font-size:25px;letter-spacing:.12em;margin:0;font-weight:850}
 .actions{display:grid;gap:11px}
 .btn{border:0;border-radius:17px;color:white;min-height:74px;padding:12px 16px;display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;text-decoration:none;font:inherit;box-shadow:0 5px 14px #0005;cursor:pointer;position:relative;touch-action:manipulation}
 .btn:active{transform:scale(.985);filter:brightness(1.12)}
-.btn .symbol{font-size:26px;line-height:1;flex:0 0 34px;text-align:center}
+.btn .symbol{font-size:26px;line-height:1;flex:0 0 34px;text-align:center;display:inline-flex;align-items:center;justify-content:center}
 .btn > span:last-child{width:min(72%,280px);text-align:left}
 .btn .label{display:block;font-size:19px;font-weight:850;line-height:1.25}
 .btn .desc{display:block;font-size:11px;opacity:.9;margin-top:3px}
@@ -29,7 +29,9 @@ h1{font-size:25px;letter-spacing:.12em;margin:0;font-weight:850}
 .medical{background:linear-gradient(135deg,#287db8,#18537f)}
 .consult{background:linear-gradient(135deg,#a94a52,#71313b);min-height:66px}
 .consult.med-consult{background:linear-gradient(135deg,#5794bf,#356b91)}
-.line-share{background:linear-gradient(135deg,#06c755,#049c42);min-height:66px}
+.line-share{background:linear-gradient(135deg,#05a847,#036e2f);border:1px solid rgba(4,46,20,.72);box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 5px 14px #0006;min-height:66px}
+.line-icon{width:28px;height:28px;display:block;flex:0 0 auto}
+.modal-head .line-icon{width:24px;height:24px}
 .child{background:linear-gradient(135deg,#5794bf,#356b91);min-height:66px}
 .report{background:linear-gradient(135deg,#7951a8,#503274);min-height:58px}
 .row-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -72,7 +74,7 @@ input[type=range]{accent-color:#e34a53}
 .preset-sos{background:linear-gradient(135deg,#f0444e,#a31d27);box-shadow:0 0 0 2px #ff858c inset,0 6px 16px #0006}
 .preset-pickup{background:linear-gradient(135deg,#2e89c9,#18537f);box-shadow:0 0 0 2px #7cc0f2 inset,0 6px 16px #0006}
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
-.modal-head h2{margin:0}
+.modal-head h2{margin:0;display:inline-flex;align-items:center;gap:8px}
 .modal-x{background:#26364a;color:#fff;border:1px solid #52647a;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:750;cursor:pointer}
 
 /* 事故対応画面（追加機能） */
@@ -135,7 +137,7 @@ input[type=range]{accent-color:#e34a53}
   </a>
 
   <button class="btn line-share" id="openShareLocation" type="button">
-    <span class="symbol">📌</span><span><span class="label">現在地を共有</span><span class="desc">位置情報を共有</span></span>
+    <span class="symbol" aria-hidden="true"><svg class="line-icon" viewBox="0 0 24 24" fill="none"><path d="M12 3.2c-5.19 0-9.4 3.49-9.4 7.8 0 3.86 3.35 7.09 7.88 7.7.31.07.72.2.83.47.1.24.06.62.03.86l-.14.81c-.04.24-.19.95.84.52 1.03-.43 5.56-3.27 7.59-5.6 1.4-1.54 1.76-3.1 1.76-4.65 0-4.31-4.21-7.8-9.39-7.8Z" fill="#fff"/><path d="M8.55 13.05H6.5V9.55h.82v2.79h1.23v.71Zm1.79 0h-.82V9.55h.82v3.5Zm4.01 0h-.82l-1.53-2.09v2.09h-.82V9.55h.82l1.53 2.09V9.55h.82v3.5Zm3.35-2.79h-1.97v.67h1.97v.71h-1.97v.7h1.97v.71h-2.79V9.55h2.79v.71Z" fill="#045a27"/></svg></span><span><span class="label">現在地を共有</span><span class="desc">位置情報を共有</span></span>
   </button>
 
   <a class="btn large medical" href="tel:119">
@@ -361,7 +363,7 @@ input[type=range]{accent-color:#e34a53}
 <!-- 現在地を共有モーダル -->
 <dialog id="locationDialog">
   <div class="modal-head">
-    <h2>📌 現在地を共有</h2>
+    <h2><svg class="line-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.2c-5.19 0-9.4 3.49-9.4 7.8 0 3.86 3.35 7.09 7.88 7.7.31.07.72.2.83.47.1.24.06.62.03.86l-.14.81c-.04.24-.19.95.84.52 1.03-.43 5.56-3.27 7.59-5.6 1.4-1.54 1.76-3.1 1.76-4.65 0-4.31-4.21-7.8-9.39-7.8Z" fill="#05a847"/><path d="M8.55 13.05H6.5V9.55h.82v2.79h1.23v.71Zm1.79 0h-.82V9.55h.82v3.5Zm4.01 0h-.82l-1.53-2.09v2.09h-.82V9.55h.82l1.53 2.09V9.55h.82v3.5Zm3.35-2.79h-1.97v.67h1.97v.71h-1.97v.7h1.97v.71h-2.79V9.55h2.79v.71Z" fill="#fff"/></svg>現在地を共有</h2>
     <button class="modal-x" id="closeLocationDialog" type="button">✕</button>
   </div>
   <div class="coords-box" aria-live="polite">
