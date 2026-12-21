@@ -1,0 +1,471 @@
+:root {
+  --bg-stage: #12151c;
+  --bg-panel: #1b202b;
+  --bg-card: #242b3a;
+  --border: rgba(255, 255, 255, 0.14);
+  --text: #eef2f7;
+  --muted: #9aa5b8;
+  --accent: #6aa6ff;
+  --pink: #f4a7c0;
+  --sky: #9ad0ff;
+  --podium: #d6b47c;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-stage);
+  color: var(--text);
+  font-family: "Zen Maru Gothic", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+  user-select: none;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* トップの控えめなステータスバー */
+.topbar {
+  height: 40px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(20, 24, 33, 0.9);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mode-badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.76rem;
+  background: rgba(106, 166, 255, 0.18);
+  color: #b7d4ff;
+  border: 1px solid rgba(106, 166, 255, 0.45);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-btn {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.mini-btn:hover {
+  border-color: var(--accent);
+}
+
+/* メインキャンバス：縦スクロールなし、スマホは横スワイプ可 */
+.stage-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  background:
+    radial-gradient(circle at 50% 100%, rgba(106, 166, 255, 0.08), transparent 55%),
+    linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px, 28px 28px;
+  touch-action: pan-x;
+}
+
+.stage {
+  position: relative;
+  width: 1120px;
+  height: 100%;
+  min-width: 100%;
+  overflow: hidden;
+}
+
+/* 先生から見た見え方：黒板は画面下中央 */
+.blackboard-guide {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(360px, calc(100% - 32px));
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(46, 92, 74, 0.45);
+  border: 1px solid rgba(145, 214, 184, 0.35);
+  color: #c8f0de;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.76rem;
+  letter-spacing: 0.25em;
+  pointer-events: none;
+}
+
+/* 机・教壇アイテム（文字サイズは維持しつつ枠を少しコンパクト化） */
+.desk-item {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+  color: #161a22;
+  font-weight: 700;
+  font-size: 0.86rem;
+  line-height: 1.25;
+  padding: 4px 6px;
+  transform-origin: center center;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  touch-action: none;
+}
+
+.desk-item.podium {
+  border-radius: 16px;
+  border-style: dashed;
+  border-width: 2.5px;
+  font-size: 0.96rem;
+  letter-spacing: 0.12em;
+}
+
+.desk-label {
+  pointer-events: none;
+  word-break: break-word;
+  max-width: 100%;
+}
+
+.memo-dot {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(22, 26, 34, 0.55);
+  pointer-events: none;
+}
+
+/* モード別カーソル＆操作感 */
+body.mode-sort .desk-item {
+  cursor: grab;
+}
+body.mode-sort .desk-item:active {
+  cursor: grabbing;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
+  border-color: #ffffff;
+}
+body.mode-sort .desk-item.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(106, 166, 255, 0.45);
+}
+
+body.mode-edit .desk-item {
+  cursor: pointer;
+}
+body.mode-edit .desk-item:hover {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(106, 166, 255, 0.55);
+}
+
+body.mode-view .desk-item {
+  cursor: pointer;
+}
+body.mode-view .desk-item:hover {
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+/* 回転つまみ（並び替えモード時のみ表示・操作可能） */
+.rotate-handle {
+  display: none;
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #0e1420;
+  border: 2px solid #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  touch-action: none;
+}
+.rotate-handle::after {
+  content: "";
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.75);
+}
+body.mode-sort .desk-item.selected .rotate-handle,
+body.mode-sort .desk-item:hover .rotate-handle,
+body.mode-sort .desk-item.rotating .rotate-handle {
+  display: flex;
+}
+
+.angle-badge {
+  display: none;
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(18, 21, 28, 0.9);
+  color: #eef2f7;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+body.mode-sort .desk-item.rotating .angle-badge {
+  display: block;
+}
+
+/* ボトム操作バー（PC・スマホ共通） */
+.bottom-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  overflow-x: auto;
+  z-index: 30;
+}
+
+.cmd-btn {
+  flex: 1 1 0;
+  min-width: 68px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.cmd-btn:hover {
+  border-color: var(--accent);
+}
+
+.cmd-btn.active {
+  background: var(--accent);
+  color: #0e1420;
+  border-color: var(--accent);
+}
+
+/* モーダル */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+}
+
+.modal-card.themed {
+  color: #11141a;
+  border-width: 4px;
+  border-style: solid;
+}
+
+.modal-card.themed .modal-title,
+.modal-card.themed .field label {
+  color: #11141a;
+}
+
+.modal-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  margin: 0 0 14px;
+}
+
+.field {
+  margin-bottom: 13px;
+}
+
+.field label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.field input[type="text"],
+.field textarea,
+.field input[type="range"] {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid rgba(17, 20, 26, 0.28);
+  background: #ffffff;
+  color: #11141a;
+  padding: 10px 12px;
+  font-size: 0.92rem;
+  font-family: inherit;
+}
+
+.field textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.color-presets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.preset-btn {
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(17, 20, 26, 0.35);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #161a22;
+  cursor: pointer;
+}
+
+.preset-btn.pink { background: var(--pink); }
+.preset-btn.sky  { background: var(--sky); }
+.preset-btn.desk { background: #e8dec8; }
+
+.color-picker-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.color-picker-wrap input[type="color"] {
+  width: 44px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.memo-view-box {
+  background: #ffffff;
+  color: #11141a;
+  border: 1px solid rgba(17, 20, 26, 0.28);
+  border-radius: 12px;
+  padding: 14px;
+  min-height: 90px;
+  white-space: pre-wrap;
+  line-height: 1.6;
+  font-size: 0.92rem;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.btn-secondary,
+.btn-primary {
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid rgba(17, 20, 26, 0.35);
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.72);
+  color: #11141a;
+}
+
+.btn-primary {
+  background: #1a2234;
+  color: #ffffff;
+  border-color: #1a2234;
+}
+
+.toast {
+  position: fixed;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  background: rgba(20, 26, 38, 0.95);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.2s ease;
+  z-index: 200;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}

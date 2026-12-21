@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>zasekihyou - 座席表</title>
+<link rel="stylesheet" href="zasekihyou.css">
+</head>
+<body class="mode-sort">
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-left">
+      <strong>zasekihyou</strong>
+      <span class="mode-badge" id="modeBadge">並び替えモード</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="mini-btn" id="archBtn" type="button" title="29席を弓形に整列">弓形整列</button>
+      <button class="mini-btn" id="resetDefaultBtn" type="button" title="初期配置（29席+教壇1）に戻す">初期化</button>
+    </div>
+  </header>
+
+  <main class="stage-wrap" id="stageWrap">
+    <div class="stage" id="stage">
+      <div class="blackboard-guide">黒 板</div>
+      <div id="desksLayer"></div>
+    </div>
+  </main>
+
+  <nav class="bottom-bar" aria-label="操作メニュー">
+    <button class="cmd-btn" id="saveJsonBtn" type="button">JSON保存</button>
+    <button class="cmd-btn" id="loadJsonBtn" type="button">JSON読込</button>
+    <button class="cmd-btn active" id="modeSortBtn" type="button">並び替え</button>
+    <button class="cmd-btn" id="modeEditBtn" type="button">編集</button>
+    <button class="cmd-btn" id="modeViewBtn" type="button">閲覧</button>
+  </nav>
+</div>
+
+<input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;">
+
+<!-- 編集モーダル -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal-card" id="editModalCard">
+    <h2 class="modal-title" id="editModalTitle">机の設定</h2>
+    <div class="field">
+      <label for="editNameInput">名前（机に表示される文字）</label>
+      <input type="text" id="editNameInput" maxlength="24" placeholder="例：山田 花子">
+    </div>
+    <div class="field">
+      <label for="editMemoInput">メモ（閲覧モードでタップしたときに表示）</label>
+      <textarea id="editMemoInput" placeholder="配慮事項や連絡メモなど"></textarea>
+    </div>
+    <div class="field">
+      <label>色（女子ピンク / 男子水色 / カラーピッカー）</label>
+      <div class="color-presets">
+        <button type="button" class="preset-btn pink" data-color="#f4a7c0">女子（ピンク）</button>
+        <button type="button" class="preset-btn sky" data-color="#9ad0ff">男子（水色）</button>
+        <button type="button" class="preset-btn desk" data-color="#e8dec8">標準</button>
+        <div class="color-picker-wrap">
+          <input type="color" id="editColorInput" value="#e8dec8">
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="editAngleInput">角度：<span id="editAngleValue">0°</span></label>
+      <input type="range" id="editAngleInput" min="-180" max="180" step="1" value="0">
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-secondary" id="editCancelBtn">キャンセル</button>
+      <button type="button" class="btn-primary" id="editSaveBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 閲覧メモモーダル -->
+<div class="modal-backdrop" id="viewModal">
+  <div class="modal-card" id="viewModalCard">
+    <h2 class="modal-title" id="viewModalTitle">席メモ</h2>
+    <div class="memo-view-box" id="viewMemoBody"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn-primary" id="viewCloseBtn">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="zasekihyou.js"></script>
+</body>
+</html>
