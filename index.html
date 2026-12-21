@@ -112,6 +112,20 @@ input[type=range]{accent-color:#e34a53}
 .bereavement-screen{display:none;}
 .bereavement-screen.active{display:block;}
 
+/* 生活・お金の相談ページ（追加機能） */
+.life-entry{background:linear-gradient(135deg,#397c78,#245653);min-height:68px;border:1px solid #5b9b94}
+.life-support-screen{display:none;}
+.life-support-screen.active{display:block;}
+.support-lead{font-size:13px;line-height:1.8;color:#d8e2ed;margin:0 0 14px}
+.support-card{background:#1b2635;border:1px solid #3b4c61;border-radius:15px;padding:14px;margin:10px 0}
+.support-card h3{font-size:16px;line-height:1.5;margin:0 0 8px;color:#fff}
+.support-card p,.support-card li{font-size:13px;line-height:1.75;color:#dce5ef}
+.support-card p{margin:6px 0}
+.support-call{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center;background:linear-gradient(135deg,#286c78,#1d5059);border:1px solid #4b8990;border-radius:12px;color:#fff;padding:13px 10px;margin-top:10px;font-size:16px;font-weight:850}
+.support-call small{display:block;font-size:11px;font-weight:500;opacity:.9}
+.support-web{display:block;text-align:center;color:#a8d9ff;text-decoration:underline;font-size:12px;line-height:1.6;margin-top:10px;padding:6px}
+.support-note{background:#273849;border:1px solid #526a83;border-radius:12px;padding:11px;margin-top:10px;color:#e1edf8;font-size:12px;line-height:1.7}
+
 @media(min-width:440px){main{padding-top:28px}}
 </style>
 </head>
@@ -132,9 +146,13 @@ input[type=range]{accent-color:#e34a53}
     <span class="symbol">🚨</span><span><span class="label">110 警察</span><span class="desc">事件・不審者・身の危険</span></span>
   </a>
 
-  <a class="btn consult" href="tel:%239110">
-    <span class="symbol">☎</span><span><span class="label">#9110 警察相談</span><span class="desc">緊急ではない警察への相談</span></span>
-  </a>
+<a class="btn consult" href="tel:%239110">
+  <span class="symbol">☎</span><span>
+    <span class="label">#9110 警察相談</span>
+    <span class="desc">緊急ではない警察への相談</span>
+    <span class="desc">SNSで脅迫されている・画像を悪用されているなどの相談もこちら</span>
+  </span>
+</a>
 
   <button class="btn line-share" id="openShareLocation" type="button">
     <span class="symbol" aria-hidden="true"><svg class="line-icon" viewBox="0 0 24 24" fill="none"><path d="M12 3.2c-5.19 0-9.4 3.49-9.4 7.8 0 3.86 3.35 7.09 7.88 7.7.31.07.72.2.83.47.1.24.06.62.03.86l-.14.81c-.04.24-.19.95.84.52 1.03-.43 5.56-3.27 7.59-5.6 1.4-1.54 1.76-3.1 1.76-4.65 0-4.31-4.21-7.8-9.39-7.8Z" fill="#fff"/><path d="M8.55 13.05H6.5V9.55h.82v2.79h1.23v.71Zm1.79 0h-.82V9.55h.82v3.5Zm4.01 0h-.82l-1.53-2.09v2.09h-.82V9.55h.82l1.53 2.09V9.55h.82v3.5Zm3.35-2.79h-1.97v.67h1.97v.71h-1.97v.7h1.97v.71h-2.79V9.55h2.79v.71Z" fill="#045a27"/></svg></span><span><span class="label">現在地を共有</span><span class="desc">位置情報を共有</span></span>
@@ -155,6 +173,9 @@ input[type=range]{accent-color:#e34a53}
   <a class="btn report" href="tel:189">
     <span class="symbol">🛡️</span><span><span class="label">189 児童虐待の相談・通告</span></span>
   </a>
+  <button class="btn life-entry" id="openLifeSupport" type="button">
+    <span class="symbol">🤝</span><span><span class="label">生活・お金に困ったとき</span><span class="desc">生活費・家賃・借金・返済などの相談先</span></span>
+  </button>
   <button class="btn accident-entry" id="openAccident" type="button"><span class="symbol">🚗</span><span><span class="label">事故の場合</span><span class="desc">事故を起こした・巻き込まれたときの行動手順</span></span></button>
   <button class="btn accident-entry" id="openLostPhone" type="button"><span class="symbol">📱</span><span><span class="label">スマホを紛失した場合</span><span class="desc">紛失・盗難時のロック・回線停止・届出手順</span></span></button>
 </section>
@@ -358,6 +379,48 @@ input[type=range]{accent-color:#e34a53}
   </div>
   <p class="note">このフローチャートは一般的な手続きの目安です。自治体や状況により必要書類・期限が異なる場合があるため、役場・税務署・専門家等の案内をご確認ください。</p>
 </section>
+
+<section class="life-support-screen" id="lifeSupportScreen" aria-label="生活やお金に困った場合の相談先">
+  <div class="accident-head">
+    <h2>🤝 生活・お金に困ったとき</h2>
+    <button class="back-btn" id="backFromLifeSupport" type="button">← 戻る</button>
+  </div>
+  <p class="support-lead">生活費が足りない、家賃が払えない、借金や返済が苦しい……。そんなときに相談できる窓口があります。相談することで、利用できる制度や、これからの生活を立て直す方法を一緒に考えてもらえます。ひとりで抱え込まず、早めに相談してください。</p>
+
+  <div class="support-card">
+    <h3>1. 生活費・家賃・家計のことで困っている</h3>
+    <p>生活や住まいに困っている人の相談を受け、地域の支援窓口につないでくれる窓口です。家計の整理、家賃のこと、仕事や生活の立て直しなどについて相談できます。</p>
+    <p><strong>すまこま。</strong>（住まい・生活の困りごと相談）</p>
+    <p>電話：平日 9:00〜18:00／相談無料</p>
+    <a class="support-call" href="tel:0120050229">☎ 0120-050-229<small>すまこま。に電話する</small></a>
+    <a class="support-web" href="https://sumakoma.mhlw.go.jp/" target="_blank" rel="noopener noreferrer">地域の相談窓口を探す・メールで相談する ↗</a>
+    <div class="support-note">市区町村の自立相談支援窓口は地域によって名称・電話番号が異なります。すまこま。では、お住まいの地域の相談先を調べたり、つないでもらったりできます。</div>
+  </div>
+
+  <div class="support-card">
+    <h3>2. 借金・ローン・返済のことで困っている</h3>
+    <p>借金の返済が難しいとき、利用できる法律の制度や相談先を案内してもらえます。債務整理など、どんな方法があるか分からない段階でも相談できます。</p>
+    <p><strong>法テラス・サポートダイヤル</strong></p>
+    <p>平日 9:00〜21:00／土曜 9:00〜17:00（祝日・年末年始を除く）</p>
+    <a class="support-call" href="tel:0570078374">☎ 0570-078374<small>法テラスに電話する</small></a>
+    <p class="hint">IP電話・プリペイド携帯など、ナビダイヤルを利用できない場合：03-6745-5600</p>
+    <a class="support-call" href="tel:0367455600">☎ 03-6745-5600<small>ナビダイヤルが使えない場合</small></a>
+    <div class="support-note">電話では、法制度や相談機関を案内してもらえます。個別の法律相談そのものではありません。相談窓口の利用料は無料ですが、通話料はかかります。</div>
+    <a class="support-web" href="https://www.houterasu.or.jp/site/soudanmadoguchi-houseido/support-dial.html" target="_blank" rel="noopener noreferrer">法テラス公式案内 ↗</a>
+  </div>
+
+  <div class="support-card">
+    <h3>3. 契約・買い物・悪質商法のトラブル</h3>
+    <p>身に覚えのない請求、定期購入、強引な勧誘、契約をやめられないなど、消費者トラブルの相談先を案内してもらえます。</p>
+    <p><strong>消費者ホットライン</strong></p>
+    <a class="support-call" href="tel:188">☎ 188（いやや！）<small>最寄りの消費生活相談窓口につながる</small></a>
+    <div class="support-note">音声案内に従って郵便番号などを入力すると、地域の消費生活センター等につながります。相談は無料ですが、接続後の通話料は自己負担です。一部の電話からは利用できない場合があります。</div>
+    <a class="support-web" href="https://www.caa.go.jp/policies/policy/local_cooperation/local_consumer_administration/hotline/" target="_blank" rel="noopener noreferrer">消費者庁・188の案内 ↗</a>
+  </div>
+
+  <div class="support-note">電話をする前に、困っていることを全部まとめておく必要はありません。「生活が苦しくて、何から相談したらいいか分からない」と伝えるだけでも大丈夫です。受付時間外の場合は、公式サイトで受付時間やメール相談を確認してください。</div>
+  <p class="note">このページは相談先を案内するものです。制度の利用条件や受付時間は変更されることがあります。最新情報は各窓口の公式案内をご確認ください。</p>
+</section>
 </main>
 
 <!-- 現在地を共有モーダル -->
@@ -390,7 +453,7 @@ input[type=range]{accent-color:#e34a53}
   </div>
   <div class="field">
     <label for="volume">音量：<span id="volumeValue">80%</span></label>
-    <input id="volume" type="range" min="0" max="100" value="80">
+    <input id="volume" type="range" min="0" max="100" value="100">
     <div class="hint">音量はアプリ内の調整です。スマホ本体の音量・スピーカー性能が上限になります。大音量で試聴する際は耳元で鳴らさないでください。</div>
   </div>
   <div class="hint">試聴すると短く音が鳴ります。周囲に注意して試してください。</div>
@@ -411,12 +474,14 @@ input[type=range]{accent-color:#e34a53}
   const accidentScreen = document.getElementById('accidentScreen');
   const lostPhoneScreen = document.getElementById('lostPhoneScreen');
   const bereavementScreen = document.getElementById('bereavementScreen');
+  const lifeSupportScreen = document.getElementById('lifeSupportScreen');
   const openBereavementBtn = document.getElementById('openBereavement');
 
   function showHome() {
     accidentScreen.classList.remove('active');
     lostPhoneScreen.classList.remove('active');
     bereavementScreen.classList.remove('active');
+    lifeSupportScreen.classList.remove('active');
     homeScreen.classList.remove('hidden');
     window.scrollTo(0, 0);
   }
@@ -425,6 +490,7 @@ input[type=range]{accent-color:#e34a53}
     homeScreen.classList.add('hidden');
     lostPhoneScreen.classList.remove('active');
     bereavementScreen.classList.remove('active');
+    lifeSupportScreen.classList.remove('active');
     accidentScreen.classList.add('active');
     window.scrollTo(0, 0);
   });
@@ -432,6 +498,7 @@ input[type=range]{accent-color:#e34a53}
     homeScreen.classList.add('hidden');
     accidentScreen.classList.remove('active');
     bereavementScreen.classList.remove('active');
+    lifeSupportScreen.classList.remove('active');
     lostPhoneScreen.classList.add('active');
     window.scrollTo(0, 0);
   });
@@ -441,10 +508,20 @@ input[type=range]{accent-color:#e34a53}
     homeScreen.classList.add('hidden');
     accidentScreen.classList.remove('active');
     lostPhoneScreen.classList.remove('active');
+    lifeSupportScreen.classList.remove('active');
     bereavementScreen.classList.add('active');
     window.scrollTo(0, 0);
   });
   document.getElementById('backFromBereavement').addEventListener('click', showHome);
+  document.getElementById('openLifeSupport').addEventListener('click', () => {
+    homeScreen.classList.add('hidden');
+    accidentScreen.classList.remove('active');
+    lostPhoneScreen.classList.remove('active');
+    bereavementScreen.classList.remove('active');
+    lifeSupportScreen.classList.add('active');
+    window.scrollTo(0, 0);
+  });
+  document.getElementById('backFromLifeSupport').addEventListener('click', showHome);
   document.getElementById('noInjured').addEventListener('click', () => {
     setTimeout(() => document.getElementById('flow-step-2').scrollIntoView({behavior:'smooth', block:'start'}), 0);
   });
