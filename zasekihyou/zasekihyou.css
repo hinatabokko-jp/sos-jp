@@ -288,6 +288,7 @@ html, body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .memo-dot {
   position: absolute;
   top: 5px;
@@ -406,9 +407,11 @@ body.mode-sort:not(.multi-select) .desk-item.rotating .angle-badge {
   display: block;
 }
 
-/* 複数選択領域（移動・変形・回転） */
+/* 複数選択領域（移動・変形・回転：辺の長さ 0 許容） */
 .multi-box {
   position: absolute;
+  min-width: 0;
+  min-height: 0;
   border: 2px dashed #ff85b3;
   background: rgba(225, 48, 108, 0.08);
   border-radius: 10px;
@@ -416,6 +419,25 @@ body.mode-sort:not(.multi-select) .desk-item.rotating .angle-badge {
   cursor: move;
   z-index: 15;
   touch-action: none;
+  overflow: visible;
+}
+
+/* 複数選択枠の対角線ガイド（左上→右下） */
+.multi-diagonal-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 0;
+}
+
+.multi-diagonal-line line {
+  stroke: rgba(255, 133, 179, 0.9);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
 }
 
 .multi-rotate-handle {
