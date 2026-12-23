@@ -205,7 +205,7 @@ html, body {
   background: rgba(255, 255, 255, 0.02);
 }
 
-/* スマホ：有効範囲のみを使用（スクロールなし） */
+/* スマホ：有効範囲のみを使用（閲覧モードはピンチ＆パン用に touch-action: none） */
 .stage-wrap {
   position: relative;
   flex: 1 1 auto;
@@ -219,11 +219,28 @@ html, body {
   background-size: 100% 100%, 28px 28px, 28px 28px;
 }
 
+body.mode-view .stage-wrap {
+  touch-action: none;
+  cursor: grab;
+}
+
+body.mode-view .stage-wrap.panning {
+  cursor: grabbing;
+}
+
 .stage {
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+
+.stage-transform {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 
 /* PC：ウィンドウを縮めても座席配置が崩れないよう、控えめなスクロールバーを表示 */
@@ -260,6 +277,27 @@ html, body {
   }
 }
 
+.view-zoom-reset {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 25;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(18, 21, 28, 0.88);
+  color: var(--text);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.view-zoom-reset:hover {
+  border-color: var(--accent-bright);
+}
+
 /* 長方形の座席アイテム（上辺インジケータで向きを明示） */
 .desk-item {
   position: absolute;
@@ -278,6 +316,10 @@ html, body {
   transition: box-shadow 0.12s ease, border-color 0.12s ease, filter 0.12s ease;
   touch-action: none;
   overflow: visible;
+}
+
+body.mode-view .desk-item {
+  touch-action: none;
 }
 
 /* 画像反映時は長方形（背景・枠線・影・上部バー）を消し、透過PNG全体を表示 */
@@ -538,11 +580,11 @@ body.mode-sort:not(.multi-select) .desk-item.rotating .angle-badge {
   pointer-events: none;
 }
 
-/* ボトム操作バー（2行構成） */
+/* ボトム操作バー（2行・均等割り付け） */
 .bottom-bar {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
   background: var(--bg-panel);
   backdrop-filter: blur(12px);
@@ -552,24 +594,27 @@ body.mode-sort:not(.multi-select) .desk-item.rotating .angle-badge {
 }
 
 .bottom-bar-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   align-items: stretch;
-  gap: 5px;
-  overflow-x: auto;
+  gap: 6px;
+  width: 100%;
 }
 
 .cmd-btn {
-  flex: 1 1 0;
-  min-width: 58px;
-  padding: 7px 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 6px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cmd-btn:hover {
