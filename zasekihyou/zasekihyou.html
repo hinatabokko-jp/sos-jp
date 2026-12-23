@@ -12,66 +12,125 @@
     <div class="topbar-left">
       <strong>zasekihyou</strong>
       <span class="mode-badge" id="modeBadge">並び替えモード</span>
+      <span class="selection-count" id="selectionCount" hidden>0件選択中</span>
     </div>
     <div class="topbar-actions">
-      <button class="mini-btn" id="archBtn" type="button" title="29席を弓形に整列">弓形整列</button>
-      <button class="mini-btn" id="resetDefaultBtn" type="button" title="初期配置（29席+教壇1）に戻す">初期化</button>
+      <button class="mini-btn" id="resetDefaultBtn" type="button" title="初期配置（29席）に戻す">初期化</button>
     </div>
   </header>
 
-  <main class="stage-wrap" id="stageWrap">
-    <div class="stage" id="stage">
-      <div class="blackboard-guide">黒 板</div>
-      <div id="desksLayer"></div>
-    </div>
-  </main>
+  <div class="workspace">
+    <section class="chart-column" aria-label="座席表エリア">
+      <main class="stage-wrap" id="stageWrap">
+        <div class="stage" id="stage">
+          <div id="desksLayer"></div>
+          <div class="multi-box" id="multiBox" hidden>
+            <div class="multi-rotate-handle" id="multiRotateHandle" title="選択枠を回転">↻</div>
+            <div class="multi-resize-handle nw" data-dir="nw"></div>
+            <div class="multi-resize-handle ne" data-dir="ne"></div>
+            <div class="multi-resize-handle sw" data-dir="sw"></div>
+            <div class="multi-resize-handle se" data-dir="se"></div>
+            <div class="multi-angle-badge" id="multiAngleBadge">0°</div>
+          </div>
+        </div>
+      </main>
 
-  <nav class="bottom-bar" aria-label="操作メニュー">
-    <button class="cmd-btn" id="saveJsonBtn" type="button">JSON保存</button>
-    <button class="cmd-btn" id="loadJsonBtn" type="button">JSON読込</button>
-    <button class="cmd-btn active" id="modeSortBtn" type="button">並び替え</button>
-    <button class="cmd-btn" id="modeEditBtn" type="button">編集</button>
-    <button class="cmd-btn" id="modeViewBtn" type="button">閲覧</button>
-  </nav>
+      <nav class="bottom-bar" aria-label="操作メニュー">
+        <div class="bottom-bar-row">
+          <button class="cmd-btn active" id="modeSortBtn" type="button">並び替え</button>
+          <button class="cmd-btn" id="modeEditBtn" type="button">編集</button>
+          <button class="cmd-btn" id="modeViewBtn" type="button">閲覧</button>
+          <button class="cmd-btn" id="multiSelectBtn" type="button">複数選択</button>
+          <button class="cmd-btn" id="alignModalBtn" type="button">整列</button>
+          <button class="cmd-btn" id="loadImageBtn" type="button">画像読込</button>
+          <button class="cmd-btn" id="clearImageBtn" type="button">画像解除</button>
+        </div>
+        <div class="bottom-bar-row">
+          <button class="cmd-btn" id="addDeskBtn" type="button">+ 座席追加</button>
+          <button class="cmd-btn" id="rotateAll90Btn" type="button">全席90°</button>
+          <button class="cmd-btn" id="scaleUpBtn" type="button">全席拡大</button>
+          <button class="cmd-btn" id="scaleDownBtn" type="button">全席縮小</button>
+          <button class="cmd-btn" id="saveJsonBtn" type="button">JSON保存</button>
+          <button class="cmd-btn" id="loadJsonBtn" type="button">JSON読込</button>
+        </div>
+      </nav>
+    </section>
+
+    <aside class="inspector-column" id="inspectorColumn" aria-label="座席インスペクター">
+      <div class="inspector-header">
+        <h2 class="inspector-title" id="inspectorTitle">座席設定</h2>
+        <span class="inspector-hint" id="inspectorHint">座席を選択してください</span>
+      </div>
+      <div class="inspector-body" id="inspectorMount"></div>
+    </aside>
+  </div>
 </div>
 
 <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;">
+<input type="file" id="deskImageInput" accept="image/*" style="display:none;">
 
-<!-- 編集モーダル -->
-<div class="modal-backdrop" id="editModal">
-  <div class="modal-card" id="editModalCard">
-    <h2 class="modal-title" id="editModalTitle">机の設定</h2>
+<!-- 編集フォームテンプレート（PC右カラム＆スマホモーダル共用） -->
+<template id="deskEditorTemplate">
+  <div class="editor-form">
     <div class="field">
-      <label for="editNameInput">名前（机に表示される文字）</label>
-      <input type="text" id="editNameInput" maxlength="24" placeholder="例：山田 花子">
+      <label data-role="nameLabel">名前（机に表示される文字）</label>
+      <input type="text" data-role="nameInput" maxlength="24" placeholder="例：山田 花子">
     </div>
     <div class="field">
-      <label for="editMemoInput">メモ（閲覧モードでタップしたときに表示）</label>
-      <textarea id="editMemoInput" placeholder="配慮事項や連絡メモなど"></textarea>
+      <label data-role="memoLabel">メモ（閲覧モードでタップしたときに表示）</label>
+      <textarea data-role="memoInput" placeholder="配慮事項や連絡メモなど"></textarea>
     </div>
     <div class="field">
       <label>色（女子ピンク / 男子水色 / カラーピッカー）</label>
       <div class="color-presets">
-        <button type="button" class="preset-btn pink" data-color="#f4a7c0">女子（ピンク）</button>
-        <button type="button" class="preset-btn sky" data-color="#9ad0ff">男子（水色）</button>
+        <button type="button" class="preset-btn pink" data-color="#f4a7c0">女子</button>
+        <button type="button" class="preset-btn sky" data-color="#9ad0ff">男子</button>
         <button type="button" class="preset-btn desk" data-color="#e8dec8">標準</button>
         <div class="color-picker-wrap">
-          <input type="color" id="editColorInput" value="#e8dec8">
+          <input type="color" data-role="colorInput" value="#e8dec8">
         </div>
       </div>
     </div>
     <div class="field">
-      <label for="editAngleInput">角度：<span id="editAngleValue">0°</span></label>
-      <input type="range" id="editAngleInput" min="-180" max="180" step="1" value="0">
+      <label data-role="angleLabel">角度：<span data-role="angleValue">0°</span></label>
+      <div class="angle-control-row">
+        <button type="button" class="angle-step-btn" data-role="angleMinus45Btn">-45°</button>
+        <input type="range" data-role="angleInput" min="-180" max="180" step="1" value="0">
+        <button type="button" class="angle-step-btn" data-role="anglePlus45Btn">+45°</button>
+      </div>
     </div>
+    <div class="desk-quick-actions">
+      <button type="button" class="btn-secondary" data-role="rotate45Btn">45°回転</button>
+      <button type="button" class="btn-danger" data-role="deleteBtn">この座席を削除</button>
+    </div>
+    <div class="modal-footer" data-role="footer">
+      <button type="button" class="btn-secondary" data-role="cancelBtn">キャンセル</button>
+      <button type="button" class="btn-primary" data-role="saveBtn">保存</button>
+    </div>
+  </div>
+</template>
+
+<!-- 一斉整列 確認モーダル -->
+<div class="modal-backdrop" id="alignModal">
+  <div class="modal-card">
+    <h2 class="modal-title">座席の整列</h2>
+    <p class="confirm-text">全部の座席をいっせいに整列します</p>
     <div class="modal-footer">
-      <button type="button" class="btn-secondary" id="editCancelBtn">キャンセル</button>
-      <button type="button" class="btn-primary" id="editSaveBtn">保存</button>
+      <button type="button" class="btn-secondary" id="alignCancelBtn">キャンセル</button>
+      <button type="button" class="btn-primary" id="alignConfirmBtn">決定</button>
     </div>
   </div>
 </div>
 
-<!-- 閲覧メモモーダル -->
+<!-- スマホ用 編集モーダル -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal-card" id="editModalCard">
+    <h2 class="modal-title" id="editModalTitle">机の設定</h2>
+    <div id="editModalMount"></div>
+  </div>
+</div>
+
+<!-- スマホ用 閲覧メモモーダル -->
 <div class="modal-backdrop" id="viewModal">
   <div class="modal-card" id="viewModalCard">
     <h2 class="modal-title" id="viewModalTitle">席メモ</h2>
