@@ -1,30 +1,61 @@
 (() => {
-  const STORAGE_KEY = 'zasekihyou_state_v1';
-  const BASE_DESK_W = 88;
-  const BASE_DESK_H = 50;
-  const BASE_PODIUM_W = BASE_DESK_W * 2;
-  const BASE_PODIUM_H = BASE_DESK_H;
+  const STORAGE_KEY = 'zasekihyou_state_v4';
   const STUDENT_COUNT = 29;
-  const BASE_STAGE_W = 1120;
-  const BASE_STAGE_H = 720;
+  const MIN_DESK_W = 54;
+  const MAX_DESK_W = 190;
+  const MIN_DESK_H = 30;
+  const MAX_DESK_H = 115;
 
   const state = {
     mode: 'sort', // 'sort' | 'edit' | 'view'
+    multiSelect: false,
     selectedId: null,
-    items: []
+    selectedIds: [],
+    scaleFactor: 1,
+    deskImageDataUrl: '',
+    items: [],
+    multiBox: {
+      active: false,
+      x: 0,
+      y: 0,
+      w: 0,
+      h: 0,
+      angle: 0
+    }
   };
 
   const stageWrap = document.getElementById('stageWrap');
   const stage = document.getElementById('stage');
   const desksLayer = document.getElementById('desksLayer');
+  const multiBoxEl = document.getElementById('multiBox');
+  const multiRotateHandle = document.getElementById('multiRotateHandle');
+  const multiAngleBadge = document.getElementById('multiAngleBadge');
   const modeBadge = document.getElementById('modeBadge');
+  const selectionCountEl = document.getElementById('selectionCount');
+  const inspectorMount = document.getElementById('inspectorMount');
+  const inspectorHint = document.getElementById('inspectorHint');
+  const alignModal = document.getElementById('alignModal');
+  const editModal = document.getElementById('editModal');
+  const editModalCard = document.getElementById('editModalCard');
+  const editModalTitle = document.getElementById('editModalTitle');
+  const editModalMount = document.getElementById('editModalMount');
+  const viewModal = document.getElementById('viewModal');
+  const viewModalCard = document.getElementById('viewModalCard');
+  const viewModalTitle = document.getElementById('viewModalTitle');
+  const viewMemoBody = document.getElementById('viewMemoBody');
   const toastEl = document.getElementById('toast');
+  const editorTemplate = document.getElementById('deskEditorTemplate');
 
   const modeButtons = {
     sort: document.getElementById('modeSortBtn'),
     edit: document.getElementById('modeEditBtn'),
     view: document.getElementById('modeViewBtn')
   };
+  const multiSelectBtn = document.getElementById('multiSelectBtn');
+
+  function isDesktop() {
+    return window.innerWidth >= 900;
+  }
 
   function normalizeAngle(deg) {
     let a = Math.round(deg) % 360;
@@ -40,122 +71,83 @@
     showToast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
   }
 
-  function getLayoutMetrics() {
-    const wrapH = Math.max(360, stageWrap.clientHeight || window.innerHeight - 108);
-    const wrapW = Math.max(320, stageWrap.clientWidth || window.innerWidth);
-    const isMobile = wrapW < 768;
-
-    // 縦幅に必ず収めるスケール係数（スマホは横スワイプ前提で横幅を広めに確保）
-    const scaleY = wrapH / BASE_STAGE_H;
-    const stageWidth = isMobile ? Math.max(960, Math.round(BASE_STAGE_W * scaleY)) : wrapW;
-
-    const deskW = Math.max(66, Math.round(BASE_DESK_W * Math.min(1.15, Math.max(0.72, scaleY))));
-    const deskH = Math.max(40, Math.round(BASE_DESK_H * Math.min(1.15, Math.max(0.72, scaleY))));
-    const podiumW = deskW * 2;
-    const podiumH = deskH;
-
-    return { wrapW, wrapH, stageWidth, scaleY, deskW, deskH, podiumW, podiumH };
+  function getStageBounds() {
+    const w = Math.max(320, stage.clientWidth || stageWrap.clientWidth || 360);
+    const h = Math.max(260, stage.clientHeight || stageWrap.clientHeight || 420);
+    return { w, h };
   }
 
-  // 先生から見た見え方：黒板＆教壇を画面下中央に配置し、29席は横6列×縦5列（傾きなし・整列）で配置
-  function createArchLayout(metrics = getLayoutMetrics()) {
+  function clampItemToStage(item) {
+    const { w: sw, h: sh } = getStageBounds();
+    item.w = Math.max(MIN_DESK_W, Math.min(MAX_DESK_W, Math.round(item.w)));
+    item.h = Math.max(MIN_DESK_H, Math.min(MAX_DESK_H, Math.round(item.h)));
+    const pad = 10;
+    const maxX = Math.max(pad, sw - item.w - pad);
+    const maxY = Math.max(pad, sh - item.h - pad);
+    item.x = Math.max(pad, Math.min(maxX, Math.round(item.x)));
+    item.y = Math.max(pad, Math.min(maxY, Math.round(item.y)));
+  }
+
+  function createGridLayout(count = STUDENT_COUNT) {
+    const { w: sw, h: sh } = getStageBounds();
+    const cols = sw < 560 ? 5 : 6;
+    const rows = Math.max(1, Math.ceil(count / cols));
+    const padX = 16;
+    const padY = 18;
+    const gapX = 10;
+    const gapY = 12;
+
+    const availW = Math.max(180, sw - padX * 2 - gapX * (cols - 1));
+    const availH = Math.max(150, sh - padY * 2 - gapY * (rows - 1));
+    // 長方形（横幅 > 縦幅）で向きをわかりやすくする
+    const deskW = Math.max(MIN_DESK_W, Math.min(132, Math.floor(availW / cols)));
+    const deskH = Math.max(MIN_DESK_H, Math.min(Math.round(deskW * 0.62), Math.floor(availH / rows)));
+
+    const totalW = cols * deskW + (cols - 1) * gapX;
+    const totalH = rows * deskH + (rows - 1) * gapY;
+    const startX = Math.max(padX, Math.round((sw - totalW) / 2));
+    const startY = Math.max(padY, Math.round((sh - totalH) / 2));
+
     const items = [];
-    const { stageWidth, wrapH, deskW, deskH, podiumW, podiumH } = metrics;
-    const centerX = stageWidth / 2;
-    const blackboardReserve = 42;
-    const podiumGap = 14;
-    const podiumY = Math.max(220, wrapH - blackboardReserve - podiumH);
-
-    // 教壇（机2つ分・黒板の前＝下中央）
-    items.push({
-      id: 'podium-1',
-      type: 'podium',
-      name: '教 壇',
-      memo: '先生の場所',
-      color: '#d6b47c',
-      x: Math.round(centerX - podiumW / 2),
-      y: Math.round(podiumY),
-      w: podiumW,
-      h: podiumH,
-      angle: 0
-    });
-
-    // 日本のふつうの教室：横6列 × 縦5列（29席、傾き0°、教壇側へ整列）
-    const cols = 6;
-    const rows = 5;
-    const colGap = Math.max(10, Math.min(28, Math.round((stageWidth - cols * deskW) / (cols + 1.5))));
-    const gridW = cols * deskW + (cols - 1) * colGap;
-    const startX = Math.round(centerX - gridW / 2);
-
-    const topMargin = 18;
-    const areaBottom = podiumY - podiumGap;
-    const availH = Math.max(rows * deskH, areaBottom - topMargin);
-    const rowStep = availH / rows;
-    const rowGap = Math.max(6, Math.min(18, Math.round((availH - rows * deskH) / Math.max(1, rows - 1))));
-    const actualRowH = deskH + rowGap;
-    const totalGridH = rows * deskH + (rows - 1) * rowGap;
-    const startY = Math.max(topMargin, Math.round(areaBottom - totalGridH));
-
-    let num = 1;
-    // 手前（教壇に近い側）から奥へ、または奥から手前へ整列（横6列×縦5列）
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        if (num > STUDENT_COUNT) break;
-        const x = Math.round(startX + c * (deskW + colGap));
-        const y = Math.round(startY + r * Math.min(actualRowH, rowStep));
-
-        items.push({
-          id: 'desk-' + num,
-          type: 'desk',
-          name: String(num),
-          memo: '',
-          color: '#e8dec8',
-          x,
-          y,
-          w: deskW,
-          h: deskH,
-          angle: 0
-        });
-        num++;
-      }
+    for (let i = 0; i < count; i++) {
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      const item = {
+        id: 'desk-' + (i + 1) + '-' + Date.now().toString(36).slice(-3),
+        type: 'desk',
+        name: String(i + 1),
+        memo: '',
+        color: '#e8dec8',
+        x: startX + c * (deskW + gapX),
+        y: startY + r * (deskH + gapY),
+        w: deskW,
+        h: deskH,
+        angle: 0
+      };
+      clampItemToStage(item);
+      items.push(item);
     }
-
     return items;
-  }
-
-  function applyStageSize() {
-    const metrics = getLayoutMetrics();
-    stage.style.width = metrics.stageWidth + 'px';
-    stage.style.height = metrics.wrapH + 'px';
-    return metrics;
-  }
-
-  function rescaleExistingItems(prevMetrics, nextMetrics) {
-    const sx = nextMetrics.stageWidth / (prevMetrics.stageWidth || nextMetrics.stageWidth);
-    const sy = nextMetrics.wrapH / (prevMetrics.wrapH || nextMetrics.wrapH);
-    state.items.forEach((item) => {
-      const isPodium = item.type === 'podium';
-      const nw = isPodium ? nextMetrics.podiumW : nextMetrics.deskW;
-      const nh = isPodium ? nextMetrics.podiumH : nextMetrics.deskH;
-      const cx = (item.x + item.w / 2) * sx;
-      const cy = (item.y + item.h / 2) * sy;
-      item.w = nw;
-      item.h = nh;
-      item.x = Math.max(0, Math.min(nextMetrics.stageWidth - nw, Math.round(cx - nw / 2)));
-      item.y = Math.max(6, Math.min(nextMetrics.wrapH - nh - 38, Math.round(cy - nh / 2)));
-    });
   }
 
   function saveToLocal() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         mode: state.mode,
-        stageWidth: stage.clientWidth,
-        stageHeight: stage.clientHeight,
+        scaleFactor: state.scaleFactor,
+        deskImageDataUrl: state.deskImageDataUrl,
         items: state.items
       }));
     } catch (e) {
-      console.warn(e);
+      // 画像サイズが大きくて容量超過した場合は画像なしで保存
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          mode: state.mode,
+          scaleFactor: state.scaleFactor,
+          deskImageDataUrl: '',
+          items: state.items
+        }));
+      } catch (_) {}
     }
   }
 
@@ -165,18 +157,12 @@
       if (!raw) return false;
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed.items) || parsed.items.length === 0) return false;
-      state.items = parsed.items;
-      if (['sort', 'edit', 'view'].includes(parsed.mode)) {
-        state.mode = parsed.mode;
-      }
-      const nextMetrics = applyStageSize();
-      const prevMetrics = {
-        stageWidth: parsed.stageWidth || nextMetrics.stageWidth,
-        wrapH: parsed.stageHeight || nextMetrics.wrapH
-      };
-      if (parsed.stageHeight && Math.abs(parsed.stageHeight - nextMetrics.wrapH) > 4) {
-        rescaleExistingItems(prevMetrics, nextMetrics);
-      }
+      state.items = parsed.items.filter((i) => i && i.type !== 'podium');
+      if (state.items.length === 0) return false;
+      if (['sort', 'edit', 'view'].includes(parsed.mode)) state.mode = parsed.mode;
+      if (typeof parsed.scaleFactor === 'number') state.scaleFactor = parsed.scaleFactor;
+      if (typeof parsed.deskImageDataUrl === 'string') state.deskImageDataUrl = parsed.deskImageDataUrl;
+      state.items.forEach(clampItemToStage);
       return true;
     } catch (e) {
       return false;
@@ -187,11 +173,9 @@
     state.mode = newMode;
     document.body.classList.remove('mode-sort', 'mode-edit', 'mode-view');
     document.body.classList.add('mode-' + newMode);
-
     Object.entries(modeButtons).forEach(([key, btn]) => {
       btn.classList.toggle('active', key === newMode);
     });
-
     const labels = {
       sort: '並び替えモード',
       edit: '編集モード',
@@ -199,28 +183,307 @@
     };
     modeBadge.textContent = labels[newMode];
     saveToLocal();
+    renderInspector();
+  }
+
+  function toggleMultiSelect() {
+    state.multiSelect = !state.multiSelect;
+    document.body.classList.toggle('multi-select', state.multiSelect);
+    multiSelectBtn.classList.toggle('multi-active', state.multiSelect);
+    if (state.multiSelect) {
+      if (state.selectedId && !state.selectedIds.includes(state.selectedId)) {
+        state.selectedIds = [state.selectedId];
+      }
+      syncMultiBoxFromSelection();
+      showToast('複数選択モード：座席をタップして選択');
+    } else {
+      state.selectedIds = [];
+      state.multiBox.active = false;
+      showToast('複数選択モードを解除しました');
+    }
+    render();
+    renderInspector();
+  }
+
+  function syncMultiBoxFromSelection() {
+    const selectedItems = state.items.filter((i) => state.selectedIds.includes(i.id));
+    if (selectedItems.length < 2) {
+      state.multiBox.active = false;
+      return;
+    }
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    selectedItems.forEach((item) => {
+      minX = Math.min(minX, item.x);
+      minY = Math.min(minY, item.y);
+      maxX = Math.max(maxX, item.x + item.w);
+      maxY = Math.max(maxY, item.y + item.h);
+    });
+    const firstId = state.selectedIds[0];
+    const firstItem = state.items.find((i) => i.id === firstId);
+    state.multiBox = {
+      active: true,
+      x: minX,
+      y: minY,
+      w: Math.max(60, maxX - minX),
+      h: Math.max(40, maxY - minY),
+      angle: normalizeAngle(firstItem ? (firstItem.angle || 0) : 0)
+    };
+  }
+
+  function renderMultiBox() {
+    const mb = state.multiBox;
+    if (!state.multiSelect || !mb.active || state.selectedIds.length < 2) {
+      multiBoxEl.hidden = true;
+      return;
+    }
+    multiBoxEl.hidden = false;
+    multiBoxEl.style.left = mb.x + 'px';
+    multiBoxEl.style.top = mb.y + 'px';
+    multiBoxEl.style.width = mb.w + 'px';
+    multiBoxEl.style.height = mb.h + 'px';
+    multiBoxEl.style.transform = `rotate(${mb.angle}deg)`;
+    multiAngleBadge.textContent = `${normalizeAngle(mb.angle)}°`;
+  }
+
+  function renderSelectionBadge() {
+    const count = state.multiSelect ? state.selectedIds.length : (state.selectedId ? 1 : 0);
+    selectionCountEl.hidden = count === 0;
+    selectionCountEl.textContent = `${count}件選択中`;
+  }
+
+  function getSelectedItem() {
+    return state.items.find((i) => i.id === state.selectedId) || null;
+  }
+
+  function buildEditorForm(item, options = {}) {
+    const frag = editorTemplate.content.cloneNode(true);
+    const nameInput = frag.querySelector('[data-role="nameInput"]');
+    const memoInput = frag.querySelector('[data-role="memoInput"]');
+    const colorInput = frag.querySelector('[data-role="colorInput"]');
+    const angleInput = frag.querySelector('[data-role="angleInput"]');
+    const angleValue = frag.querySelector('[data-role="angleValue"]');
+    const angleMinus45Btn = frag.querySelector('[data-role="angleMinus45Btn"]');
+    const anglePlus45Btn = frag.querySelector('[data-role="anglePlus45Btn"]');
+    const rotate45Btn = frag.querySelector('[data-role="rotate45Btn"]');
+    const deleteBtn = frag.querySelector('[data-role="deleteBtn"]');
+    const footer = frag.querySelector('[data-role="footer"]');
+    const cancelBtn = frag.querySelector('[data-role="cancelBtn"]');
+    const saveBtn = frag.querySelector('[data-role="saveBtn"]');
+
+    nameInput.value = item.name || '';
+    memoInput.value = item.memo || '';
+    const color = item.color || '#e8dec8';
+    colorInput.value = color;
+    const angle = normalizeAngle(item.angle || 0);
+    angleInput.value = angle;
+    angleValue.textContent = `${angle}°`;
+
+    function applyAngleDelta(delta) {
+      const next = normalizeAngle((Number(angleInput.value) || 0) + delta);
+      angleInput.value = next;
+      angleValue.textContent = `${next}°`;
+      if (options.instantSave) {
+        item.angle = next;
+        saveToLocal();
+        render();
+      }
+    }
+
+    angleMinus45Btn.addEventListener('click', () => applyAngleDelta(-45));
+    anglePlus45Btn.addEventListener('click', () => applyAngleDelta(45));
+
+    frag.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        colorInput.value = btn.dataset.color;
+        if (options.onColorChange) options.onColorChange(btn.dataset.color);
+        if (options.instantSave) {
+          item.color = btn.dataset.color;
+          saveToLocal();
+          render();
+        }
+      });
+    });
+
+    colorInput.addEventListener('input', () => {
+      if (options.onColorChange) options.onColorChange(colorInput.value);
+      if (options.instantSave) {
+        item.color = colorInput.value;
+        saveToLocal();
+        render();
+      }
+    });
+
+    angleInput.addEventListener('input', () => {
+      const a = normalizeAngle(Number(angleInput.value) || 0);
+      angleValue.textContent = `${a}°`;
+      if (options.instantSave) {
+        item.angle = a;
+        saveToLocal();
+        render();
+      }
+    });
+
+    nameInput.addEventListener('input', () => {
+      if (options.instantSave) {
+        item.name = nameInput.value.trim();
+        saveToLocal();
+        render();
+      }
+    });
+
+    memoInput.addEventListener('input', () => {
+      if (options.instantSave) {
+        item.memo = memoInput.value;
+        saveToLocal();
+        render();
+      }
+    });
+
+    rotate45Btn.addEventListener('click', () => {
+      applyAngleDelta(45);
+      showToast('45°回転しました');
+    });
+
+    deleteBtn.addEventListener('click', () => {
+      deleteItemById(item.id);
+      if (options.onClose) options.onClose();
+    });
+
+    if (options.showFooter) {
+      cancelBtn.addEventListener('click', () => {
+        if (options.onClose) options.onClose();
+      });
+      saveBtn.addEventListener('click', () => {
+        item.name = nameInput.value.trim();
+        item.memo = memoInput.value;
+        item.color = colorInput.value;
+        item.angle = normalizeAngle(Number(angleInput.value) || 0);
+        clampItemToStage(item);
+        saveToLocal();
+        render();
+        renderInspector();
+        if (options.onClose) options.onClose();
+        showToast('座席の設定を保存しました');
+      });
+    } else {
+      footer.remove();
+    }
+
+    return frag;
+  }
+
+  function renderInspector() {
+    inspectorMount.innerHTML = '';
+    const item = getSelectedItem();
+    if (!item) {
+      inspectorHint.textContent = state.multiSelect
+        ? `${state.selectedIds.length}件選択中`
+        : '座席を選択してください';
+      inspectorMount.innerHTML =
+        '<div class="inspector-empty">座席をタップすると、並び替え・編集・閲覧のどのモードでもここで設定変更できます。</div>';
+      return;
+    }
+    inspectorHint.textContent = `${state.mode === 'view' ? '閲覧中（編集可）' : '編集中'}`;
+    inspectorMount.appendChild(buildEditorForm(item, { instantSave: true }));
+  }
+
+  function openEditModal(item) {
+    state.selectedId = item.id;
+    renderSelectionBadge();
+    renderInspector();
+    render();
+    if (isDesktop()) return;
+
+    editModalTitle.textContent = `座席「${item.name || '無題'}」の設定`;
+    editModalMount.innerHTML = '';
+    const color = item.color || '#e8dec8';
+    editModalCard.classList.add('themed');
+    editModalCard.style.backgroundColor = color;
+    editModalCard.style.borderColor = color;
+
+    editModalMount.appendChild(buildEditorForm(item, {
+      showFooter: true,
+      instantSave: false,
+      onColorChange: (c) => {
+        editModalCard.style.backgroundColor = c;
+        editModalCard.style.borderColor = c;
+      },
+      onClose: () => editModal.classList.remove('open')
+    }));
+    editModal.classList.add('open');
+  }
+
+  function openViewModal(item) {
+    state.selectedId = item.id;
+    renderSelectionBadge();
+    renderInspector();
+    render();
+
+    viewModalTitle.textContent = item.name || '席メモ';
+    viewMemoBody.textContent = (item.memo && item.memo.trim()) ? item.memo : 'メモは登録されていません。';
+    const color = item.color || '#e8dec8';
+    viewModalCard.classList.add('themed');
+    viewModalCard.style.backgroundColor = color;
+    viewModalCard.style.borderColor = color;
+    viewModal.classList.add('open');
+  }
+
+  document.getElementById('viewCloseBtn').addEventListener('click', () => {
+    viewModal.classList.remove('open');
+  });
+
+  function deleteItemById(id) {
+    state.items = state.items.filter((i) => i.id !== id);
+    state.selectedIds = state.selectedIds.filter((x) => x !== id);
+    if (state.selectedId === id) {
+      state.selectedId = state.items[0] ? state.items[0].id : null;
+    }
+    syncMultiBoxFromSelection();
+    saveToLocal();
+    render();
+    renderInspector();
+    showToast('座席を削除しました');
   }
 
   function render() {
     desksLayer.innerHTML = '';
     state.items.forEach((item) => {
+      clampItemToStage(item);
       const el = document.createElement('div');
-      el.className = 'desk-item' + (item.type === 'podium' ? ' podium' : '');
+      el.className = 'desk-item';
+      if (state.deskImageDataUrl) el.classList.add('has-image');
       if (item.id === state.selectedId) el.classList.add('selected');
+      if (state.multiSelect && state.selectedIds.includes(item.id)) {
+        el.classList.add('multi-selected');
+      }
       el.dataset.id = item.id;
       el.style.width = item.w + 'px';
       el.style.height = item.h + 'px';
       el.style.left = item.x + 'px';
       el.style.top = item.y + 'px';
       el.style.backgroundColor = item.color || '#e8dec8';
+      el.style.fontSize = Math.max(11, Math.min(17, Math.round(item.h * 0.34))) + 'px';
       el.style.transform = `rotate(${item.angle || 0}deg)`;
+
+      if (state.deskImageDataUrl) {
+        const img = document.createElement('img');
+        img.className = 'desk-bg-img';
+        img.src = state.deskImageDataUrl;
+        img.alt = '';
+        img.draggable = false;
+        el.appendChild(img);
+      }
+
+      const frontBar = document.createElement('span');
+      frontBar.className = 'desk-front-bar';
+      el.appendChild(frontBar);
 
       const label = document.createElement('span');
       label.className = 'desk-label';
       label.textContent = item.name || '';
       el.appendChild(label);
 
-      if (item.type === 'desk' && item.memo && item.memo.trim()) {
+      if (item.memo && item.memo.trim()) {
         const dot = document.createElement('span');
         dot.className = 'memo-dot';
         el.appendChild(dot);
@@ -228,7 +491,6 @@
 
       const handle = document.createElement('div');
       handle.className = 'rotate-handle';
-      handle.title = 'ドラッグで回転';
       handle.textContent = '↻';
       el.appendChild(handle);
 
@@ -240,19 +502,22 @@
       attachItemEvents(el, item, handle, angleBadge);
       desksLayer.appendChild(el);
     });
+
+    renderMultiBox();
+    renderSelectionBadge();
   }
 
   function attachItemEvents(el, item, handle, angleBadge) {
-    // 並び替えモード：回転つまみドラッグで角度変更
+    // 回転つまみドラッグ
     handle.addEventListener('pointerdown', (e) => {
-      if (state.mode !== 'sort') return;
+      if (state.mode !== 'sort' || state.multiSelect) return;
       e.stopPropagation();
       e.preventDefault();
-
       state.selectedId = item.id;
-      document.querySelectorAll('.desk-item.selected').forEach(n => n.classList.remove('selected'));
-      el.classList.add('selected');
       el.classList.add('rotating');
+
+      const pointerId = e.pointerId;
+      handle.setPointerCapture?.(pointerId);
 
       const rect = stage.getBoundingClientRect();
       const cx = rect.left + item.x + item.w / 2;
@@ -261,36 +526,64 @@
       const startAngle = item.angle || 0;
 
       const onMove = (ev) => {
+        if (ev.pointerId !== pointerId) return;
         const curAngle = Math.atan2(ev.clientY - cy, ev.clientX - cx) * (180 / Math.PI);
-        let nextAngle = normalizeAngle(startAngle + (curAngle - startPointerAngle));
-        if (ev.shiftKey) {
-          nextAngle = Math.round(nextAngle / 15) * 15;
-        }
-        item.angle = nextAngle;
+        item.angle = normalizeAngle(startAngle + (curAngle - startPointerAngle));
         el.style.transform = `rotate(${item.angle}deg)`;
         angleBadge.textContent = `${item.angle}°`;
       };
 
-      const onUp = () => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
+      const onUp = (ev) => {
+        if (ev.pointerId !== pointerId) return;
+        handle.removeEventListener('pointermove', onMove);
+        handle.removeEventListener('pointerup', onUp);
+        handle.removeEventListener('pointercancel', onUp);
         el.classList.remove('rotating');
         saveToLocal();
+        renderInspector();
       };
 
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
+      handle.addEventListener('pointermove', onMove);
+      handle.addEventListener('pointerup', onUp);
+      handle.addEventListener('pointercancel', onUp);
     });
 
-    // 並び替えモード：ドラッグ移動（タップしてもモーダルは開かない）
+    // 座席タップ／ドラッグ移動
     el.addEventListener('pointerdown', (e) => {
       if (e.target === handle) return;
-      if (state.mode !== 'sort') return;
+      e.stopPropagation();
 
-      e.preventDefault();
+      if (state.multiSelect) {
+        e.preventDefault();
+        const idx = state.selectedIds.indexOf(item.id);
+        if (idx >= 0) {
+          state.selectedIds.splice(idx, 1);
+        } else {
+          state.selectedIds.push(item.id);
+          state.selectedId = item.id;
+        }
+        syncMultiBoxFromSelection();
+        saveToLocal();
+        render();
+        renderInspector();
+        return;
+      }
+
+      const prevSelected = state.selectedId;
       state.selectedId = item.id;
-      document.querySelectorAll('.desk-item.selected').forEach(n => n.classList.remove('selected'));
-      el.classList.add('selected');
+      renderSelectionBadge();
+      renderInspector();
+      if (prevSelected !== item.id) {
+        document.querySelectorAll('.desk-item.selected').forEach((n) => n.classList.remove('selected'));
+        el.classList.add('selected');
+      }
+
+      if (state.mode !== 'sort') return;
+      e.preventDefault();
+
+      const pointerId = e.pointerId;
+      el.setPointerCapture?.(pointerId);
+      el.classList.add('dragging');
 
       const startX = e.clientX;
       const startY = e.clientY;
@@ -299,28 +592,36 @@
       let moved = false;
 
       const onMove = (ev) => {
+        if (ev.pointerId !== pointerId) return;
         const dx = ev.clientX - startX;
         const dy = ev.clientY - startY;
         if (Math.hypot(dx, dy) > 4) moved = true;
-        item.x = Math.max(0, Math.min(stage.clientWidth - item.w, Math.round(origX + dx)));
-        item.y = Math.max(6, Math.min(stage.clientHeight - item.h - 38, Math.round(origY + dy)));
+        item.x = origX + dx;
+        item.y = origY + dy;
+        clampItemToStage(item);
         el.style.left = item.x + 'px';
         el.style.top = item.y + 'px';
       };
 
-      const onUp = () => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        if (moved) saveToLocal();
+      const onUp = (ev) => {
+        if (ev.pointerId !== pointerId) return;
+        el.removeEventListener('pointermove', onMove);
+        el.removeEventListener('pointerup', onUp);
+        el.removeEventListener('pointercancel', onUp);
+        el.classList.remove('dragging');
+        if (moved) {
+          saveToLocal();
+        }
       };
 
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
+      el.addEventListener('pointermove', onMove);
+      el.addEventListener('pointerup', onUp);
+      el.addEventListener('pointercancel', onUp);
     });
 
-    // 編集・閲覧モードのクリック処理
     el.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (state.multiSelect) return;
       if (state.mode === 'edit') {
         openEditModal(item);
       } else if (state.mode === 'view') {
@@ -329,97 +630,349 @@
     });
   }
 
-  function applyModalTheme(cardEl, color) {
-    const c = color || '#e8dec8';
-    cardEl.classList.add('themed');
-    cardEl.style.backgroundColor = c;
-    cardEl.style.borderColor = c;
-  }
+  // 複数選択枠の移動
+  multiBoxEl.addEventListener('pointerdown', (e) => {
+    if (!state.multiSelect || !state.multiBox.active) return;
+    if (e.target === multiRotateHandle || e.target.classList.contains('multi-resize-handle')) return;
+    e.stopPropagation();
+    e.preventDefault();
 
-  // 編集モーダル
-  const editModal = document.getElementById('editModal');
-  const editModalCard = document.getElementById('editModalCard');
-  const editModalTitle = document.getElementById('editModalTitle');
-  const editNameInput = document.getElementById('editNameInput');
-  const editMemoInput = document.getElementById('editMemoInput');
-  const editColorInput = document.getElementById('editColorInput');
-  const editAngleInput = document.getElementById('editAngleInput');
-  const editAngleValue = document.getElementById('editAngleValue');
-  let editingItem = null;
+    const pointerId = e.pointerId;
+    multiBoxEl.setPointerCapture?.(pointerId);
 
-  function openEditModal(item) {
-    editingItem = item;
-    editModalTitle.textContent = item.type === 'podium' ? '教壇の設定' : '机の設定';
-    editNameInput.value = item.name || '';
-    editMemoInput.value = item.memo || '';
-    const color = item.color || '#e8dec8';
-    editColorInput.value = color;
-    applyModalTheme(editModalCard, color);
-    const angle = normalizeAngle(item.angle || 0);
-    editAngleInput.value = angle;
-    editAngleValue.textContent = `${angle}°`;
-    editModal.classList.add('open');
-  }
+    const targets = state.items.filter((i) => state.selectedIds.includes(i.id));
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origBox = { ...state.multiBox };
+    const origItems = targets.map((t) => ({ id: t.id, x: t.x, y: t.y }));
 
-  document.querySelectorAll('.preset-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const c = btn.dataset.color;
-      editColorInput.value = c;
-      applyModalTheme(editModalCard, c);
+    const onMove = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      state.multiBox.x = origBox.x + dx;
+      state.multiBox.y = origBox.y + dy;
+      origItems.forEach((o) => {
+        const t = targets.find((x) => x.id === o.id);
+        if (!t) return;
+        t.x = o.x + dx;
+        t.y = o.y + dy;
+        clampItemToStage(t);
+      });
+      render();
+    };
+
+    const onUp = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      multiBoxEl.removeEventListener('pointermove', onMove);
+      multiBoxEl.removeEventListener('pointerup', onUp);
+      multiBoxEl.removeEventListener('pointercancel', onUp);
+      saveToLocal();
+    };
+
+    multiBoxEl.addEventListener('pointermove', onMove);
+    multiBoxEl.addEventListener('pointerup', onUp);
+    multiBoxEl.addEventListener('pointercancel', onUp);
+  });
+
+  // 複数選択枠の回転
+  multiRotateHandle.addEventListener('pointerdown', (e) => {
+    if (!state.multiSelect || !state.multiBox.active) return;
+    e.stopPropagation();
+    e.preventDefault();
+
+    const pointerId = e.pointerId;
+    multiRotateHandle.setPointerCapture?.(pointerId);
+
+    const rect = stage.getBoundingClientRect();
+    const mb = state.multiBox;
+    const cx = rect.left + mb.x + mb.w / 2;
+    const cy = rect.top + mb.y + mb.h / 2;
+    const startPtr = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI);
+    const startAngle = mb.angle || 0;
+
+    const targets = state.items.filter((i) => state.selectedIds.includes(i.id));
+    const origItems = targets.map((t) => ({
+      id: t.id,
+      cx: t.x + t.w / 2,
+      cy: t.y + t.h / 2,
+      angle: t.angle || 0
+    }));
+
+    const onMove = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      const curPtr = Math.atan2(ev.clientY - cy, ev.clientX - cx) * (180 / Math.PI);
+      const delta = curPtr - startPtr;
+      const rad = (delta * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const boxCx = mb.x + mb.w / 2;
+      const boxCy = mb.y + mb.h / 2;
+
+      mb.angle = normalizeAngle(startAngle + delta);
+      origItems.forEach((o) => {
+        const t = targets.find((x) => x.id === o.id);
+        if (!t) return;
+        const dx = o.cx - boxCx;
+        const dy = o.cy - boxCy;
+        const ncx = boxCx + dx * cos - dy * sin;
+        const ncy = boxCy + dx * sin + dy * cos;
+        t.x = ncx - t.w / 2;
+        t.y = ncy - t.h / 2;
+        t.angle = normalizeAngle(o.angle + delta);
+        clampItemToStage(t);
+      });
+      render();
+    };
+
+    const onUp = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      multiRotateHandle.removeEventListener('pointermove', onMove);
+      multiRotateHandle.removeEventListener('pointerup', onUp);
+      multiRotateHandle.removeEventListener('pointercancel', onUp);
+      saveToLocal();
+      renderInspector();
+    };
+
+    multiRotateHandle.addEventListener('pointermove', onMove);
+    multiRotateHandle.addEventListener('pointerup', onUp);
+    multiRotateHandle.addEventListener('pointercancel', onUp);
+  });
+
+  // 複数選択枠のリサイズ：座席サイズは固定し、最初の選択座席の向きに揃えて均等整列
+  document.querySelectorAll('.multi-resize-handle').forEach((handle) => {
+    handle.addEventListener('pointerdown', (e) => {
+      if (!state.multiSelect || !state.multiBox.active) return;
+      e.stopPropagation();
+      e.preventDefault();
+
+      const pointerId = e.pointerId;
+      handle.setPointerCapture?.(pointerId);
+
+      const dir = handle.dataset.dir;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origBox = { ...state.multiBox };
+
+      const orderedTargets = state.selectedIds
+        .map((id) => state.items.find((i) => i.id === id))
+        .filter(Boolean);
+      if (orderedTargets.length < 2) return;
+
+      const anchorAngle = normalizeAngle(orderedTargets[0].angle || 0);
+      const origCenters = orderedTargets.map((t) => ({
+        id: t.id,
+        cx: t.x + t.w / 2,
+        cy: t.y + t.h / 2
+      }));
+
+      const xs = origCenters.map((c) => c.cx);
+      const ys = origCenters.map((c) => c.cy);
+      const spanX = Math.max(...xs) - Math.min(...xs);
+      const spanY = Math.max(...ys) - Math.min(...ys);
+      const n = orderedTargets.length;
+      const cols = spanX >= spanY * 0.65
+        ? Math.min(n, Math.max(1, Math.round(Math.sqrt(n * 1.4))))
+        : 1;
+      const rows = Math.ceil(n / cols);
+
+      const sortedByPos = [...origCenters].sort((a, b) => {
+        const rowA = Math.floor((a.cy - Math.min(...ys)) / Math.max(1, (spanY + 1) / rows));
+        const rowB = Math.floor((b.cy - Math.min(...ys)) / Math.max(1, (spanY + 1) / rows));
+        if (rowA !== rowB) return rowA - rowB;
+        return a.cx - b.cx;
+      });
+
+      const onMove = (ev) => {
+        if (ev.pointerId !== pointerId) return;
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        let nx = origBox.x, ny = origBox.y, nw = origBox.w, nh = origBox.h;
+
+        if (dir.includes('e')) nw = Math.max(70, origBox.w + dx);
+        if (dir.includes('s')) nh = Math.max(50, origBox.h + dy);
+        if (dir.includes('w')) {
+          const nextW = Math.max(70, origBox.w - dx);
+          nx = origBox.x + (origBox.w - nextW);
+          nw = nextW;
+        }
+        if (dir.includes('n')) {
+          const nextH = Math.max(50, origBox.h - dy);
+          ny = origBox.y + (origBox.h - nextH);
+          nh = nextH;
+        }
+
+        state.multiBox.x = nx;
+        state.multiBox.y = ny;
+        state.multiBox.w = nw;
+        state.multiBox.h = nh;
+        state.multiBox.angle = anchorAngle;
+
+        const sampleItem = orderedTargets[0];
+        const innerPadX = sampleItem.w / 2;
+        const innerPadY = sampleItem.h / 2;
+        const usableW = Math.max(0, nw - innerPadX * 2);
+        const usableH = Math.max(0, nh - innerPadY * 2);
+
+        sortedByPos.forEach((entry, idx) => {
+          const t = state.items.find((x) => x.id === entry.id);
+          if (!t) return;
+          const r = Math.floor(idx / cols);
+          const c = idx % cols;
+          const itemsInRow = Math.min(cols, n - r * cols);
+          const ratioX = itemsInRow > 1 ? c / (itemsInRow - 1) : 0.5;
+          const ratioY = rows > 1 ? r / (rows - 1) : 0.5;
+
+          const targetCx = nx + innerPadX + usableW * ratioX;
+          const targetCy = ny + innerPadY + usableH * ratioY;
+
+          t.x = targetCx - t.w / 2;
+          t.y = targetCy - t.h / 2;
+          t.angle = anchorAngle;
+          clampItemToStage(t);
+        });
+        render();
+      };
+
+      const onUp = (ev) => {
+        if (ev.pointerId !== pointerId) return;
+        handle.removeEventListener('pointermove', onMove);
+        handle.removeEventListener('pointerup', onUp);
+        handle.removeEventListener('pointercancel', onUp);
+        saveToLocal();
+        renderInspector();
+      };
+
+      handle.addEventListener('pointermove', onMove);
+      handle.addEventListener('pointerup', onUp);
+      handle.addEventListener('pointercancel', onUp);
     });
   });
 
-  editColorInput.addEventListener('input', () => {
-    applyModalTheme(editModalCard, editColorInput.value);
+  // 全座席の画像読込・解除
+  const deskImageInput = document.getElementById('deskImageInput');
+  document.getElementById('loadImageBtn').addEventListener('click', () => deskImageInput.click());
+  deskImageInput.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.deskImageDataUrl = String(reader.result || '');
+      saveToLocal();
+      render();
+      showToast('全座席を画像に置き換えました');
+    };
+    reader.readAsDataURL(file);
+    deskImageInput.value = '';
   });
 
-  editAngleInput.addEventListener('input', () => {
-    editAngleValue.textContent = `${editAngleInput.value}°`;
-  });
-
-  document.getElementById('editCancelBtn').addEventListener('click', () => {
-    editModal.classList.remove('open');
-    editingItem = null;
-  });
-
-  document.getElementById('editSaveBtn').addEventListener('click', () => {
-    if (!editingItem) return;
-    editingItem.name = editNameInput.value.trim();
-    editingItem.memo = editMemoInput.value;
-    editingItem.color = editColorInput.value;
-    editingItem.angle = normalizeAngle(Number(editAngleInput.value) || 0);
-    editModal.classList.remove('open');
-    editingItem = null;
+  document.getElementById('clearImageBtn').addEventListener('click', () => {
+    if (!state.deskImageDataUrl) {
+      showToast('画像は設定されていません');
+      return;
+    }
+    state.deskImageDataUrl = '';
     saveToLocal();
     render();
-    showToast('机の設定を保存しました');
+    showToast('座席画像を解除しました');
   });
 
-  // 閲覧モーダル
-  const viewModal = document.getElementById('viewModal');
-  const viewModalCard = document.getElementById('viewModalCard');
-  const viewModalTitle = document.getElementById('viewModalTitle');
-  const viewMemoBody = document.getElementById('viewMemoBody');
+  // ボトムメニュー操作
+  multiSelectBtn.addEventListener('click', toggleMultiSelect);
 
-  function openViewModal(item) {
-    viewModalTitle.textContent = item.name || '席メモ';
-    viewMemoBody.textContent = (item.memo && item.memo.trim()) ? item.memo : 'メモは登録されていません。';
-    applyModalTheme(viewModalCard, item.color || '#e8dec8');
-    viewModal.classList.add('open');
+  document.getElementById('alignModalBtn').addEventListener('click', () => {
+    alignModal.classList.add('open');
+  });
+
+  document.getElementById('alignCancelBtn').addEventListener('click', () => {
+    alignModal.classList.remove('open');
+  });
+
+  document.getElementById('alignConfirmBtn').addEventListener('click', () => {
+    alignModal.classList.remove('open');
+    const fresh = createGridLayout(state.items.length);
+    state.items = state.items.map((old, idx) => {
+      const f = fresh[idx];
+      if (!f) {
+        const fallback = { ...old, x: 16, y: 16 };
+        clampItemToStage(fallback);
+        return fallback;
+      }
+      return { ...old, x: f.x, y: f.y, w: f.w, h: f.h, angle: 0 };
+    });
+    syncMultiBoxFromSelection();
+    saveToLocal();
+    render();
+    showToast('全部の座席をいっせいに整列しました');
+  });
+
+  document.getElementById('addDeskBtn').addEventListener('click', () => {
+    const { w: sw, h: sh } = getStageBounds();
+    const nextNum = state.items.length + 1;
+    const baseItem = state.items[0] || { w: 88, h: 52, color: '#e8dec8' };
+    const item = {
+      id: 'desk-' + Date.now().toString(36),
+      type: 'desk',
+      name: String(nextNum),
+      memo: '',
+      color: baseItem.color || '#e8dec8',
+      x: Math.round(sw / 2 - baseItem.w / 2),
+      y: Math.round(sh / 2 - baseItem.h / 2),
+      w: baseItem.w,
+      h: baseItem.h,
+      angle: 0
+    };
+    clampItemToStage(item);
+    state.items.push(item);
+    state.selectedId = item.id;
+    saveToLocal();
+    render();
+    renderInspector();
+    showToast('座席を追加しました');
+  });
+
+  document.getElementById('rotateAll90Btn').addEventListener('click', () => {
+    state.items.forEach((item) => {
+      item.angle = normalizeAngle((item.angle || 0) + 90);
+    });
+    saveToLocal();
+    render();
+    renderInspector();
+    showToast('全座席を90°回転しました');
+  });
+
+  function scaleAllDesks(factor) {
+    state.scaleFactor = Math.max(0.6, Math.min(1.8, state.scaleFactor * factor));
+    state.items.forEach((item) => {
+      const cx = item.x + item.w / 2;
+      const cy = item.y + item.h / 2;
+      item.w = Math.max(MIN_DESK_W, Math.min(MAX_DESK_W, Math.round(item.w * factor)));
+      item.h = Math.max(MIN_DESK_H, Math.min(MAX_DESK_H, Math.round(item.h * factor)));
+      item.x = cx - item.w / 2;
+      item.y = cy - item.h / 2;
+      clampItemToStage(item);
+    });
+    syncMultiBoxFromSelection();
+    saveToLocal();
+    render();
   }
 
-  document.getElementById('viewCloseBtn').addEventListener('click', () => {
-    viewModal.classList.remove('open');
+  document.getElementById('scaleUpBtn').addEventListener('click', () => {
+    scaleAllDesks(1.12);
+    showToast('全座席を拡大しました');
+  });
+
+  document.getElementById('scaleDownBtn').addEventListener('click', () => {
+    scaleAllDesks(0.89);
+    showToast('全座席を縮小しました');
   });
 
   // JSON保存・読込
   document.getElementById('saveJsonBtn').addEventListener('click', () => {
     const payload = {
       app: 'zasekihyou',
-      version: 1,
+      version: 4,
       savedAt: new Date().toISOString(),
-      stageWidth: stage.clientWidth,
-      stageHeight: stage.clientHeight,
       items: state.items
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -433,30 +986,22 @@
   });
 
   const jsonFileInput = document.getElementById('jsonFileInput');
-  document.getElementById('loadJsonBtn').addEventListener('click', () => {
-    jsonFileInput.click();
-  });
-
+  document.getElementById('loadJsonBtn').addEventListener('click', () => jsonFileInput.click());
   jsonFileInput.addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     try {
-      const text = await file.text();
-      const data = JSON.parse(text);
-      const list = Array.isArray(data) ? data : data.items;
-      if (!Array.isArray(list) || list.length === 0) {
-        throw new Error('invalid');
-      }
+      const data = JSON.parse(await file.text());
+      const list = (Array.isArray(data) ? data : data.items).filter((i) => i && i.type !== 'podium');
+      if (!list.length) throw new Error('invalid');
       state.items = list;
-      const nextMetrics = applyStageSize();
-      if (!Array.isArray(data) && data.stageHeight && Math.abs(data.stageHeight - nextMetrics.wrapH) > 4) {
-        rescaleExistingItems(
-          { stageWidth: data.stageWidth || nextMetrics.stageWidth, wrapH: data.stageHeight },
-          nextMetrics
-        );
-      }
+      state.items.forEach(clampItemToStage);
+      state.selectedId = state.items[0].id;
+      state.selectedIds = [];
+      state.multiBox.active = false;
       saveToLocal();
       render();
+      renderInspector();
       showToast('JSONから復元しました');
     } catch {
       showToast('JSONの読み込みに失敗しました');
@@ -465,64 +1010,38 @@
     }
   });
 
-  // モード切替ボタン
+  // モード切替
   modeButtons.sort.addEventListener('click', () => setMode('sort'));
   modeButtons.edit.addEventListener('click', () => setMode('edit'));
   modeButtons.view.addEventListener('click', () => setMode('view'));
 
-  // 弓形整列＆初期化
-  document.getElementById('archBtn').addEventListener('click', () => {
-    const metrics = applyStageSize();
-    const podium = state.items.find(i => i.type === 'podium');
-    const fresh = createArchLayout(metrics);
-    const desks = fresh.filter(i => i.type === 'desk');
-    const oldDesks = state.items.filter(i => i.type === 'desk');
-
-    state.items = fresh.map((f) => {
-      if (f.type === 'podium') {
-        return podium ? { ...podium, x: f.x, y: f.y, w: f.w, h: f.h, angle: f.angle } : f;
-      }
-      const idx = desks.findIndex(d => d.id === f.id);
-      const old = oldDesks[idx];
-      if (!old) return f;
-      return { ...old, x: f.x, y: f.y, w: f.w, h: f.h, angle: f.angle };
-    });
-    saveToLocal();
-    render();
-    showToast('弓形に整列しました');
-  });
-
+  // 初期化
   document.getElementById('resetDefaultBtn').addEventListener('click', () => {
-    if (!confirm('初期配置（生徒29席＋教壇1）に戻しますか？')) return;
-    const metrics = applyStageSize();
-    state.items = createArchLayout(metrics);
-    state.selectedId = null;
+    if (!confirm('初期配置（生徒29席）に戻しますか？')) return;
+    state.items = createGridLayout(STUDENT_COUNT);
+    state.selectedId = state.items[0] ? state.items[0].id : null;
+    state.selectedIds = [];
+    state.multiBox.active = false;
     saveToLocal();
     render();
+    renderInspector();
     showToast('初期配置に戻しました');
   });
 
-  // リサイズ時に縦幅へ追従
-  let lastMetrics = applyStageSize();
   window.addEventListener('resize', () => {
-    const nextMetrics = applyStageSize();
-    if (state.items.length > 0 && (
-      Math.abs(nextMetrics.wrapH - lastMetrics.wrapH) > 2 ||
-      Math.abs(nextMetrics.stageWidth - lastMetrics.stageWidth) > 2
-    )) {
-      rescaleExistingItems(lastMetrics, nextMetrics);
-      lastMetrics = nextMetrics;
-      saveToLocal();
-      render();
+    if (!isDesktop()) {
+      state.items.forEach(clampItemToStage);
     }
+    syncMultiBoxFromSelection();
+    render();
   });
 
   // 初期化
   if (!loadFromLocal()) {
-    const metrics = applyStageSize();
-    state.items = createArchLayout(metrics);
+    state.items = createGridLayout(STUDENT_COUNT);
   }
-  lastMetrics = applyStageSize();
+  state.selectedId = state.items[0] ? state.items[0].id : null;
   setMode(state.mode);
   render();
+  renderInspector();
 })();
