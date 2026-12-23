@@ -99,7 +99,6 @@
 
     const availW = Math.max(180, sw - padX * 2 - gapX * (cols - 1));
     const availH = Math.max(150, sh - padY * 2 - gapY * (rows - 1));
-    // 長方形（横幅 > 縦幅）で向きをわかりやすくする
     const deskW = Math.max(MIN_DESK_W, Math.min(132, Math.floor(availW / cols)));
     const deskH = Math.max(MIN_DESK_H, Math.min(Math.round(deskW * 0.62), Math.floor(availH / rows)));
 
@@ -139,7 +138,6 @@
         items: state.items
       }));
     } catch (e) {
-      // 画像サイズが大きくて容量超過した場合は画像なしで保存
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           mode: state.mode,
@@ -224,10 +222,48 @@
       active: true,
       x: minX,
       y: minY,
-      w: Math.max(60, maxX - minX),
-      h: Math.max(40, maxY - minY),
+      w: Math.max(0, maxX - minX),
+      h: Math.max(0, maxY - minY),
       angle: normalizeAngle(firstItem ? (firstItem.angle || 0) : 0)
     };
+  }
+
+  // 選択枠の左上頂点と右下頂点を結ぶ対角線上に、机の中心を等間隔配置し向きを揃える
+  // w または h が 0 の場合は、そのまま水平線・垂直線の直線整列になる
+  function alignSelectedAlongDiagonal() {
+    const mb = state.multiBox;
+    const orderedTargets = state.selectedIds
+      .map((id) => state.items.find((i) => i.id === id))
+      .filter(Boolean);
+    const n = orderedTargets.length;
+    if (!mb.active || n < 2) return;
+
+    const angle = normalizeAngle(mb.angle || 0);
+    const rad = (angle * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+
+    const cx = mb.x + mb.w / 2;
+    const cy = mb.y + mb.h / 2;
+
+    // 回転後の左上頂点 (-w/2, -h/2) と右下頂点 (w/2, h/2)
+    const hw = Math.max(0, mb.w) / 2;
+    const hh = Math.max(0, mb.h) / 2;
+    const p0x = cx + (-hw) * cos - (-hh) * sin;
+    const p0y = cy + (-hw) * sin + (-hh) * cos;
+    const p1x = cx + hw * cos - hh * sin;
+    const p1y = cy + hw * sin + hh * cos;
+
+    orderedTargets.forEach((item, idx) => {
+      const t = n > 1 ? idx / (n - 1) : 0.5;
+      const targetCx = p0x + (p1x - p0x) * t;
+      const targetCy = p0y + (p1y - p0y) * t;
+
+      item.x = targetCx - item.w / 2;
+      item.y = targetCy - item.h / 2;
+      item.angle = angle;
+      clampItemToStage(item);
+    });
   }
 
   function renderMultiBox() {
@@ -236,11 +272,14 @@
       multiBoxEl.hidden = true;
       return;
     }
+    const w = Math.max(0, mb.w);
+    const h = Math.max(0, mb.h);
     multiBoxEl.hidden = false;
     multiBoxEl.style.left = mb.x + 'px';
     multiBoxEl.style.top = mb.y + 'px';
-    multiBoxEl.style.width = mb.w + 'px';
-    multiBoxEl.style.height = mb.h + 'px';
+    multiBoxEl.style.width = w + 'px';
+    multiBoxEl.style.height = h + 'px';
+    multiBoxEl.style.borderStyle = (w === 0 || h === 0) ? 'solid' : 'dashed';
     multiBoxEl.style.transform = `rotate(${mb.angle}deg)`;
     multiAngleBadge.textContent = `${normalizeAngle(mb.angle)}°`;
   }
@@ -675,7 +714,7 @@
     multiBoxEl.addEventListener('pointercancel', onUp);
   });
 
-  // 複数選択枠の回転
+  // 複数選択枠の回転（対角線上に等間隔整列＋向き揃え）
   multiRotateHandle.addEventListener('pointerdown', (e) => {
     if (!state.multiSelect || !state.multiBox.active) return;
     e.stopPropagation();
@@ -691,37 +730,13 @@
     const startPtr = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI);
     const startAngle = mb.angle || 0;
 
-    const targets = state.items.filter((i) => state.selectedIds.includes(i.id));
-    const origItems = targets.map((t) => ({
-      id: t.id,
-      cx: t.x + t.w / 2,
-      cy: t.y + t.h / 2,
-      angle: t.angle || 0
-    }));
-
     const onMove = (ev) => {
       if (ev.pointerId !== pointerId) return;
       const curPtr = Math.atan2(ev.clientY - cy, ev.clientX - cx) * (180 / Math.PI);
       const delta = curPtr - startPtr;
-      const rad = (delta * Math.PI) / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-      const boxCx = mb.x + mb.w / 2;
-      const boxCy = mb.y + mb.h / 2;
 
       mb.angle = normalizeAngle(startAngle + delta);
-      origItems.forEach((o) => {
-        const t = targets.find((x) => x.id === o.id);
-        if (!t) return;
-        const dx = o.cx - boxCx;
-        const dy = o.cy - boxCy;
-        const ncx = boxCx + dx * cos - dy * sin;
-        const ncy = boxCy + dx * sin + dy * cos;
-        t.x = ncx - t.w / 2;
-        t.y = ncy - t.h / 2;
-        t.angle = normalizeAngle(o.angle + delta);
-        clampItemToStage(t);
-      });
+      alignSelectedAlongDiagonal();
       render();
     };
 
@@ -739,7 +754,7 @@
     multiRotateHandle.addEventListener('pointercancel', onUp);
   });
 
-  // 複数選択枠のリサイズ：座席サイズは固定し、最初の選択座席の向きに揃えて均等整列
+  // 複数選択枠のリサイズ：辺の長さ 0 を許容し、左上→右下の対角線（または直線）上に等間隔整列＋向き揃え
   document.querySelectorAll('.multi-resize-handle').forEach((handle) => {
     handle.addEventListener('pointerdown', (e) => {
       if (!state.multiSelect || !state.multiBox.active) return;
@@ -754,50 +769,21 @@
       const startY = e.clientY;
       const origBox = { ...state.multiBox };
 
-      const orderedTargets = state.selectedIds
-        .map((id) => state.items.find((i) => i.id === id))
-        .filter(Boolean);
-      if (orderedTargets.length < 2) return;
-
-      const anchorAngle = normalizeAngle(orderedTargets[0].angle || 0);
-      const origCenters = orderedTargets.map((t) => ({
-        id: t.id,
-        cx: t.x + t.w / 2,
-        cy: t.y + t.h / 2
-      }));
-
-      const xs = origCenters.map((c) => c.cx);
-      const ys = origCenters.map((c) => c.cy);
-      const spanX = Math.max(...xs) - Math.min(...xs);
-      const spanY = Math.max(...ys) - Math.min(...ys);
-      const n = orderedTargets.length;
-      const cols = spanX >= spanY * 0.65
-        ? Math.min(n, Math.max(1, Math.round(Math.sqrt(n * 1.4))))
-        : 1;
-      const rows = Math.ceil(n / cols);
-
-      const sortedByPos = [...origCenters].sort((a, b) => {
-        const rowA = Math.floor((a.cy - Math.min(...ys)) / Math.max(1, (spanY + 1) / rows));
-        const rowB = Math.floor((b.cy - Math.min(...ys)) / Math.max(1, (spanY + 1) / rows));
-        if (rowA !== rowB) return rowA - rowB;
-        return a.cx - b.cx;
-      });
-
       const onMove = (ev) => {
         if (ev.pointerId !== pointerId) return;
         const dx = ev.clientX - startX;
         const dy = ev.clientY - startY;
         let nx = origBox.x, ny = origBox.y, nw = origBox.w, nh = origBox.h;
 
-        if (dir.includes('e')) nw = Math.max(70, origBox.w + dx);
-        if (dir.includes('s')) nh = Math.max(50, origBox.h + dy);
+        if (dir.includes('e')) nw = Math.max(0, origBox.w + dx);
+        if (dir.includes('s')) nh = Math.max(0, origBox.h + dy);
         if (dir.includes('w')) {
-          const nextW = Math.max(70, origBox.w - dx);
+          const nextW = Math.max(0, origBox.w - dx);
           nx = origBox.x + (origBox.w - nextW);
           nw = nextW;
         }
         if (dir.includes('n')) {
-          const nextH = Math.max(50, origBox.h - dy);
+          const nextH = Math.max(0, origBox.h - dy);
           ny = origBox.y + (origBox.h - nextH);
           nh = nextH;
         }
@@ -806,31 +792,8 @@
         state.multiBox.y = ny;
         state.multiBox.w = nw;
         state.multiBox.h = nh;
-        state.multiBox.angle = anchorAngle;
 
-        const sampleItem = orderedTargets[0];
-        const innerPadX = sampleItem.w / 2;
-        const innerPadY = sampleItem.h / 2;
-        const usableW = Math.max(0, nw - innerPadX * 2);
-        const usableH = Math.max(0, nh - innerPadY * 2);
-
-        sortedByPos.forEach((entry, idx) => {
-          const t = state.items.find((x) => x.id === entry.id);
-          if (!t) return;
-          const r = Math.floor(idx / cols);
-          const c = idx % cols;
-          const itemsInRow = Math.min(cols, n - r * cols);
-          const ratioX = itemsInRow > 1 ? c / (itemsInRow - 1) : 0.5;
-          const ratioY = rows > 1 ? r / (rows - 1) : 0.5;
-
-          const targetCx = nx + innerPadX + usableW * ratioX;
-          const targetCy = ny + innerPadY + usableH * ratioY;
-
-          t.x = targetCx - t.w / 2;
-          t.y = targetCy - t.h / 2;
-          t.angle = anchorAngle;
-          clampItemToStage(t);
-        });
+        alignSelectedAlongDiagonal();
         render();
       };
 
