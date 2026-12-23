@@ -15,6 +15,12 @@
       <span class="selection-count" id="selectionCount" hidden>0件選択中</span>
     </div>
     <div class="topbar-actions">
+      <div class="display-toggle" role="group" aria-label="座席表示切替">
+        <button class="toggle-btn active" id="displayImageBtn" type="button">画像</button>
+        <button class="toggle-btn" id="displayDeskBtn" type="button">机</button>
+      </div>
+      <button class="mini-btn" id="saveJsonBtn" type="button">JSON保存</button>
+      <button class="mini-btn" id="loadJsonBtn" type="button">JSON読込</button>
       <button class="mini-btn" id="resetDefaultBtn" type="button" title="初期配置（29席）に戻す">初期化</button>
     </div>
   </header>
@@ -53,8 +59,6 @@
           <button class="cmd-btn" id="rotateAll90Btn" type="button">全席90°</button>
           <button class="cmd-btn" id="scaleUpBtn" type="button">全席拡大</button>
           <button class="cmd-btn" id="scaleDownBtn" type="button">全席縮小</button>
-          <button class="cmd-btn" id="saveJsonBtn" type="button">JSON保存</button>
-          <button class="cmd-btn" id="loadJsonBtn" type="button">JSON読込</button>
         </div>
       </nav>
     </section>
@@ -102,9 +106,26 @@
         <button type="button" class="angle-step-btn" data-role="anglePlus45Btn">+45°</button>
       </div>
     </div>
-    <div class="desk-quick-actions">
-      <button type="button" class="btn-secondary" data-role="rotate45Btn">45°回転</button>
-      <button type="button" class="btn-danger" data-role="deleteBtn">この座席を削除</button>
+    <div class="desk-preview-and-actions">
+      <div class="desk-preview-area" aria-label="座席プレビュー">
+        <div class="desk-item desk-preview-item" data-role="previewDesk">
+          <img class="desk-bg-img" data-role="previewImg" alt="" hidden>
+          <span class="desk-front-bar"></span>
+          <span class="desk-label" data-role="previewLabel"></span>
+        </div>
+      </div>
+      <div class="desk-side-actions">
+        <div class="desk-image-actions">
+          <button type="button" class="btn-secondary btn-compact" data-role="pickImageBtn">この席の画像</button>
+          <button type="button" class="btn-secondary btn-compact" data-role="clearItemImageBtn">解除</button>
+        </div>
+        <div class="desk-size-actions">
+          <button type="button" class="btn-secondary btn-compact" data-role="sizeUpBtn">拡大</button>
+          <button type="button" class="btn-secondary btn-compact" data-role="sizeDownBtn">縮小</button>
+        </div>
+        <button type="button" class="btn-danger" data-role="deleteBtn">この座席を削除</button>
+        <input type="file" data-role="itemImageInput" accept="image/*" style="display:none;">
+      </div>
     </div>
     <div class="modal-footer" data-role="footer">
       <button type="button" class="btn-secondary" data-role="cancelBtn">キャンセル</button>
@@ -112,6 +133,24 @@
     </div>
   </div>
 </template>
+
+<!-- JSON保存 モーダル -->
+<div class="modal-backdrop" id="saveJsonModal">
+  <div class="modal-card">
+    <h2 class="modal-title">JSON保存</h2>
+    <p class="confirm-text">座席表をJSON形式で保存します<br>ファイル名を入力してください</p>
+    <div class="field">
+      <div class="filename-input-wrap">
+        <input type="text" id="jsonFilenameInput" maxlength="80" value="zasekihyou" placeholder="zasekihyou">
+        <span class="filename-ext">.json</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-secondary" id="saveJsonCancelBtn">キャンセル</button>
+      <button type="button" class="btn-primary" id="saveJsonConfirmBtn">保存</button>
+    </div>
+  </div>
+</div>
 
 <!-- 一斉整列 確認モーダル -->
 <div class="modal-backdrop" id="alignModal">
