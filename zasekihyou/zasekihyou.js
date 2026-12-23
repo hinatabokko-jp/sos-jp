@@ -1,939 +1,1379 @@
-:root {
-  --bg-stage: #12151c;
-  --bg-panel: rgba(27, 32, 43, 0.94);
-  --bg-card: #242b3a;
-  --border: rgba(255, 255, 255, 0.14);
-  --text: #eef2f7;
-  --muted: #9aa5b8;
-  --accent: #3b82f6;
-  --accent-bright: #60a5fa;
-  --accent-2: #e1306c;
-  --danger: #ff6b81;
-  --pink: #f4a7c0;
-  --sky: #9ad0ff;
-}
+(() => {
+  const STORAGE_KEY = 'zasekihyou_state_v8';
+  const STUDENT_COUNT = 29;
+  const MIN_DESK_W = 54;
+  const MAX_DESK_W = 190;
+  const MIN_DESK_H = 30;
+  const MAX_DESK_H = 115;
+  const MIN_VIEW_ZOOM = 0.5;
+  const MAX_VIEW_ZOOM = 3.0;
 
-* {
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
-}
+  const state = {
+    mode: 'view', // 'sort' | 'edit' | 'view'
+    displayMode: 'image', // 'image' | 'desk'
+    multiSelect: false,
+    selectedId: null,
+    selectedIds: [],
+    scaleFactor: 1,
+    deskImageDataUrl: '',
+    items: [],
+    multiBox: {
+      active: false,
+      x: 0,
+      y: 0,
+      w: 0,
+      h: 0,
+      angle: 0
+    },
+    viewTransform: {
+      scale: 1,
+      panX: 0,
+      panY: 0
+    }
+  };
 
-html, body {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  height: 100dvh;
-  overflow: hidden;
-  background: var(--bg-stage);
-  color: var(--text);
-  font-family: "Zen Maru Gothic", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
-  user-select: none;
-}
+  const stageWrap = document.getElementById('stageWrap');
+  const stage = document.getElementById('stage');
+  const stageTransform = document.getElementById('stageTransform');
+  const desksLayer = document.getElementById('desksLayer');
+  const viewZoomResetBtn = document.getElementById('viewZoomResetBtn');
+  const multiBoxEl = document.getElementById('multiBox');
+  const multiRotateHandle = document.getElementById('multiRotateHandle');
+  const multiAngleBadge = document.getElementById('multiAngleBadge');
+  const modeBadge = document.getElementById('modeBadge');
+  const selectionCountEl = document.getElementById('selectionCount');
+  const inspectorMount = document.getElementById('inspectorMount');
+  const inspectorHint = document.getElementById('inspectorHint');
+  const saveJsonModal = document.getElementById('saveJsonModal');
+  const jsonFilenameInput = document.getElementById('jsonFilenameInput');
+  const saveJsonCancelBtn = document.getElementById('saveJsonCancelBtn');
+  const saveJsonConfirmBtn = document.getElementById('saveJsonConfirmBtn');
+  const alignModal = document.getElementById('alignModal');
+  const editModal = document.getElementById('editModal');
+  const editModalCard = document.getElementById('editModalCard');
+  const editModalTitle = document.getElementById('editModalTitle');
+  const editModalMount = document.getElementById('editModalMount');
+  const viewModal = document.getElementById('viewModal');
+  const viewModalCard = document.getElementById('viewModalCard');
+  const viewModalTitle = document.getElementById('viewModalTitle');
+  const viewMemoBody = document.getElementById('viewMemoBody');
+  const toastEl = document.getElementById('toast');
+  const editorTemplate = document.getElementById('deskEditorTemplate');
 
-.app {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100dvh;
-  overflow: hidden;
-}
+  const displayImageBtn = document.getElementById('displayImageBtn');
+  const displayDeskBtn = document.getElementById('displayDeskBtn');
 
-.topbar {
-  height: 42px;
-  padding: 0 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: rgba(20, 24, 33, 0.96);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
-  font-size: 0.82rem;
-  flex-shrink: 0;
-  z-index: 20;
-}
+  const modeButtons = {
+    sort: document.getElementById('modeSortBtn'),
+    edit: document.getElementById('modeEditBtn'),
+    view: document.getElementById('modeViewBtn')
+  };
+  const multiSelectBtn = document.getElementById('multiSelectBtn');
 
-.topbar-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.mode-badge {
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 0.74rem;
-  background: rgba(59, 130, 246, 0.2);
-  color: #bfdbfe;
-  border: 1px solid rgba(96, 165, 250, 0.55);
-}
-
-.selection-count {
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 0.72rem;
-  background: linear-gradient(135deg, rgba(131, 58, 180, 0.35), rgba(253, 29, 29, 0.35));
-  border: 1px solid rgba(255, 255, 255, 0.25);
-}
-
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.display-toggle {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--border);
-  gap: 2px;
-}
-
-.toggle-btn {
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 999px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.toggle-btn.active {
-  background: linear-gradient(135deg, #833ab4, #e1306c, #f77737);
-  color: #ffffff;
-}
-
-.mini-btn {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 4px 10px;
-  font-size: 0.74rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.mini-btn:hover {
-  border-color: var(--accent-bright);
-  background: rgba(255, 255, 255, 0.11);
-}
-
-/* ワークスペース：スマホは1カラム、PC(>=900px)は2カラム */
-.workspace {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.chart-column {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.inspector-column {
-  display: none;
-}
-
-@media (min-width: 900px) {
-  .workspace {
-    flex-direction: row;
+  function isDesktop() {
+    return window.innerWidth >= 900;
   }
 
-  .chart-column {
-    flex: 1 1 auto;
+  function normalizeAngle(deg) {
+    let a = Math.round(deg) % 360;
+    if (a > 180) a -= 360;
+    if (a < -180) a += 360;
+    return a;
   }
 
-  .inspector-column {
-    display: flex;
-    flex-direction: column;
-    width: 340px;
-    flex-shrink: 0;
-    background: var(--bg-panel);
-    backdrop-filter: blur(14px);
-    border-left: 1px solid var(--border);
-    overflow-y: auto;
-  }
-}
-
-.inspector-header {
-  padding: 14px 16px 10px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.inspector-title {
-  margin: 0;
-  font-size: 0.98rem;
-  font-weight: 700;
-}
-
-.inspector-hint {
-  font-size: 0.74rem;
-  color: var(--muted);
-}
-
-.inspector-body {
-  padding: 14px 16px 18px;
-}
-
-.inspector-empty {
-  color: var(--muted);
-  font-size: 0.84rem;
-  line-height: 1.6;
-  padding: 16px;
-  border-radius: 14px;
-  border: 1px dashed var(--border);
-  background: rgba(255, 255, 255, 0.02);
-}
-
-/* スマホ：有効範囲のみを使用（閲覧モードはピンチ＆パン用に touch-action: none） */
-.stage-wrap {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 100%, rgba(59, 130, 246, 0.09), transparent 58%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px, 28px 28px;
-}
-
-body.mode-view .stage-wrap {
-  touch-action: none;
-  cursor: grab;
-}
-
-body.mode-view .stage-wrap.panning {
-  cursor: grabbing;
-}
-
-.stage {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-
-.stage-transform {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-origin: 0 0;
-  will-change: transform;
-}
-
-/* PC：ウィンドウを縮めても座席配置が崩れないよう、控えめなスクロールバーを表示 */
-@media (min-width: 900px) {
-  .stage-wrap {
-    overflow: auto;
-    display: block;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(148, 163, 184, 0.26) transparent;
+  function getItemImage(item) {
+    if (state.displayMode === 'desk') return '';
+    return (item && item.imageDataUrl) ? item.imageDataUrl : state.deskImageDataUrl;
   }
 
-  .stage-wrap::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+  function syncDisplayToggleUI() {
+    const isImage = state.displayMode !== 'desk';
+    displayImageBtn.classList.toggle('active', isImage);
+    displayDeskBtn.classList.toggle('active', !isImage);
   }
 
-  .stage-wrap::-webkit-scrollbar-track {
-    background: transparent;
+  function setDisplayMode(nextMode, options = {}) {
+    state.displayMode = nextMode === 'desk' ? 'desk' : 'image';
+    syncDisplayToggleUI();
+    if (!options.silent) {
+      saveToLocal();
+      render();
+      renderInspector();
+      showToast(state.displayMode === 'desk' ? '机図形表示に切り替えました' : '画像表示に切り替えました');
+    }
   }
 
-  .stage-wrap::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.24);
-    border-radius: 999px;
+  function applyViewTransform() {
+    const vt = state.viewTransform;
+    if (state.mode !== 'view') {
+      stageTransform.style.transform = '';
+      viewZoomResetBtn.hidden = true;
+      return;
+    }
+    stageTransform.style.transform = `translate3d(${vt.panX}px, ${vt.panY}px, 0) scale(${vt.scale})`;
+    const isDefault = Math.abs(vt.scale - 1) < 0.02 && Math.abs(vt.panX) < 1 && Math.abs(vt.panY) < 1;
+    viewZoomResetBtn.hidden = isDefault;
+    viewZoomResetBtn.textContent = `${Math.round(vt.scale * 100)}%`;
   }
 
-  .stage-wrap::-webkit-scrollbar-thumb:hover {
-    background: rgba(148, 163, 184, 0.42);
+  function resetViewTransform(toast = false) {
+    state.viewTransform = { scale: 1, panX: 0, panY: 0 };
+    applyViewTransform();
+    if (toast) showToast('表示倍率を100%に戻しました');
   }
 
-  .stage {
-    position: relative;
-    min-width: 100%;
-    min-height: 100%;
+  viewZoomResetBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    resetViewTransform(true);
+  });
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
   }
-}
-
-.view-zoom-reset {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  z-index: 25;
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(18, 21, 28, 0.88);
-  color: var(--text);
-  font-size: 0.74rem;
-  font-weight: 700;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-}
-
-.view-zoom-reset:hover {
-  border-color: var(--accent-bright);
-}
-
-/* 長方形の座席アイテム（上辺インジケータで向きを明示） */
-.desk-item {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  border-radius: 10px;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  color: #161a22;
-  font-weight: 700;
-  line-height: 1.15;
-  padding: 6px 6px 4px;
-  transform-origin: center center;
-  transition: box-shadow 0.12s ease, border-color 0.12s ease, filter 0.12s ease;
-  touch-action: none;
-  overflow: visible;
-}
-
-body.mode-view .desk-item {
-  touch-action: none;
-}
-
-/* 画像反映時は長方形（背景・枠線・影・上部バー）を消し、透過PNG全体を表示 */
-.desk-item.has-image {
-  background-color: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-  padding: 0;
-}
-
-.desk-front-bar {
-  position: absolute;
-  top: 0;
-  left: 14%;
-  right: 14%;
-  height: 4px;
-  border-radius: 0 0 4px 4px;
-  background: rgba(17, 24, 39, 0.55);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.desk-item.has-image .desk-front-bar {
-  display: none;
-}
-
-.desk-bg-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.desk-label {
-  position: relative;
-  z-index: 1;
-  pointer-events: none;
-  word-break: break-word;
-  max-width: 100%;
-}
-
-.desk-item.has-image .desk-label {
-  position: absolute;
-  right: 4px;
-  bottom: 3px;
-  max-width: calc(100% - 8px);
-  background: rgba(15, 20, 30, 0.72);
-  color: #ffffff;
-  padding: 1px 6px;
-  border-radius: 6px;
-  font-size: 0.72rem;
-  line-height: 1.1;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.memo-dot {
-  position: absolute;
-  top: 5px;
-  right: 6px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: rgba(22, 26, 34, 0.65);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.desk-item.has-image .memo-dot {
-  background: #fbbf24;
-}
-
-body.mode-sort .desk-item {
-  cursor: grab;
-}
-body.mode-sort .desk-item:active,
-body.mode-sort .desk-item.dragging {
-  cursor: grabbing;
-}
-body.mode-edit .desk-item,
-body.mode-view .desk-item,
-body.multi-select .desk-item {
-  cursor: pointer;
-}
-
-/* 選択中座席の青い縁（並び替え・編集モードのみ表示） */
-body:not(.mode-view) .desk-item.selected:not(.has-image) {
-  border-color: #2563eb;
-  box-shadow:
-    0 0 0 3px #60a5fa,
-    0 0 0 6px rgba(37, 99, 235, 0.45),
-    0 10px 22px rgba(37, 99, 235, 0.4);
-  z-index: 8;
-}
-
-/* 画像反映時は透過PNGの形に沿って青く光らせる */
-body:not(.mode-view) .desk-item.selected.has-image {
-  filter: drop-shadow(0 0 5px #60a5fa) drop-shadow(0 0 10px rgba(37, 99, 235, 0.85));
-  z-index: 8;
-}
-
-/* 閲覧モード時は選択効果（光）を出さない */
-body.mode-view .desk-item.selected {
-  border-color: rgba(255, 255, 255, 0.35);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  filter: none;
-}
-body.mode-view .desk-item.selected.has-image {
-  border-color: transparent !important;
-  box-shadow: none !important;
-  filter: none;
-}
-
-.desk-item.multi-selected:not(.has-image) {
-  border-color: #e1306c;
-  box-shadow:
-    0 0 0 3px #ff85b3,
-    0 0 0 6px rgba(225, 48, 108, 0.35),
-    0 10px 22px rgba(0, 0, 0, 0.45);
-  z-index: 9;
-}
-
-.desk-item.multi-selected.has-image {
-  filter: drop-shadow(0 0 5px #ff85b3) drop-shadow(0 0 10px rgba(225, 48, 108, 0.8));
-  z-index: 9;
-}
-
-/* 並び替えモード時のみ単体回転つまみ */
-.rotate-handle {
-  display: none;
-  position: absolute;
-  top: -24px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #ffffff;
-  border: 2px solid #ffffff;
-  font-size: 11px;
-  font-weight: 900;
-  align-items: center;
-  justify-content: center;
-  cursor: grab;
-  touch-action: none;
-  z-index: 10;
-}
-body.mode-sort:not(.multi-select) .desk-item.selected .rotate-handle,
-body.mode-sort:not(.multi-select) .desk-item.rotating .rotate-handle {
-  display: flex;
-}
-
-.angle-badge {
-  display: none;
-  position: absolute;
-  bottom: -20px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: rgba(18, 21, 28, 0.92);
-  color: #eef2f7;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  font-size: 10px;
-  font-weight: 700;
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 10;
-}
-body.mode-sort:not(.multi-select) .desk-item.rotating .angle-badge {
-  display: block;
-}
-
-/* 複数選択領域（移動・変形・回転：辺の長さ 0 許容） */
-.multi-box {
-  position: absolute;
-  min-width: 0;
-  min-height: 0;
-  border: 2px dashed #ff85b3;
-  background: rgba(225, 48, 108, 0.08);
-  border-radius: 10px;
-  transform-origin: center center;
-  cursor: move;
-  z-index: 15;
-  touch-action: none;
-  overflow: visible;
-}
-
-/* 複数選択枠の対角線ガイド（左上→右下） */
-.multi-diagonal-line {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: visible;
-  z-index: 0;
-}
-
-.multi-diagonal-line line {
-  stroke: rgba(255, 133, 179, 0.9);
-  stroke-width: 2;
-  stroke-dasharray: 4 3;
-  vector-effect: non-scaling-stroke;
-}
-
-.multi-rotate-handle {
-  position: absolute;
-  top: -30px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045);
-  color: #ffffff;
-  border: 2px solid #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 900;
-  cursor: grab;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-}
-
-.multi-resize-handle {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  background: #ffffff;
-  border: 2px solid var(--accent-2);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-}
-.multi-resize-handle.nw { top: -7px; left: -7px; cursor: nwse-resize; }
-.multi-resize-handle.ne { top: -7px; right: -7px; cursor: nesw-resize; }
-.multi-resize-handle.sw { bottom: -7px; left: -7px; cursor: nesw-resize; }
-.multi-resize-handle.se { bottom: -7px; right: -7px; cursor: nwse-resize; }
-
-.multi-angle-badge {
-  position: absolute;
-  bottom: -24px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(18, 21, 28, 0.92);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  pointer-events: none;
-}
-
-/* ボトム操作バー（2行・均等割り付け） */
-.bottom-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
-  background: var(--bg-panel);
-  backdrop-filter: blur(12px);
-  border-top: 1px solid var(--border);
-  flex-shrink: 0;
-  z-index: 30;
-}
-
-.bottom-bar-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 6px;
-  width: 100%;
-}
-
-.cmd-btn {
-  width: 100%;
-  min-width: 0;
-  padding: 8px 6px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--bg-card);
-  color: var(--text);
-  font-size: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.cmd-btn:hover {
-  border-color: var(--accent-bright);
-}
-
-.cmd-btn.active {
-  background: var(--accent);
-  color: #ffffff;
-  border-color: #93c5fd;
-}
-
-.cmd-btn.multi-active {
-  background: linear-gradient(135deg, #833ab4, #e1306c, #f77737);
-  color: #ffffff;
-  border-color: transparent;
-}
-
-/* 編集フォーム／モーダル */
-.field {
-  margin-bottom: 12px;
-}
-
-.field label {
-  display: block;
-  font-size: 0.78rem;
-  color: var(--muted);
-  margin-bottom: 5px;
-}
-
-.field input[type="text"],
-.field textarea {
-  width: 100%;
-  border-radius: 10px;
-  border: 1px solid rgba(17, 20, 26, 0.28);
-  background: #ffffff;
-  color: #11141a;
-  padding: 9px 11px;
-  font-size: 0.9rem;
-  font-family: inherit;
-}
-
-.field textarea {
-  min-height: 82px;
-  resize: vertical;
-}
-
-.filename-input-wrap {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.filename-input-wrap input[type="text"] {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.filename-ext {
-  color: var(--muted);
-  font-size: 0.86rem;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.angle-control-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.angle-control-row input[type="range"] {
-  flex: 1 1 auto;
-  min-width: 0;
-  accent-color: var(--accent-bright);
-  cursor: pointer;
-}
-
-.angle-step-btn {
-  flex: 0 0 auto;
-  padding: 6px 9px;
-  border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  font-size: 0.76rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.angle-step-btn:hover {
-  border-color: var(--accent-bright);
-  background: rgba(59, 130, 246, 0.3);
-}
-
-.modal-card.themed .angle-step-btn {
-  background: rgba(17, 20, 26, 0.78);
-  color: #ffffff;
-  border-color: rgba(17, 20, 26, 0.45);
-}
-
-.color-presets {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.preset-btn {
-  padding: 6px 10px;
-  border-radius: 9px;
-  border: 1px solid rgba(17, 20, 26, 0.35);
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #161a22;
-  cursor: pointer;
-}
-
-.preset-btn.pink { background: var(--pink); }
-.preset-btn.sky  { background: var(--sky); }
-.preset-btn.desk { background: #e8dec8; }
-
-.color-picker-wrap {
-  margin-left: auto;
-}
-
-.color-picker-wrap input[type="color"] {
-  width: 42px;
-  height: 32px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-}
-
-/* 角度プレビュー＋個別画像・拡縮・削除アクション */
-.desk-preview-and-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.desk-preview-area {
-  flex: 1 1 0;
-  height: 128px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(18, 21, 28, 0.32);
-  border: 1px dashed rgba(255, 255, 255, 0.28);
-  border-radius: 12px;
-  overflow: hidden;
-  position: relative;
-}
-
-.modal-card.themed .desk-preview-area {
-  background: rgba(17, 20, 26, 0.12);
-  border-color: rgba(17, 20, 26, 0.3);
-}
-
-.desk-preview-item {
-  position: relative;
-  pointer-events: none;
-  cursor: default;
-  transition: transform 0.08s ease, width 0.12s ease, height 0.12s ease;
-}
-
-.desk-side-actions {
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.desk-image-actions,
-.desk-size-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.btn-compact {
-  padding: 6px 6px;
-  font-size: 0.74rem;
-  white-space: nowrap;
-}
-
-.modal-card.themed .btn-secondary {
-  background: rgba(17, 20, 26, 0.78);
-  color: #ffffff;
-  border-color: rgba(17, 20, 26, 0.45);
-}
-
-.modal-card.themed .btn-danger {
-  background: rgba(190, 24, 60, 0.9);
-  color: #ffffff;
-  border-color: rgba(190, 24, 60, 0.9);
-}
-
-.confirm-text {
-  margin: 8px 0 16px;
-  font-size: 0.94rem;
-  line-height: 1.6;
-  color: var(--text);
-}
-
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.btn-secondary,
-.btn-primary,
-.btn-danger {
-  flex: 1 1 0;
-  padding: 9px 12px;
-  border-radius: 10px;
-  font-size: 0.84rem;
-  font-weight: 700;
-  cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-}
-
-.btn-secondary {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--text);
-}
-
-.btn-secondary:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.btn-primary {
-  background: var(--accent);
-  color: #ffffff;
-  border-color: var(--accent-bright);
-}
-
-.btn-danger {
-  background: rgba(255, 107, 129, 0.18);
-  color: #ff9aa8;
-  border-color: rgba(255, 107, 129, 0.45);
-}
-
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.65);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  z-index: 100;
-}
-
-.modal-backdrop.open {
-  display: flex;
-}
-
-.modal-card {
-  width: 100%;
-  max-width: 390px;
-  background: #1b202b;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 18px;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
-}
-
-.modal-card.themed {
-  color: #11141a;
-  border-width: 4px;
-  border-style: solid;
-}
-
-.modal-card.themed .modal-title,
-.modal-card.themed .field label {
-  color: #11141a;
-}
-
-.modal-title {
-  font-size: 1rem;
-  font-weight: 700;
-  margin: 0 0 12px;
-}
-
-.memo-view-box {
-  background: #ffffff;
-  color: #11141a;
-  border: 1px solid rgba(17, 20, 26, 0.28);
-  border-radius: 12px;
-  padding: 14px;
-  min-height: 90px;
-  white-space: pre-wrap;
-  line-height: 1.6;
-  font-size: 0.92rem;
-}
-
-.toast {
-  position: fixed;
-  top: 52px;
-  left: 50%;
-  transform: translateX(-50%) translateY(-10px);
-  background: rgba(20, 26, 38, 0.95);
-  color: var(--text);
-  border: 1px solid var(--accent-bright);
-  padding: 7px 16px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  opacity: 0;
-  pointer-events: none;
-  transition: all 0.2s ease;
-  z-index: 200;
-}
-
-.toast.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
+
+  function getStageBounds() {
+    const w = Math.max(320, stage.clientWidth || stageWrap.clientWidth || 360);
+    const h = Math.max(260, stage.clientHeight || stageWrap.clientHeight || 420);
+    return { w, h };
+  }
+
+  function clampItemToStage(item, options = {}) {
+    const { allowOverflow = isDesktop() } = options;
+    item.w = Math.max(MIN_DESK_W, Math.min(MAX_DESK_W, Math.round(item.w)));
+    item.h = Math.max(MIN_DESK_H, Math.min(MAX_DESK_H, Math.round(item.h)));
+    const pad = 10;
+    if (allowOverflow) {
+      item.x = Math.max(pad, Math.round(item.x));
+      item.y = Math.max(pad, Math.round(item.y));
+      return;
+    }
+    const { w: sw, h: sh } = getStageBounds();
+    const maxX = Math.max(pad, sw - item.w - pad);
+    const maxY = Math.max(pad, sh - item.h - pad);
+    item.x = Math.max(pad, Math.min(maxX, Math.round(item.x)));
+    item.y = Math.max(pad, Math.min(maxY, Math.round(item.y)));
+  }
+
+  function syncStageCanvasSize() {
+    if (!isDesktop()) {
+      stage.style.width = '100%';
+      stage.style.height = '100%';
+      return;
+    }
+    let maxRight = stageWrap.clientWidth || 680;
+    let maxBottom = stageWrap.clientHeight || 460;
+    state.items.forEach((item) => {
+      maxRight = Math.max(maxRight, (item.x || 0) + (item.w || 0) + 48);
+      maxBottom = Math.max(maxBottom, (item.y || 0) + (item.h || 0) + 48);
+    });
+    if (state.multiSelect && state.multiBox.active) {
+      maxRight = Math.max(maxRight, (state.multiBox.x || 0) + (state.multiBox.w || 0) + 64);
+      maxBottom = Math.max(maxBottom, (state.multiBox.y || 0) + (state.multiBox.h || 0) + 64);
+    }
+    stage.style.width = Math.round(maxRight) + 'px';
+    stage.style.height = Math.round(maxBottom) + 'px';
+  }
+
+  function createGridLayout(count = STUDENT_COUNT) {
+    const { w: sw, h: sh } = getStageBounds();
+    const cols = sw < 560 ? 5 : 6;
+    const rows = Math.max(1, Math.ceil(count / cols));
+    const padX = 16;
+    const padY = 18;
+    const gapX = 10;
+    const gapY = 12;
+
+    const availW = Math.max(180, sw - padX * 2 - gapX * (cols - 1));
+    const availH = Math.max(150, sh - padY * 2 - gapY * (rows - 1));
+    const deskW = Math.max(MIN_DESK_W, Math.min(132, Math.floor(availW / cols)));
+    const deskH = Math.max(MIN_DESK_H, Math.min(Math.round(deskW * 0.62), Math.floor(availH / rows)));
+
+    const totalW = cols * deskW + (cols - 1) * gapX;
+    const totalH = rows * deskH + (rows - 1) * gapY;
+    const startX = Math.max(padX, Math.round((sw - totalW) / 2));
+    const startY = Math.max(padY, Math.round((sh - totalH) / 2));
+
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      const item = {
+        id: 'desk-' + (i + 1) + '-' + Date.now().toString(36).slice(-3),
+        type: 'desk',
+        name: String(i + 1),
+        memo: '',
+        color: '#e8dec8',
+        imageDataUrl: '',
+        x: startX + c * (deskW + gapX),
+        y: startY + r * (deskH + gapY),
+        w: deskW,
+        h: deskH,
+        angle: 0
+      };
+      clampItemToStage(item, { allowOverflow: false });
+      items.push(item);
+    }
+    return items;
+  }
+
+  function saveToLocal() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        mode: state.mode,
+        displayMode: state.displayMode,
+        scaleFactor: state.scaleFactor,
+        deskImageDataUrl: state.deskImageDataUrl,
+        items: state.items
+      }));
+    } catch (e) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          mode: state.mode,
+          displayMode: state.displayMode,
+          scaleFactor: state.scaleFactor,
+          deskImageDataUrl: '',
+          items: state.items.map((it) => ({ ...it, imageDataUrl: '' }))
+        }));
+      } catch (_) {}
+    }
+  }
+
+  function loadFromLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed.items) || parsed.items.length === 0) return false;
+      state.items = parsed.items.filter((i) => i && i.type !== 'podium');
+      if (state.items.length === 0) return false;
+      if (['sort', 'edit', 'view'].includes(parsed.mode)) state.mode = parsed.mode;
+      if (['image', 'desk'].includes(parsed.displayMode)) state.displayMode = parsed.displayMode;
+      if (typeof parsed.scaleFactor === 'number') state.scaleFactor = parsed.scaleFactor;
+      if (typeof parsed.deskImageDataUrl === 'string') state.deskImageDataUrl = parsed.deskImageDataUrl;
+      state.items.forEach((it) => clampItemToStage(it, { allowOverflow: true }));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function setMode(newMode) {
+    state.mode = newMode;
+    document.body.classList.remove('mode-sort', 'mode-edit', 'mode-view');
+    document.body.classList.add('mode-' + newMode);
+    Object.entries(modeButtons).forEach(([key, btn]) => {
+      btn.classList.toggle('active', key === newMode);
+    });
+    const labels = {
+      sort: '並び替えモード',
+      edit: '編集モード',
+      view: '閲覧モード'
+    };
+    modeBadge.textContent = labels[newMode];
+    if (newMode !== 'view') {
+      resetViewTransform(false);
+    } else {
+      applyViewTransform();
+    }
+    saveToLocal();
+    renderInspector();
+  }
+
+  function toggleMultiSelect() {
+    state.multiSelect = !state.multiSelect;
+    document.body.classList.toggle('multi-select', state.multiSelect);
+    multiSelectBtn.classList.toggle('multi-active', state.multiSelect);
+    if (state.multiSelect) {
+      if (state.selectedId && !state.selectedIds.includes(state.selectedId)) {
+        state.selectedIds = [state.selectedId];
+      }
+      syncMultiBoxFromSelection();
+      showToast('複数選択モード：座席をタップして選択');
+    } else {
+      state.selectedIds = [];
+      state.multiBox.active = false;
+      showToast('複数選択モードを解除しました');
+    }
+    render();
+    renderInspector();
+  }
+
+  function syncMultiBoxFromSelection() {
+    const selectedItems = state.items.filter((i) => state.selectedIds.includes(i.id));
+    if (selectedItems.length < 2) {
+      state.multiBox.active = false;
+      return;
+    }
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    selectedItems.forEach((item) => {
+      minX = Math.min(minX, item.x);
+      minY = Math.min(minY, item.y);
+      maxX = Math.max(maxX, item.x + item.w);
+      maxY = Math.max(maxY, item.y + item.h);
+    });
+    const firstId = state.selectedIds[0];
+    const firstItem = state.items.find((i) => i.id === firstId);
+    state.multiBox = {
+      active: true,
+      x: minX,
+      y: minY,
+      w: Math.max(0, maxX - minX),
+      h: Math.max(0, maxY - minY),
+      angle: normalizeAngle(firstItem ? (firstItem.angle || 0) : 0)
+    };
+  }
+
+  // 選択枠の左上頂点と右下頂点を結ぶ対角線（辺が0なら直線）上に、机の中心を均等割り付けし向きを揃える
+  function alignSelectedAlongDiagonal() {
+    const mb = state.multiBox;
+    const orderedTargets = state.selectedIds
+      .map((id) => state.items.find((i) => i.id === id))
+      .filter(Boolean);
+    const n = orderedTargets.length;
+    if (!mb.active || n < 2) return;
+
+    const angle = normalizeAngle(mb.angle || 0);
+    const rad = (angle * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+
+    const cx = mb.x + mb.w / 2;
+    const cy = mb.y + mb.h / 2;
+
+    const hw = Math.max(0, mb.w) / 2;
+    const hh = Math.max(0, mb.h) / 2;
+    const p0x = cx + (-hw) * cos - (-hh) * sin;
+    const p0y = cy + (-hw) * sin + (-hh) * cos;
+    const p1x = cx + hw * cos - hh * sin;
+    const p1y = cy + hw * sin + hh * cos;
+
+    const dx = p1x - p0x;
+    const dy = p1y - p0y;
+
+    orderedTargets.forEach((item, idx) => {
+      const ratio = idx / (n - 1);
+      const targetCx = p0x + dx * ratio;
+      const targetCy = p0y + dy * ratio;
+
+      item.x = targetCx - item.w / 2;
+      item.y = targetCy - item.h / 2;
+      item.angle = angle;
+      clampItemToStage(item, { allowOverflow: true });
+    });
+  }
+
+  function renderMultiBox() {
+    const mb = state.multiBox;
+    if (state.mode === 'view' || !state.multiSelect || !mb.active || state.selectedIds.length < 2) {
+      multiBoxEl.hidden = true;
+      return;
+    }
+    const w = Math.max(0, mb.w);
+    const h = Math.max(0, mb.h);
+    multiBoxEl.hidden = false;
+    multiBoxEl.style.left = mb.x + 'px';
+    multiBoxEl.style.top = mb.y + 'px';
+    multiBoxEl.style.width = w + 'px';
+    multiBoxEl.style.height = h + 'px';
+    multiBoxEl.style.borderStyle = (w === 0 || h === 0) ? 'solid' : 'dashed';
+    multiBoxEl.style.transform = `rotate(${mb.angle}deg)`;
+    multiAngleBadge.textContent = `${normalizeAngle(mb.angle)}°`;
+  }
+
+  function renderSelectionBadge() {
+    const count = state.multiSelect ? state.selectedIds.length : (state.selectedId ? 1 : 0);
+    selectionCountEl.hidden = count === 0;
+    selectionCountEl.textContent = `${count}件選択中`;
+  }
+
+  function getSelectedItem() {
+    return state.items.find((i) => i.id === state.selectedId) || null;
+  }
+
+  function buildEditorForm(item, options = {}) {
+    const frag = editorTemplate.content.cloneNode(true);
+    const nameInput = frag.querySelector('[data-role="nameInput"]');
+    const memoInput = frag.querySelector('[data-role="memoInput"]');
+    const colorInput = frag.querySelector('[data-role="colorInput"]');
+    const angleInput = frag.querySelector('[data-role="angleInput"]');
+    const angleValue = frag.querySelector('[data-role="angleValue"]');
+    const angleMinus45Btn = frag.querySelector('[data-role="angleMinus45Btn"]');
+    const anglePlus45Btn = frag.querySelector('[data-role="anglePlus45Btn"]');
+    const previewDesk = frag.querySelector('[data-role="previewDesk"]');
+    const previewImg = frag.querySelector('[data-role="previewImg"]');
+    const previewLabel = frag.querySelector('[data-role="previewLabel"]');
+    const pickImageBtn = frag.querySelector('[data-role="pickImageBtn"]');
+    const clearItemImageBtn = frag.querySelector('[data-role="clearItemImageBtn"]');
+    const sizeUpBtn = frag.querySelector('[data-role="sizeUpBtn"]');
+    const sizeDownBtn = frag.querySelector('[data-role="sizeDownBtn"]');
+    const itemImageInput = frag.querySelector('[data-role="itemImageInput"]');
+    const deleteBtn = frag.querySelector('[data-role="deleteBtn"]');
+    const footer = frag.querySelector('[data-role="footer"]');
+    const cancelBtn = frag.querySelector('[data-role="cancelBtn"]');
+    const saveBtn = frag.querySelector('[data-role="saveBtn"]');
+
+    let draftImageDataUrl = item.imageDataUrl || '';
+    let draftW = item.w || 88;
+    let draftH = item.h || 52;
+
+    nameInput.value = item.name || '';
+    memoInput.value = item.memo || '';
+    const color = item.color || '#e8dec8';
+    colorInput.value = color;
+    const angle = normalizeAngle(item.angle || 0);
+    angleInput.value = angle;
+    angleValue.textContent = `${angle}°`;
+
+    function updatePreview() {
+      const a = normalizeAngle(Number(angleInput.value) || 0);
+      const imgUrl = state.displayMode === 'desk' ? '' : (draftImageDataUrl || state.deskImageDataUrl);
+      const ratio = (draftW && draftH) ? (draftH / draftW) : 0.62;
+      const baseScale = Math.sqrt((draftW * draftH) / (88 * 52));
+      const maxW = Math.max(44, Math.min(104, 78 * Math.min(1.35, Math.max(0.75, baseScale))));
+      const maxH = Math.max(30, Math.min(78, 54 * Math.min(1.35, Math.max(0.75, baseScale))));
+      let pw = maxW;
+      let ph = Math.round(maxW * ratio);
+      if (ph > maxH) {
+        ph = maxH;
+        pw = Math.round(maxH / ratio);
+      }
+
+      previewDesk.style.width = Math.max(36, Math.round(pw)) + 'px';
+      previewDesk.style.height = Math.max(22, Math.round(ph)) + 'px';
+      previewDesk.style.fontSize = Math.max(9, Math.min(14, Math.round(ph * 0.34))) + 'px';
+      previewDesk.style.transform = `rotate(${a}deg)`;
+      previewDesk.style.backgroundColor = colorInput.value || '#e8dec8';
+      previewLabel.textContent = nameInput.value.trim();
+
+      if (imgUrl) {
+        previewDesk.classList.add('has-image');
+        previewImg.hidden = false;
+        previewImg.src = imgUrl;
+      } else {
+        previewDesk.classList.remove('has-image');
+        previewImg.hidden = true;
+        previewImg.removeAttribute('src');
+      }
+      clearItemImageBtn.disabled = !draftImageDataUrl;
+      sizeUpBtn.disabled = draftW >= MAX_DESK_W && draftH >= MAX_DESK_H;
+      sizeDownBtn.disabled = draftW <= MIN_DESK_W && draftH <= MIN_DESK_H;
+    }
+
+    function applyItemScale(factor) {
+      const cx = item.x + item.w / 2;
+      const cy = item.y + item.h / 2;
+      draftW = Math.max(MIN_DESK_W, Math.min(MAX_DESK_W, Math.round(draftW * factor)));
+      draftH = Math.max(MIN_DESK_H, Math.min(MAX_DESK_H, Math.round(draftH * factor)));
+      updatePreview();
+      if (options.instantSave) {
+        item.w = draftW;
+        item.h = draftH;
+        item.x = cx - item.w / 2;
+        item.y = cy - item.h / 2;
+        clampItemToStage(item, { allowOverflow: true });
+        syncMultiBoxFromSelection();
+        saveToLocal();
+        render();
+      }
+    }
+
+    updatePreview();
+
+    sizeUpBtn.addEventListener('click', () => {
+      applyItemScale(1.12);
+      showToast('座席を拡大しました');
+    });
+
+    sizeDownBtn.addEventListener('click', () => {
+      applyItemScale(0.89);
+      showToast('座席を縮小しました');
+    });
+
+    function applyAngleDelta(delta) {
+      const next = normalizeAngle((Number(angleInput.value) || 0) + delta);
+      angleInput.value = next;
+      angleValue.textContent = `${next}°`;
+      updatePreview();
+      if (options.instantSave) {
+        item.angle = next;
+        saveToLocal();
+        render();
+      }
+    }
+
+    angleMinus45Btn.addEventListener('click', () => applyAngleDelta(-45));
+    anglePlus45Btn.addEventListener('click', () => applyAngleDelta(45));
+
+    frag.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        colorInput.value = btn.dataset.color;
+        if (options.onColorChange) options.onColorChange(btn.dataset.color);
+        updatePreview();
+        if (options.instantSave) {
+          item.color = btn.dataset.color;
+          saveToLocal();
+          render();
+        }
+      });
+    });
+
+    colorInput.addEventListener('input', () => {
+      if (options.onColorChange) options.onColorChange(colorInput.value);
+      updatePreview();
+      if (options.instantSave) {
+        item.color = colorInput.value;
+        saveToLocal();
+        render();
+      }
+    });
+
+    angleInput.addEventListener('input', () => {
+      const a = normalizeAngle(Number(angleInput.value) || 0);
+      angleValue.textContent = `${a}°`;
+      updatePreview();
+      if (options.instantSave) {
+        item.angle = a;
+        saveToLocal();
+        render();
+      }
+    });
+
+    nameInput.addEventListener('input', () => {
+      updatePreview();
+      if (options.instantSave) {
+        item.name = nameInput.value.trim();
+        saveToLocal();
+        render();
+      }
+    });
+
+    memoInput.addEventListener('input', () => {
+      if (options.instantSave) {
+        item.memo = memoInput.value;
+        saveToLocal();
+        render();
+      }
+    });
+
+    pickImageBtn.addEventListener('click', () => itemImageInput.click());
+    itemImageInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        draftImageDataUrl = String(reader.result || '');
+        if (state.displayMode === 'desk') {
+          state.displayMode = 'image';
+          syncDisplayToggleUI();
+        }
+        updatePreview();
+        if (options.instantSave) {
+          item.imageDataUrl = draftImageDataUrl;
+          saveToLocal();
+          render();
+        }
+        showToast('この座席の画像を設定しました');
+      };
+      reader.readAsDataURL(file);
+      itemImageInput.value = '';
+    });
+
+    clearItemImageBtn.addEventListener('click', () => {
+      if (!draftImageDataUrl) return;
+      draftImageDataUrl = '';
+      updatePreview();
+      if (options.instantSave) {
+        item.imageDataUrl = '';
+        saveToLocal();
+        render();
+      }
+      showToast('個別画像を解除しました');
+    });
+
+    deleteBtn.addEventListener('click', () => {
+      deleteItemById(item.id);
+      if (options.onClose) options.onClose();
+    });
+
+    if (options.showFooter) {
+      cancelBtn.addEventListener('click', () => {
+        if (options.onClose) options.onClose();
+      });
+      saveBtn.addEventListener('click', () => {
+        const cx = item.x + item.w / 2;
+        const cy = item.y + item.h / 2;
+        item.name = nameInput.value.trim();
+        item.memo = memoInput.value;
+        item.color = colorInput.value;
+        item.angle = normalizeAngle(Number(angleInput.value) || 0);
+        item.imageDataUrl = draftImageDataUrl;
+        item.w = draftW;
+        item.h = draftH;
+        item.x = cx - item.w / 2;
+        item.y = cy - item.h / 2;
+        clampItemToStage(item, { allowOverflow: true });
+        syncMultiBoxFromSelection();
+        saveToLocal();
+        render();
+        renderInspector();
+        if (options.onClose) options.onClose();
+        showToast('座席の設定を保存しました');
+      });
+    } else {
+      footer.remove();
+    }
+
+    return frag;
+  }
+
+  function renderInspector() {
+    inspectorMount.innerHTML = '';
+    const item = getSelectedItem();
+    if (!item) {
+      inspectorHint.textContent = state.multiSelect
+        ? `${state.selectedIds.length}件選択中`
+        : '座席を選択してください';
+      inspectorMount.innerHTML =
+        '<div class="inspector-empty">座席をタップすると、並び替え・編集・閲覧のどのモードでもここで設定変更できます。</div>';
+      return;
+    }
+    inspectorHint.textContent = `${state.mode === 'view' ? '閲覧中（編集可）' : '編集中'}`;
+    inspectorMount.appendChild(buildEditorForm(item, { instantSave: true }));
+  }
+
+  function openEditModal(item) {
+    state.selectedId = item.id;
+    renderSelectionBadge();
+    renderInspector();
+    render();
+    if (isDesktop()) return;
+
+    editModalTitle.textContent = `座席「${item.name || '無題'}」の設定`;
+    editModalMount.innerHTML = '';
+    const color = item.color || '#e8dec8';
+    editModalCard.classList.add('themed');
+    editModalCard.style.backgroundColor = color;
+    editModalCard.style.borderColor = color;
+
+    editModalMount.appendChild(buildEditorForm(item, {
+      showFooter: true,
+      instantSave: false,
+      onColorChange: (c) => {
+        editModalCard.style.backgroundColor = c;
+        editModalCard.style.borderColor = c;
+      },
+      onClose: () => editModal.classList.remove('open')
+    }));
+    editModal.classList.add('open');
+  }
+
+  function openViewModal(item) {
+    state.selectedId = item.id;
+    renderSelectionBadge();
+    renderInspector();
+    render();
+
+    viewModalTitle.textContent = item.name || '席メモ';
+    viewMemoBody.textContent = (item.memo && item.memo.trim()) ? item.memo : 'メモは登録されていません。';
+    const color = item.color || '#e8dec8';
+    viewModalCard.classList.add('themed');
+    viewModalCard.style.backgroundColor = color;
+    viewModalCard.style.borderColor = color;
+    viewModal.classList.add('open');
+  }
+
+  document.getElementById('viewCloseBtn').addEventListener('click', () => {
+    viewModal.classList.remove('open');
+  });
+
+  function deleteItemById(id) {
+    state.items = state.items.filter((i) => i.id !== id);
+    state.selectedIds = state.selectedIds.filter((x) => x !== id);
+    if (state.selectedId === id) {
+      state.selectedId = state.items[0] ? state.items[0].id : null;
+    }
+    syncMultiBoxFromSelection();
+    saveToLocal();
+    render();
+    renderInspector();
+    showToast('座席を削除しました');
+  }
+
+  function render() {
+    syncStageCanvasSize();
+    desksLayer.innerHTML = '';
+    state.items.forEach((item) => {
+      clampItemToStage(item, { allowOverflow: true });
+      const itemImgUrl = getItemImage(item);
+      const el = document.createElement('div');
+      el.className = 'desk-item';
+      if (itemImgUrl) el.classList.add('has-image');
+      if (item.id === state.selectedId) el.classList.add('selected');
+      if (state.multiSelect && state.selectedIds.includes(item.id)) {
+        el.classList.add('multi-selected');
+      }
+      el.dataset.id = item.id;
+      el.style.width = item.w + 'px';
+      el.style.height = item.h + 'px';
+      el.style.left = item.x + 'px';
+      el.style.top = item.y + 'px';
+      el.style.backgroundColor = item.color || '#e8dec8';
+      el.style.fontSize = Math.max(11, Math.min(17, Math.round(item.h * 0.34))) + 'px';
+      el.style.transform = `rotate(${item.angle || 0}deg)`;
+
+      if (itemImgUrl) {
+        const img = document.createElement('img');
+        img.className = 'desk-bg-img';
+        img.src = itemImgUrl;
+        img.alt = '';
+        img.draggable = false;
+        el.appendChild(img);
+      }
+
+      const frontBar = document.createElement('span');
+      frontBar.className = 'desk-front-bar';
+      el.appendChild(frontBar);
+
+      const label = document.createElement('span');
+      label.className = 'desk-label';
+      label.textContent = item.name || '';
+      el.appendChild(label);
+
+      if (item.memo && item.memo.trim()) {
+        const dot = document.createElement('span');
+        dot.className = 'memo-dot';
+        el.appendChild(dot);
+      }
+
+      const handle = document.createElement('div');
+      handle.className = 'rotate-handle';
+      handle.textContent = '↻';
+      el.appendChild(handle);
+
+      const angleBadge = document.createElement('div');
+      angleBadge.className = 'angle-badge';
+      angleBadge.textContent = `${item.angle || 0}°`;
+      el.appendChild(angleBadge);
+
+      attachItemEvents(el, item, handle, angleBadge);
+      desksLayer.appendChild(el);
+    });
+
+    renderMultiBox();
+    renderSelectionBadge();
+    applyViewTransform();
+  }
+
+  function attachItemEvents(el, item, handle, angleBadge) {
+    handle.addEventListener('pointerdown', (e) => {
+      if (state.mode !== 'sort' || state.multiSelect) return;
+      e.stopPropagation();
+      e.preventDefault();
+      state.selectedId = item.id;
+      el.classList.add('rotating');
+
+      const pointerId = e.pointerId;
+      handle.setPointerCapture?.(pointerId);
+
+      const rect = stage.getBoundingClientRect();
+      const cx = rect.left + item.x + item.w / 2;
+      const cy = rect.top + item.y + item.h / 2;
+      const startPointerAngle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI);
+      const startAngle = item.angle || 0;
+
+      const onMove = (ev) => {
+        if (ev.pointerId !== pointerId) return;
+        const curAngle = Math.atan2(ev.clientY - cy, ev.clientX - cx) * (180 / Math.PI);
+        item.angle = normalizeAngle(startAngle + (curAngle - startPointerAngle));
+        el.style.transform = `rotate(${item.angle}deg)`;
+        angleBadge.textContent = `${item.angle}°`;
+      };
+
+      const onUp = (ev) => {
+        if (ev.pointerId !== pointerId) return;
+        handle.removeEventListener('pointermove', onMove);
+        handle.removeEventListener('pointerup', onUp);
+        handle.removeEventListener('pointercancel', onUp);
+        el.classList.remove('rotating');
+        saveToLocal();
+        renderInspector();
+      };
+
+      handle.addEventListener('pointermove', onMove);
+      handle.addEventListener('pointerup', onUp);
+      handle.addEventListener('pointercancel', onUp);
+    });
+
+    el.addEventListener('pointerdown', (e) => {
+      if (e.target === handle) return;
+      if (state.mode === 'view') {
+        el._viewStartX = e.clientX;
+        el._viewStartY = e.clientY;
+        el._viewMoved = false;
+        const onTrack = (ev) => {
+          if (Math.hypot(ev.clientX - el._viewStartX, ev.clientY - el._viewStartY) > 7) {
+            el._viewMoved = true;
+          }
+        };
+        const onEnd = () => {
+          window.removeEventListener('pointermove', onTrack);
+          window.removeEventListener('pointerup', onEnd);
+          window.removeEventListener('pointercancel', onEnd);
+        };
+        window.addEventListener('pointermove', onTrack);
+        window.addEventListener('pointerup', onEnd);
+        window.addEventListener('pointercancel', onEnd);
+        return;
+      }
+
+      e.stopPropagation();
+
+      if (state.multiSelect) {
+        e.preventDefault();
+        const idx = state.selectedIds.indexOf(item.id);
+        if (idx >= 0) {
+          state.selectedIds.splice(idx, 1);
+        } else {
+          state.selectedIds.push(item.id);
+          state.selectedId = item.id;
+        }
+        syncMultiBoxFromSelection();
+        saveToLocal();
+        render();
+        renderInspector();
+        return;
+      }
+
+      const prevSelected = state.selectedId;
+      state.selectedId = item.id;
+      renderSelectionBadge();
+      renderInspector();
+      if (prevSelected !== item.id) {
+        document.querySelectorAll('.desk-item.selected').forEach((n) => n.classList.remove('selected'));
+        el.classList.add('selected');
+      }
+
+      if (state.mode !== 'sort') return;
+      e.preventDefault();
+
+      const pointerId = e.pointerId;
+      el.setPointerCapture?.(pointerId);
+      el.classList.add('dragging');
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origX = item.x;
+      const origY = item.y;
+      let moved = false;
+
+      const onMove = (ev) => {
+        if (ev.pointerId !== pointerId) return;
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (Math.hypot(dx, dy) > 4) moved = true;
+        item.x = origX + dx;
+        item.y = origY + dy;
+        clampItemToStage(item, { allowOverflow: true });
+        el.style.left = item.x + 'px';
+        el.style.top = item.y + 'px';
+      };
+
+      const onUp = (ev) => {
+        if (ev.pointerId !== pointerId) return;
+        el.removeEventListener('pointermove', onMove);
+        el.removeEventListener('pointerup', onUp);
+        el.removeEventListener('pointercancel', onUp);
+        el.classList.remove('dragging');
+        if (moved) {
+          saveToLocal();
+          syncStageCanvasSize();
+        }
+      };
+
+      el.addEventListener('pointermove', onMove);
+      el.addEventListener('pointerup', onUp);
+      el.addEventListener('pointercancel', onUp);
+    });
+
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (state.multiSelect) return;
+      if (state.mode === 'edit') {
+        openEditModal(item);
+      } else if (state.mode === 'view') {
+        if (el._viewMoved) return;
+        openViewModal(item);
+      }
+    });
+  }
+
+  // 閲覧モード：ピンチアウト／イン（拡大・縮小）＆スワイプ（移動）
+  const activePointers = new Map();
+  let pinchState = null;
+
+  function getPointerDistance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  function getPointerMidpoint(a, b) {
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+
+  stageWrap.addEventListener('pointerdown', (e) => {
+    if (state.mode !== 'view') return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 1) {
+      stageWrap.classList.add('panning');
+      pinchState = null;
+    } else if (activePointers.size >= 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.max(10, getPointerDistance(pts[0], pts[1]));
+      const mid = getPointerMidpoint(pts[0], pts[1]);
+      const rect = stageWrap.getBoundingClientRect();
+      const localMidX = mid.x - rect.left;
+      const localMidY = mid.y - rect.top;
+      const vt = state.viewTransform;
+      pinchState = {
+        startDist: dist,
+        startScale: vt.scale,
+        worldX: (localMidX - vt.panX) / vt.scale,
+        worldY: (localMidY - vt.panY) / vt.scale
+      };
+    }
+  });
+
+  stageWrap.addEventListener('pointermove', (e) => {
+    if (state.mode !== 'view' || !activePointers.has(e.pointerId)) return;
+    const prev = activePointers.get(e.pointerId);
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 1 && !pinchState) {
+      state.viewTransform.panX += dx;
+      state.viewTransform.panY += dy;
+      applyViewTransform();
+    } else if (activePointers.size >= 2 && pinchState) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.max(10, getPointerDistance(pts[0], pts[1]));
+      const mid = getPointerMidpoint(pts[0], pts[1]);
+      const rect = stageWrap.getBoundingClientRect();
+      const localMidX = mid.x - rect.left;
+      const localMidY = mid.y - rect.top;
+
+      const nextScale = Math.max(
+        MIN_VIEW_ZOOM,
+        Math.min(MAX_VIEW_ZOOM, pinchState.startScale * (dist / pinchState.startDist))
+      );
+      state.viewTransform.scale = nextScale;
+      state.viewTransform.panX = localMidX - pinchState.worldX * nextScale;
+      state.viewTransform.panY = localMidY - pinchState.worldY * nextScale;
+      applyViewTransform();
+    }
+  });
+
+  function onViewPointerEnd(e) {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) {
+      pinchState = null;
+    }
+    if (activePointers.size === 0) {
+      stageWrap.classList.remove('panning');
+    }
+  }
+
+  stageWrap.addEventListener('pointerup', onViewPointerEnd);
+  stageWrap.addEventListener('pointercancel', onViewPointerEnd);
+
+  // PC閲覧モード時のホイールズーム補助
+  stageWrap.addEventListener('wheel', (e) => {
+    if (state.mode !== 'view') return;
+    if (!e.ctrlKey && !e.metaKey && !isDesktop()) return;
+    e.preventDefault();
+    const rect = stageWrap.getBoundingClientRect();
+    const localX = e.clientX - rect.left;
+    const localY = e.clientY - rect.top;
+    const vt = state.viewTransform;
+    const worldX = (localX - vt.panX) / vt.scale;
+    const worldY = (localY - vt.panY) / vt.scale;
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    const nextScale = Math.max(MIN_VIEW_ZOOM, Math.min(MAX_VIEW_ZOOM, vt.scale * factor));
+    vt.scale = nextScale;
+    vt.panX = localX - worldX * nextScale;
+    vt.panY = localY - worldY * nextScale;
+    applyViewTransform();
+  }, { passive: false });
+
+  // 複数選択枠の移動
+  multiBoxEl.addEventListener('pointerdown', (e) => {
+    if (!state.multiSelect || !state.multiBox.active) return;
+    if (e.target === multiRotateHandle || e.target.classList.contains('multi-resize-handle')) return;
+    e.stopPropagation();
+    e.preventDefault();
+
+    const pointerId = e.pointerId;
+    multiBoxEl.setPointerCapture?.(pointerId);
+
+    const targets = state.items.filter((i) => state.selectedIds.includes(i.id));
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origBox = { ...state.multiBox };
+    const origItems = targets.map((t) => ({ id: t.id, x: t.x, y: t.y }));
+
+    const onMove = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      state.multiBox.x = origBox.x + dx;
+      state.multiBox.y = origBox.y + dy;
+      origItems.forEach((o) => {
+        const t = targets.find((x) => x.id === o.id);
+        if (!t) return;
+        t.x = o.x + dx;
+        t.y = o.y + dy;
+        clampItemToStage(t, { allowOverflow: true });
+      });
+      render();
+    };
+
+    const onUp = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      multiBoxEl.removeEventListener('pointermove', onMove);
+      multiBoxEl.removeEventListener('pointerup', onUp);
+      multiBoxEl.removeEventListener('pointercancel', onUp);
+      saveToLocal();
+    };
+
+    multiBoxEl.addEventListener('pointermove', onMove);
+    multiBoxEl.addEventListener('pointerup', onUp);
+    multiBoxEl.addEventListener('pointercancel', onUp);
+  });
+
+  // 複数選択枠の回転
+  multiRotateHandle.addEventListener('pointerdown', (e) => {
+    if (!state.multiSelect || !state.multiBox.active) return;
+    e.stopPropagation();
+    e.preventDefault();
+
+    const pointerId = e.pointerId;
+    multiRotateHandle.setPointerCapture?.(pointerId);
+
+    const rect = stage.getBoundingClientRect();
+    const mb = state.multiBox;
+    const cx = rect.left + mb.x + mb.w / 2;
+    const cy = rect.top + mb.y + mb.h / 2;
+    const startPtr = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI);
+    const startAngle = mb.angle || 0;
+
+    const onMove = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      const curPtr = Math.atan2(ev.clientY - cy, ev.clientX - cx) * (180 / Math.PI);
+      const delta = curPtr - startPtr;
+
+      mb.angle = normalizeAngle(startAngle + delta);
+      alignSelectedAlongDiagonal();
+      render();
+    };
+
+    const onUp = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      multiRotateHandle.removeEventListener('pointermove', onMove);
+      multiRotateHandle.removeEventListener('pointerup', onUp);
+      multiRotateHandle.removeEventListener('pointercancel', onUp);
+      saveToLocal();
+      renderInspector();
+    };
+
+    multiRotateHandle.addEventListener('pointermove', onMove);
+    multiRotateHandle.addEventListener('pointerup', onUp);
+    multiRotateHandle.addEventListener('pointercancel', onUp);
+  });
+
+  // 複数選択枠のリサイズ（辺の長さ 0 許容・均等割り付け）
+  document.querySelectorAll('.multi-resize-handle').forEach((handle) => {
+    handle.addEventListener('pointerdown', (e) => {
+      if (!state.multiSelect || !state.multiBox.active) return;
+      e.stopPropagation();
+      e.preventDefault();
+
+      const pointerId = e.pointerId;
+      handle.setPointerCapture?.(pointerId);
+
+      const dir = handle.dataset.dir;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origBox = { ...state.multiBox };
+
+      const onMove = (ev) => {
+        if (ev.pointerId !== pointerId) return;
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        let nx = origBox.x, ny = origBox.y, nw = origBox.w, nh = origBox.h;
+
+        if (dir.includes('e')) nw = Math.max(0, origBox.w + dx);
+        if (dir.includes('s')) nh = Math.max(0, origBox.h + dy);
+        if (dir.includes('w')) {
+          const nextW = Math.max(0, origBox.w - dx);
+          nx = origBox.x + (origBox.w - nextW);
+          nw = nextW;
+        }
+        if (dir.includes('n')) {
+          const nextH = Math.max(0, origBox.h - dy);
+          ny = origBox.y + (origBox.h - nextH);
+          nh = nextH;
+        }
+
+        state.multiBox.x = nx;
+        state.multiBox.y = ny;
+        state.multiBox.w = nw;
+        state.multiBox.h = nh;
+
+        alignSelectedAlongDiagonal();
+        render();
+      };
+
+      const onUp = (ev) => {
+        if (ev.pointerId !== pointerId) return;
+        handle.removeEventListener('pointermove', onMove);
+        handle.removeEventListener('pointerup', onUp);
+        handle.removeEventListener('pointercancel', onUp);
+        saveToLocal();
+        renderInspector();
+      };
+
+      handle.addEventListener('pointermove', onMove);
+      handle.addEventListener('pointerup', onUp);
+      handle.addEventListener('pointercancel', onUp);
+    });
+  });
+
+  // ヘッダー「画像 / 机」トグル
+  displayImageBtn.addEventListener('click', () => setDisplayMode('image'));
+  displayDeskBtn.addEventListener('click', () => setDisplayMode('desk'));
+
+  // ボトムメニュー操作
+  multiSelectBtn.addEventListener('click', toggleMultiSelect);
+
+  document.getElementById('alignModalBtn').addEventListener('click', () => {
+    alignModal.classList.add('open');
+  });
+
+  document.getElementById('alignCancelBtn').addEventListener('click', () => {
+    alignModal.classList.remove('open');
+  });
+
+  document.getElementById('alignConfirmBtn').addEventListener('click', () => {
+    alignModal.classList.remove('open');
+    const fresh = createGridLayout(state.items.length);
+    state.items = state.items.map((old, idx) => {
+      const f = fresh[idx];
+      if (!f) {
+        const fallback = { ...old, x: 16, y: 16 };
+        clampItemToStage(fallback, { allowOverflow: false });
+        return fallback;
+      }
+      return { ...old, x: f.x, y: f.y, w: f.w, h: f.h, angle: 0 };
+    });
+    syncMultiBoxFromSelection();
+    saveToLocal();
+    render();
+    showToast('全部の座席をいっせいに整列しました');
+  });
+
+  document.getElementById('addDeskBtn').addEventListener('click', () => {
+    const { w: sw, h: sh } = getStageBounds();
+    const nextNum = state.items.length + 1;
+    const baseItem = state.items[0] || { w: 88, h: 52, color: '#e8dec8' };
+    const item = {
+      id: 'desk-' + Date.now().toString(36),
+      type: 'desk',
+      name: String(nextNum),
+      memo: '',
+      color: baseItem.color || '#e8dec8',
+      imageDataUrl: '',
+      x: Math.round(sw / 2 - baseItem.w / 2),
+      y: Math.round(sh / 2 - baseItem.h / 2),
+      w: baseItem.w,
+      h: baseItem.h,
+      angle: 0
+    };
+    clampItemToStage(item, { allowOverflow: true });
+    state.items.push(item);
+    state.selectedId = item.id;
+    saveToLocal();
+    render();
+    renderInspector();
+    showToast('座席を追加しました');
+  });
+
+  document.getElementById('rotateAll90Btn').addEventListener('click', () => {
+    state.items.forEach((item) => {
+      item.angle = normalizeAngle((item.angle || 0) + 90);
+    });
+    saveToLocal();
+    render();
+    renderInspector();
+    showToast('全座席を90°回転しました');
+  });
+
+  function scaleAllDesks(factor) {
+    state.scaleFactor = Math.max(0.6, Math.min(1.8, state.scaleFactor * factor));
+    state.items.forEach((item) => {
+      const cx = item.x + item.w / 2;
+      const cy = item.y + item.h / 2;
+      item.w = Math.max(MIN_DESK_W, Math.min(MAX_DESK_W, Math.round(item.w * factor)));
+      item.h = Math.max(MIN_DESK_H, Math.min(MAX_DESK_H, Math.round(item.h * factor)));
+      item.x = cx - item.w / 2;
+      item.y = cy - item.h / 2;
+      clampItemToStage(item, { allowOverflow: true });
+    });
+    syncMultiBoxFromSelection();
+    saveToLocal();
+    render();
+    renderInspector();
+  }
+
+  document.getElementById('scaleUpBtn').addEventListener('click', () => {
+    scaleAllDesks(1.12);
+    showToast('全座席を拡大しました');
+  });
+
+  document.getElementById('scaleDownBtn').addEventListener('click', () => {
+    scaleAllDesks(0.89);
+    showToast('全座席を縮小しました');
+  });
+
+  // JSON保存モーダル＆読込（ヘッダー配置）
+  function sanitizeJsonFilename(raw) {
+    const trimmed = String(raw || '').trim()
+      .replace(/[\\/:*?"<>|]/g, '_')
+      .replace(/\.json$/i, '');
+    return (trimmed || 'zasekihyou') + '.json';
+  }
+
+  function openSaveJsonModal() {
+    jsonFilenameInput.value = 'zasekihyou';
+    saveJsonModal.classList.add('open');
+    requestAnimationFrame(() => {
+      jsonFilenameInput.focus();
+      jsonFilenameInput.select();
+    });
+  }
+
+  function closeSaveJsonModal() {
+    saveJsonModal.classList.remove('open');
+  }
+
+  function executeSaveJson(filename) {
+    const payload = {
+      app: 'zasekihyou',
+      version: 8,
+      savedAt: new Date().toISOString(),
+      displayMode: state.displayMode,
+      deskImageDataUrl: state.deskImageDataUrl,
+      items: state.items
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = sanitizeJsonFilename(filename);
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`${a.download} を保存しました`);
+  }
+
+  document.getElementById('saveJsonBtn').addEventListener('click', openSaveJsonModal);
+  saveJsonCancelBtn.addEventListener('click', closeSaveJsonModal);
+  saveJsonConfirmBtn.addEventListener('click', () => {
+    const name = jsonFilenameInput.value;
+    closeSaveJsonModal();
+    executeSaveJson(name);
+  });
+
+  jsonFilenameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveJsonConfirmBtn.click();
+    } else if (e.key === 'Escape') {
+      closeSaveJsonModal();
+    }
+  });
+
+  saveJsonModal.addEventListener('click', (e) => {
+    if (e.target === saveJsonModal) closeSaveJsonModal();
+  });
+
+  const jsonFileInput = document.getElementById('jsonFileInput');
+  document.getElementById('loadJsonBtn').addEventListener('click', () => jsonFileInput.click());
+  jsonFileInput.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const list = (Array.isArray(data) ? data : data.items).filter((i) => i && i.type !== 'podium');
+      if (!list.length) throw new Error('invalid');
+      if (!Array.isArray(data)) {
+        if (typeof data.deskImageDataUrl === 'string') {
+          state.deskImageDataUrl = data.deskImageDataUrl;
+        }
+        if (['image', 'desk'].includes(data.displayMode)) {
+          state.displayMode = data.displayMode;
+          syncDisplayToggleUI();
+        }
+      }
+      state.items = list;
+      state.items.forEach((it) => clampItemToStage(it, { allowOverflow: true }));
+      state.selectedId = state.items[0].id;
+      state.selectedIds = [];
+      state.multiBox.active = false;
+      resetViewTransform(false);
+      saveToLocal();
+      render();
+      renderInspector();
+      showToast('JSONから復元しました');
+    } catch {
+      showToast('JSONの読み込みに失敗しました');
+    } finally {
+      jsonFileInput.value = '';
+    }
+  });
+
+  // モード切替
+  modeButtons.sort.addEventListener('click', () => setMode('sort'));
+  modeButtons.edit.addEventListener('click', () => setMode('edit'));
+  modeButtons.view.addEventListener('click', () => setMode('view'));
+
+  // 初期化
+  document.getElementById('resetDefaultBtn').addEventListener('click', () => {
+    if (!confirm('初期配置（生徒29席）に戻しますか？')) return;
+    state.items = createGridLayout(STUDENT_COUNT);
+    state.selectedId = state.items[0] ? state.items[0].id : null;
+    state.selectedIds = [];
+    state.multiBox.active = false;
+    resetViewTransform(false);
+    saveToLocal();
+    render();
+    renderInspector();
+    showToast('初期配置に戻しました');
+  });
+
+  window.addEventListener('resize', () => {
+    render();
+  });
+
+  // 初期化
+  if (!loadFromLocal()) {
+    state.items = createGridLayout(STUDENT_COUNT);
+  }
+  state.selectedId = state.items[0] ? state.items[0].id : null;
+  syncDisplayToggleUI();
+  setMode(state.mode);
+  render();
+  renderInspector();
+})();
