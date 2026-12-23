@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = 'zasekihyou_state_v4';
+  const STORAGE_KEY = 'zasekihyou_state_v5';
   const STUDENT_COUNT = 29;
   const MIN_DESK_W = 54;
   const MAX_DESK_W = 190;
@@ -8,6 +8,7 @@
 
   const state = {
     mode: 'sort', // 'sort' | 'edit' | 'view'
+    displayMode: 'image', // 'image' | 'desk'
     multiSelect: false,
     selectedId: null,
     selectedIds: [],
@@ -34,6 +35,10 @@
   const selectionCountEl = document.getElementById('selectionCount');
   const inspectorMount = document.getElementById('inspectorMount');
   const inspectorHint = document.getElementById('inspectorHint');
+  const saveJsonModal = document.getElementById('saveJsonModal');
+  const jsonFilenameInput = document.getElementById('jsonFilenameInput');
+  const saveJsonCancelBtn = document.getElementById('saveJsonCancelBtn');
+  const saveJsonConfirmBtn = document.getElementById('saveJsonConfirmBtn');
   const alignModal = document.getElementById('alignModal');
   const editModal = document.getElementById('editModal');
   const editModalCard = document.getElementById('editModalCard');
@@ -45,6 +50,9 @@
   const viewMemoBody = document.getElementById('viewMemoBody');
   const toastEl = document.getElementById('toast');
   const editorTemplate = document.getElementById('deskEditorTemplate');
+
+  const displayImageBtn = document.getElementById('displayImageBtn');
+  const displayDeskBtn = document.getElementById('displayDeskBtn');
 
   const modeButtons = {
     sort: document.getElementById('modeSortBtn'),
@@ -64,6 +72,28 @@
     return a;
   }
 
+  function getItemImage(item) {
+    if (state.displayMode === 'desk') return '';
+    return (item && item.imageDataUrl) ? item.imageDataUrl : state.deskImageDataUrl;
+  }
+
+  function syncDisplayToggleUI() {
+    const isImage = state.displayMode !== 'desk';
+    displayImageBtn.classList.toggle('active', isImage);
+    displayDeskBtn.classList.toggle('active', !isImage);
+  }
+
+  function setDisplayMode(nextMode, options = {}) {
+    state.displayMode = nextMode === 'desk' ? 'desk' : 'image';
+    syncDisplayToggleUI();
+    if (!options.silent) {
+      saveToLocal();
+      render();
+      renderInspector();
+      showToast(state.displayMode === 'desk' ? '机図形表示に切り替えました' : '画像表示に切り替えました');
+    }
+  }
+
   function showToast(msg) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
@@ -77,15 +107,41 @@
     return { w, h };
   }
 
-  function clampItemToStage(item) {
-    const { w: sw, h: sh } = getStageBounds();
+  function clampItemToStage(item, options = {}) {
+    const { allowOverflow = isDesktop() } = options;
     item.w = Math.max(MIN_DESK_W, Math.min(MAX_DESK_W, Math.round(item.w)));
     item.h = Math.max(MIN_DESK_H, Math.min(MAX_DESK_H, Math.round(item.h)));
     const pad = 10;
+    if (allowOverflow) {
+      item.x = Math.max(pad, Math.round(item.x));
+      item.y = Math.max(pad, Math.round(item.y));
+      return;
+    }
+    const { w: sw, h: sh } = getStageBounds();
     const maxX = Math.max(pad, sw - item.w - pad);
     const maxY = Math.max(pad, sh - item.h - pad);
     item.x = Math.max(pad, Math.min(maxX, Math.round(item.x)));
     item.y = Math.max(pad, Math.min(maxY, Math.round(item.y)));
+  }
+
+  function syncStageCanvasSize() {
+    if (!isDesktop()) {
+      stage.style.width = '100%';
+      stage.style.height = '100%';
+      return;
+    }
+    let maxRight = stageWrap.clientWidth || 680;
+    let maxBottom = stageWrap.clientHeight || 460;
+    state.items.forEach((item) => {
+      maxRight = Math.max(maxRight, (item.x || 0) + (item.w || 0) + 48);
+      maxBottom = Math.max(maxBottom, (item.y || 0) + (item.h || 0) + 48);
+    });
+    if (state.multiSelect && state.multiBox.active) {
+      maxRight = Math.max(maxRight, (state.multiBox.x || 0) + (state.multiBox.w || 0) + 64);
+      maxBottom = Math.max(maxBottom, (state.multiBox.y || 0) + (state.multiBox.h || 0) + 64);
+    }
+    stage.style.width = Math.round(maxRight) + 'px';
+    stage.style.height = Math.round(maxBottom) + 'px';
   }
 
   function createGridLayout(count = STUDENT_COUNT) {
@@ -117,13 +173,14 @@
         name: String(i + 1),
         memo: '',
         color: '#e8dec8',
+        imageDataUrl: '',
         x: startX + c * (deskW + gapX),
         y: startY + r * (deskH + gapY),
         w: deskW,
         h: deskH,
         angle: 0
       };
-      clampItemToStage(item);
+      clampItemToStage(item, { allowOverflow: false });
       items.push(item);
     }
     return items;
@@ -133,6 +190,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         mode: state.mode,
+        displayMode: state.displayMode,
         scaleFactor: state.scaleFactor,
         deskImageDataUrl: state.deskImageDataUrl,
         items: state.items
@@ -141,9 +199,10 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           mode: state.mode,
+          displayMode: state.displayMode,
           scaleFactor: state.scaleFactor,
           deskImageDataUrl: '',
-          items: state.items
+          items: state.items.map((it) => ({ ...it, imageDataUrl: '' }))
         }));
       } catch (_) {}
     }
@@ -158,9 +217,10 @@
       state.items = parsed.items.filter((i) => i && i.type !== 'podium');
       if (state.items.length === 0) return false;
       if (['sort', 'edit', 'view'].includes(parsed.mode)) state.mode = parsed.mode;
+      if (['image', 'desk'].includes(parsed.displayMode)) state.displayMode = parsed.displayMode;
       if (typeof parsed.scaleFactor === 'number') state.scaleFactor = parsed.scaleFactor;
       if (typeof parsed.deskImageDataUrl === 'string') state.deskImageDataUrl = parsed.deskImageDataUrl;
-      state.items.forEach(clampItemToStage);
+      state.items.forEach((it) => clampItemToStage(it, { allowOverflow: true }));
       return true;
     } catch (e) {
       return false;
@@ -228,8 +288,7 @@
     };
   }
 
-  // 選択枠の左上頂点と右下頂点を結ぶ対角線上に、机の中心を等間隔配置し向きを揃える
-  // w または h が 0 の場合は、そのまま水平線・垂直線の直線整列になる
+  // 選択枠の左上頂点と右下頂点を結ぶ対角線（辺が0なら直線）上に、机の中心を均等割り付けし向きを揃える
   function alignSelectedAlongDiagonal() {
     const mb = state.multiBox;
     const orderedTargets = state.selectedIds
@@ -246,7 +305,6 @@
     const cx = mb.x + mb.w / 2;
     const cy = mb.y + mb.h / 2;
 
-    // 回転後の左上頂点 (-w/2, -h/2) と右下頂点 (w/2, h/2)
     const hw = Math.max(0, mb.w) / 2;
     const hh = Math.max(0, mb.h) / 2;
     const p0x = cx + (-hw) * cos - (-hh) * sin;
@@ -254,15 +312,18 @@
     const p1x = cx + hw * cos - hh * sin;
     const p1y = cy + hw * sin + hh * cos;
 
+    const dx = p1x - p0x;
+    const dy = p1y - p0y;
+
     orderedTargets.forEach((item, idx) => {
-      const t = n > 1 ? idx / (n - 1) : 0.5;
-      const targetCx = p0x + (p1x - p0x) * t;
-      const targetCy = p0y + (p1y - p0y) * t;
+      const ratio = idx / (n - 1);
+      const targetCx = p0x + dx * ratio;
+      const targetCy = p0y + dy * ratio;
 
       item.x = targetCx - item.w / 2;
       item.y = targetCy - item.h / 2;
       item.angle = angle;
-      clampItemToStage(item);
+      clampItemToStage(item, { allowOverflow: true });
     });
   }
 
@@ -303,11 +364,22 @@
     const angleValue = frag.querySelector('[data-role="angleValue"]');
     const angleMinus45Btn = frag.querySelector('[data-role="angleMinus45Btn"]');
     const anglePlus45Btn = frag.querySelector('[data-role="anglePlus45Btn"]');
-    const rotate45Btn = frag.querySelector('[data-role="rotate45Btn"]');
+    const previewDesk = frag.querySelector('[data-role="previewDesk"]');
+    const previewImg = frag.querySelector('[data-role="previewImg"]');
+    const previewLabel = frag.querySelector('[data-role="previewLabel"]');
+    const pickImageBtn = frag.querySelector('[data-role="pickImageBtn"]');
+    const clearItemImageBtn = frag.querySelector('[data-role="clearItemImageBtn"]');
+    const sizeUpBtn = frag.querySelector('[data-role="sizeUpBtn"]');
+    const sizeDownBtn = frag.querySelector('[data-role="sizeDownBtn"]');
+    const itemImageInput = frag.querySelector('[data-role="itemImageInput"]');
     const deleteBtn = frag.querySelector('[data-role="deleteBtn"]');
     const footer = frag.querySelector('[data-role="footer"]');
     const cancelBtn = frag.querySelector('[data-role="cancelBtn"]');
     const saveBtn = frag.querySelector('[data-role="saveBtn"]');
+
+    let draftImageDataUrl = item.imageDataUrl || '';
+    let draftW = item.w || 88;
+    let draftH = item.h || 52;
 
     nameInput.value = item.name || '';
     memoInput.value = item.memo || '';
@@ -317,10 +389,76 @@
     angleInput.value = angle;
     angleValue.textContent = `${angle}°`;
 
+    function updatePreview() {
+      const a = normalizeAngle(Number(angleInput.value) || 0);
+      const imgUrl = state.displayMode === 'desk' ? '' : (draftImageDataUrl || state.deskImageDataUrl);
+      const ratio = (draftW && draftH) ? (draftH / draftW) : 0.62;
+      const baseScale = Math.sqrt((draftW * draftH) / (88 * 52));
+      const maxW = Math.max(44, Math.min(104, 78 * Math.min(1.35, Math.max(0.75, baseScale))));
+      const maxH = Math.max(30, Math.min(78, 54 * Math.min(1.35, Math.max(0.75, baseScale))));
+      let pw = maxW;
+      let ph = Math.round(maxW * ratio);
+      if (ph > maxH) {
+        ph = maxH;
+        pw = Math.round(maxH / ratio);
+      }
+
+      previewDesk.style.width = Math.max(36, Math.round(pw)) + 'px';
+      previewDesk.style.height = Math.max(22, Math.round(ph)) + 'px';
+      previewDesk.style.fontSize = Math.max(9, Math.min(14, Math.round(ph * 0.34))) + 'px';
+      previewDesk.style.transform = `rotate(${a}deg)`;
+      previewDesk.style.backgroundColor = colorInput.value || '#e8dec8';
+      previewLabel.textContent = nameInput.value.trim();
+
+      if (imgUrl) {
+        previewDesk.classList.add('has-image');
+        previewImg.hidden = false;
+        previewImg.src = imgUrl;
+      } else {
+        previewDesk.classList.remove('has-image');
+        previewImg.hidden = true;
+        previewImg.removeAttribute('src');
+      }
+      clearItemImageBtn.disabled = !draftImageDataUrl;
+      sizeUpBtn.disabled = draftW >= MAX_DESK_W && draftH >= MAX_DESK_H;
+      sizeDownBtn.disabled = draftW <= MIN_DESK_W && draftH <= MIN_DESK_H;
+    }
+
+    function applyItemScale(factor) {
+      const cx = item.x + item.w / 2;
+      const cy = item.y + item.h / 2;
+      draftW = Math.max(MIN_DESK_W, Math.min(MAX_DESK_W, Math.round(draftW * factor)));
+      draftH = Math.max(MIN_DESK_H, Math.min(MAX_DESK_H, Math.round(draftH * factor)));
+      updatePreview();
+      if (options.instantSave) {
+        item.w = draftW;
+        item.h = draftH;
+        item.x = cx - item.w / 2;
+        item.y = cy - item.h / 2;
+        clampItemToStage(item, { allowOverflow: true });
+        syncMultiBoxFromSelection();
+        saveToLocal();
+        render();
+      }
+    }
+
+    updatePreview();
+
+    sizeUpBtn.addEventListener('click', () => {
+      applyItemScale(1.12);
+      showToast('座席を拡大しました');
+    });
+
+    sizeDownBtn.addEventListener('click', () => {
+      applyItemScale(0.89);
+      showToast('座席を縮小しました');
+    });
+
     function applyAngleDelta(delta) {
       const next = normalizeAngle((Number(angleInput.value) || 0) + delta);
       angleInput.value = next;
       angleValue.textContent = `${next}°`;
+      updatePreview();
       if (options.instantSave) {
         item.angle = next;
         saveToLocal();
@@ -335,6 +473,7 @@
       btn.addEventListener('click', () => {
         colorInput.value = btn.dataset.color;
         if (options.onColorChange) options.onColorChange(btn.dataset.color);
+        updatePreview();
         if (options.instantSave) {
           item.color = btn.dataset.color;
           saveToLocal();
@@ -345,6 +484,7 @@
 
     colorInput.addEventListener('input', () => {
       if (options.onColorChange) options.onColorChange(colorInput.value);
+      updatePreview();
       if (options.instantSave) {
         item.color = colorInput.value;
         saveToLocal();
@@ -355,6 +495,7 @@
     angleInput.addEventListener('input', () => {
       const a = normalizeAngle(Number(angleInput.value) || 0);
       angleValue.textContent = `${a}°`;
+      updatePreview();
       if (options.instantSave) {
         item.angle = a;
         saveToLocal();
@@ -363,6 +504,7 @@
     });
 
     nameInput.addEventListener('input', () => {
+      updatePreview();
       if (options.instantSave) {
         item.name = nameInput.value.trim();
         saveToLocal();
@@ -378,9 +520,39 @@
       }
     });
 
-    rotate45Btn.addEventListener('click', () => {
-      applyAngleDelta(45);
-      showToast('45°回転しました');
+    pickImageBtn.addEventListener('click', () => itemImageInput.click());
+    itemImageInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        draftImageDataUrl = String(reader.result || '');
+        if (state.displayMode === 'desk') {
+          state.displayMode = 'image';
+          syncDisplayToggleUI();
+        }
+        updatePreview();
+        if (options.instantSave) {
+          item.imageDataUrl = draftImageDataUrl;
+          saveToLocal();
+          render();
+        }
+        showToast('この座席の画像を設定しました');
+      };
+      reader.readAsDataURL(file);
+      itemImageInput.value = '';
+    });
+
+    clearItemImageBtn.addEventListener('click', () => {
+      if (!draftImageDataUrl) return;
+      draftImageDataUrl = '';
+      updatePreview();
+      if (options.instantSave) {
+        item.imageDataUrl = '';
+        saveToLocal();
+        render();
+      }
+      showToast('個別画像を解除しました');
     });
 
     deleteBtn.addEventListener('click', () => {
@@ -393,11 +565,19 @@
         if (options.onClose) options.onClose();
       });
       saveBtn.addEventListener('click', () => {
+        const cx = item.x + item.w / 2;
+        const cy = item.y + item.h / 2;
         item.name = nameInput.value.trim();
         item.memo = memoInput.value;
         item.color = colorInput.value;
         item.angle = normalizeAngle(Number(angleInput.value) || 0);
-        clampItemToStage(item);
+        item.imageDataUrl = draftImageDataUrl;
+        item.w = draftW;
+        item.h = draftH;
+        item.x = cx - item.w / 2;
+        item.y = cy - item.h / 2;
+        clampItemToStage(item, { allowOverflow: true });
+        syncMultiBoxFromSelection();
         saveToLocal();
         render();
         renderInspector();
@@ -485,12 +665,14 @@
   }
 
   function render() {
+    syncStageCanvasSize();
     desksLayer.innerHTML = '';
     state.items.forEach((item) => {
-      clampItemToStage(item);
+      clampItemToStage(item, { allowOverflow: true });
+      const itemImgUrl = getItemImage(item);
       const el = document.createElement('div');
       el.className = 'desk-item';
-      if (state.deskImageDataUrl) el.classList.add('has-image');
+      if (itemImgUrl) el.classList.add('has-image');
       if (item.id === state.selectedId) el.classList.add('selected');
       if (state.multiSelect && state.selectedIds.includes(item.id)) {
         el.classList.add('multi-selected');
@@ -504,10 +686,10 @@
       el.style.fontSize = Math.max(11, Math.min(17, Math.round(item.h * 0.34))) + 'px';
       el.style.transform = `rotate(${item.angle || 0}deg)`;
 
-      if (state.deskImageDataUrl) {
+      if (itemImgUrl) {
         const img = document.createElement('img');
         img.className = 'desk-bg-img';
-        img.src = state.deskImageDataUrl;
+        img.src = itemImgUrl;
         img.alt = '';
         img.draggable = false;
         el.appendChild(img);
@@ -547,7 +729,6 @@
   }
 
   function attachItemEvents(el, item, handle, angleBadge) {
-    // 回転つまみドラッグ
     handle.addEventListener('pointerdown', (e) => {
       if (state.mode !== 'sort' || state.multiSelect) return;
       e.stopPropagation();
@@ -587,7 +768,6 @@
       handle.addEventListener('pointercancel', onUp);
     });
 
-    // 座席タップ／ドラッグ移動
     el.addEventListener('pointerdown', (e) => {
       if (e.target === handle) return;
       e.stopPropagation();
@@ -637,7 +817,7 @@
         if (Math.hypot(dx, dy) > 4) moved = true;
         item.x = origX + dx;
         item.y = origY + dy;
-        clampItemToStage(item);
+        clampItemToStage(item, { allowOverflow: true });
         el.style.left = item.x + 'px';
         el.style.top = item.y + 'px';
       };
@@ -650,6 +830,7 @@
         el.classList.remove('dragging');
         if (moved) {
           saveToLocal();
+          syncStageCanvasSize();
         }
       };
 
@@ -696,7 +877,7 @@
         if (!t) return;
         t.x = o.x + dx;
         t.y = o.y + dy;
-        clampItemToStage(t);
+        clampItemToStage(t, { allowOverflow: true });
       });
       render();
     };
@@ -714,7 +895,7 @@
     multiBoxEl.addEventListener('pointercancel', onUp);
   });
 
-  // 複数選択枠の回転（対角線上に等間隔整列＋向き揃え）
+  // 複数選択枠の回転
   multiRotateHandle.addEventListener('pointerdown', (e) => {
     if (!state.multiSelect || !state.multiBox.active) return;
     e.stopPropagation();
@@ -754,7 +935,7 @@
     multiRotateHandle.addEventListener('pointercancel', onUp);
   });
 
-  // 複数選択枠のリサイズ：辺の長さ 0 を許容し、左上→右下の対角線（または直線）上に等間隔整列＋向き揃え
+  // 複数選択枠のリサイズ（辺の長さ 0 許容・均等割り付け）
   document.querySelectorAll('.multi-resize-handle').forEach((handle) => {
     handle.addEventListener('pointerdown', (e) => {
       if (!state.multiSelect || !state.multiBox.active) return;
@@ -812,7 +993,7 @@
     });
   });
 
-  // 全座席の画像読込・解除
+  // 全座席の画像読込・解除（一括反映）
   const deskImageInput = document.getElementById('deskImageInput');
   document.getElementById('loadImageBtn').addEventListener('click', () => deskImageInput.click());
   deskImageInput.addEventListener('change', (e) => {
@@ -821,8 +1002,14 @@
     const reader = new FileReader();
     reader.onload = () => {
       state.deskImageDataUrl = String(reader.result || '');
+      state.items.forEach((it) => { it.imageDataUrl = ''; });
+      if (state.displayMode === 'desk') {
+        state.displayMode = 'image';
+        syncDisplayToggleUI();
+      }
       saveToLocal();
       render();
+      renderInspector();
       showToast('全座席を画像に置き換えました');
     };
     reader.readAsDataURL(file);
@@ -830,15 +1017,22 @@
   });
 
   document.getElementById('clearImageBtn').addEventListener('click', () => {
-    if (!state.deskImageDataUrl) {
+    const hasAnyItemImg = state.items.some((it) => Boolean(it.imageDataUrl));
+    if (!state.deskImageDataUrl && !hasAnyItemImg) {
       showToast('画像は設定されていません');
       return;
     }
     state.deskImageDataUrl = '';
+    state.items.forEach((it) => { it.imageDataUrl = ''; });
     saveToLocal();
     render();
+    renderInspector();
     showToast('座席画像を解除しました');
   });
+
+  // ヘッダー「画像 / 机」トグル
+  displayImageBtn.addEventListener('click', () => setDisplayMode('image'));
+  displayDeskBtn.addEventListener('click', () => setDisplayMode('desk'));
 
   // ボトムメニュー操作
   multiSelectBtn.addEventListener('click', toggleMultiSelect);
@@ -858,7 +1052,7 @@
       const f = fresh[idx];
       if (!f) {
         const fallback = { ...old, x: 16, y: 16 };
-        clampItemToStage(fallback);
+        clampItemToStage(fallback, { allowOverflow: false });
         return fallback;
       }
       return { ...old, x: f.x, y: f.y, w: f.w, h: f.h, angle: 0 };
@@ -879,13 +1073,14 @@
       name: String(nextNum),
       memo: '',
       color: baseItem.color || '#e8dec8',
+      imageDataUrl: '',
       x: Math.round(sw / 2 - baseItem.w / 2),
       y: Math.round(sh / 2 - baseItem.h / 2),
       w: baseItem.w,
       h: baseItem.h,
       angle: 0
     };
-    clampItemToStage(item);
+    clampItemToStage(item, { allowOverflow: true });
     state.items.push(item);
     state.selectedId = item.id;
     saveToLocal();
@@ -913,11 +1108,12 @@
       item.h = Math.max(MIN_DESK_H, Math.min(MAX_DESK_H, Math.round(item.h * factor)));
       item.x = cx - item.w / 2;
       item.y = cy - item.h / 2;
-      clampItemToStage(item);
+      clampItemToStage(item, { allowOverflow: true });
     });
     syncMultiBoxFromSelection();
     saveToLocal();
     render();
+    renderInspector();
   }
 
   document.getElementById('scaleUpBtn').addEventListener('click', () => {
@@ -930,22 +1126,65 @@
     showToast('全座席を縮小しました');
   });
 
-  // JSON保存・読込
-  document.getElementById('saveJsonBtn').addEventListener('click', () => {
+  // JSON保存モーダル＆読込（ヘッダー配置）
+  function sanitizeJsonFilename(raw) {
+    const trimmed = String(raw || '').trim()
+      .replace(/[\\/:*?"<>|]/g, '_')
+      .replace(/\.json$/i, '');
+    return (trimmed || 'zasekihyou') + '.json';
+  }
+
+  function openSaveJsonModal() {
+    jsonFilenameInput.value = 'zasekihyou';
+    saveJsonModal.classList.add('open');
+    requestAnimationFrame(() => {
+      jsonFilenameInput.focus();
+      jsonFilenameInput.select();
+    });
+  }
+
+  function closeSaveJsonModal() {
+    saveJsonModal.classList.remove('open');
+  }
+
+  function executeSaveJson(filename) {
     const payload = {
       app: 'zasekihyou',
-      version: 4,
+      version: 5,
       savedAt: new Date().toISOString(),
+      displayMode: state.displayMode,
+      deskImageDataUrl: state.deskImageDataUrl,
       items: state.items
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'zasekihyou.json';
+    a.download = sanitizeJsonFilename(filename);
     a.click();
     URL.revokeObjectURL(url);
-    showToast('JSONを保存しました');
+    showToast(`${a.download} を保存しました`);
+  }
+
+  document.getElementById('saveJsonBtn').addEventListener('click', openSaveJsonModal);
+  saveJsonCancelBtn.addEventListener('click', closeSaveJsonModal);
+  saveJsonConfirmBtn.addEventListener('click', () => {
+    const name = jsonFilenameInput.value;
+    closeSaveJsonModal();
+    executeSaveJson(name);
+  });
+
+  jsonFilenameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveJsonConfirmBtn.click();
+    } else if (e.key === 'Escape') {
+      closeSaveJsonModal();
+    }
+  });
+
+  saveJsonModal.addEventListener('click', (e) => {
+    if (e.target === saveJsonModal) closeSaveJsonModal();
   });
 
   const jsonFileInput = document.getElementById('jsonFileInput');
@@ -957,8 +1196,17 @@
       const data = JSON.parse(await file.text());
       const list = (Array.isArray(data) ? data : data.items).filter((i) => i && i.type !== 'podium');
       if (!list.length) throw new Error('invalid');
+      if (!Array.isArray(data)) {
+        if (typeof data.deskImageDataUrl === 'string') {
+          state.deskImageDataUrl = data.deskImageDataUrl;
+        }
+        if (['image', 'desk'].includes(data.displayMode)) {
+          state.displayMode = data.displayMode;
+          syncDisplayToggleUI();
+        }
+      }
       state.items = list;
-      state.items.forEach(clampItemToStage);
+      state.items.forEach((it) => clampItemToStage(it, { allowOverflow: true }));
       state.selectedId = state.items[0].id;
       state.selectedIds = [];
       state.multiBox.active = false;
@@ -992,10 +1240,6 @@
   });
 
   window.addEventListener('resize', () => {
-    if (!isDesktop()) {
-      state.items.forEach(clampItemToStage);
-    }
-    syncMultiBoxFromSelection();
     render();
   });
 
@@ -1004,6 +1248,7 @@
     state.items = createGridLayout(STUDENT_COUNT);
   }
   state.selectedId = state.items[0] ? state.items[0].id : null;
+  syncDisplayToggleUI();
   setMode(state.mode);
   render();
   renderInspector();
