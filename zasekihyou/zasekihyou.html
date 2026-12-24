@@ -9,16 +9,18 @@
 <body class="mode-view">
 <div class="app">
   <header class="topbar">
-    <div class="topbar-left">
-      <strong>zasekihyou</strong>
-      <span class="mode-badge" id="modeBadge">閲覧モード</span>
-      <span class="selection-count" id="selectionCount" hidden>0件選択中</span>
-    </div>
-    <div class="topbar-actions">
+    <div class="topbar-row topbar-row-main">
+      <div class="topbar-left">
+        <strong class="app-title">zasekihyou</strong>
+        <span class="mode-badge" id="modeBadge">閲覧モード</span>
+        <span class="selection-count" id="selectionCount" hidden>0件選択中</span>
+      </div>
       <div class="display-toggle" role="group" aria-label="座席表示切替">
         <button class="toggle-btn active" id="displayImageBtn" type="button">画像</button>
         <button class="toggle-btn" id="displayDeskBtn" type="button">机</button>
       </div>
+    </div>
+    <div class="topbar-row topbar-row-actions">
       <button class="mini-btn" id="saveJsonBtn" type="button">JSON保存</button>
       <button class="mini-btn" id="loadJsonBtn" type="button">JSON読込</button>
       <button class="mini-btn" id="resetDefaultBtn" type="button" title="初期配置（29席）に戻す">初期化</button>
@@ -48,16 +50,15 @@
       </main>
 
       <nav class="bottom-bar" aria-label="操作メニュー">
-        <div class="bottom-bar-row">
-          <button class="cmd-btn" id="modeSortBtn" type="button">並び替え</button>
-          <button class="cmd-btn" id="modeEditBtn" type="button">編集</button>
+        <div class="bottom-bar-row bottom-bar-row-top">
           <button class="cmd-btn active" id="modeViewBtn" type="button">閲覧</button>
+          <button class="cmd-btn" id="modeEditBtn" type="button">編集</button>
+          <button class="cmd-btn" id="modeSortBtn" type="button">並び替え</button>
           <button class="cmd-btn" id="multiSelectBtn" type="button">複数選択</button>
-          <button class="cmd-btn" id="alignHorizontalBtn" type="button">整列（横）</button>
-          <button class="cmd-btn" id="alignVerticalBtn" type="button">整列（縦）</button>
+          <button class="cmd-btn" id="addDeskBtn" type="button">+追加</button>
         </div>
-        <div class="bottom-bar-row">
-          <button class="cmd-btn" id="addDeskBtn" type="button">+ 座席追加</button>
+        <div class="bottom-bar-row bottom-bar-row-sub">
+          <button class="cmd-btn" id="alignBtn" type="button">整列</button>
           <button class="cmd-btn" id="rotateAll90Btn" type="button">全席90°</button>
           <button class="cmd-btn" id="scaleUpBtn" type="button">全席拡大</button>
           <button class="cmd-btn" id="scaleDownBtn" type="button">全席縮小</button>
@@ -156,7 +157,7 @@
 <!-- 一斉整列 確認モーダル -->
 <div class="modal-backdrop" id="alignModal">
   <div class="modal-card">
-    <h2 class="modal-title" id="alignModalTitle">座席の整列（横）</h2>
+    <h2 class="modal-title" id="alignModalTitle">座席の整列</h2>
     <p class="confirm-text" id="alignModalText">全部の座席をいっせいに整列します</p>
     <div class="modal-footer">
       <button type="button" class="btn-secondary" id="alignCancelBtn">キャンセル</button>
