@@ -363,6 +363,60 @@
     renderInspector();
   }
 
+  // 選択中の座席を「見た目の位置（対角線方向への射影順）」でソートして返す
+  function sortItemsByVisualOrder(items, box = state.multiBox) {
+    const list = items.slice();
+    if (list.length <= 1) return list;
+
+    const angle = normalizeAngle(box.angle || 0);
+    const rad = (angle * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+
+    const hw = Math.max(0, box.w) / 2;
+    const hh = Math.max(0, box.h) / 2;
+    const cx = box.x + hw;
+    const cy = box.y + hh;
+
+    // 対角線ベクトル（左上 → 右下）
+    const p0x = cx + (-hw) * cos - (-hh) * sin;
+    const p0y = cy + (-hw) * sin + (-hh) * cos;
+    const p1x = cx + hw * cos - hh * sin;
+    const p1y = cy + hw * sin + hh * cos;
+
+    let vx = p1x - p0x;
+    let vy = p1y - p0y;
+    const len = Math.hypot(vx, vy);
+
+    // 枠が点に近い場合は水平方向（X軸）→垂直方向（Y軸）の順で比較
+    if (len < 1) {
+      return list.sort((a, b) => {
+        const ay = a.y + a.h / 2;
+        const by = b.y + b.h / 2;
+        const ax = a.x + a.w / 2;
+        const bx = b.x + b.w / 2;
+        if (Math.abs(ax - bx) > 1) return ax - bx;
+        return ay - by;
+      });
+    }
+
+    vx /= len;
+    vy /= len;
+
+    return list.sort((a, b) => {
+      const acx = a.x + a.w / 2;
+      const acy = a.y + a.h / 2;
+      const bcx = b.x + b.w / 2;
+      const bcy = b.y + b.h / 2;
+
+      const projA = (acx - p0x) * vx + (acy - p0y) * vy;
+      const projB = (bcx - p0x) * vx + (bcy - p0y) * vy;
+      if (Math.abs(projA - projB) > 0.5) return projA - projB;
+      if (Math.abs(acy - bcy) > 0.5) return acy - bcy;
+      return acx - bcx;
+    });
+  }
+
   function syncMultiBoxFromSelection() {
     const selectedItems = state.items.filter((i) => state.selectedIds.includes(i.id));
     if (selectedItems.length < 2) {
@@ -376,23 +430,30 @@
       maxX = Math.max(maxX, item.x + item.w);
       maxY = Math.max(maxY, item.y + item.h);
     });
-    const firstId = state.selectedIds[0];
-    const firstItem = state.items.find((i) => i.id === firstId);
+    // 基準角度は、最も左上にある座席の角度を採用
+    const visualFirst = selectedItems.slice().sort((a, b) => (a.y - b.y) || (a.x - b.x))[0];
     state.multiBox = {
       active: true,
       x: minX,
       y: minY,
       w: Math.max(0, maxX - minX),
       h: Math.max(0, maxY - minY),
-      angle: normalizeAngle(firstItem ? (firstItem.angle || 0) : 0)
+      angle: normalizeAngle(visualFirst ? (visualFirst.angle || 0) : 0)
     };
   }
 
-  function alignSelectedAlongDiagonal() {
+  function alignSelectedAlongDiagonal(orderedIds = null) {
     const mb = state.multiBox;
-    const orderedTargets = state.selectedIds
-      .map((id) => state.items.find((i) => i.id === id))
-      .filter(Boolean);
+    let orderedTargets;
+    if (Array.isArray(orderedIds) && orderedIds.length >= 2) {
+      orderedTargets = orderedIds
+        .map((id) => state.items.find((i) => i.id === id))
+        .filter(Boolean);
+    } else {
+      const selectedItems = state.items.filter((i) => state.selectedIds.includes(i.id));
+      orderedTargets = sortItemsByVisualOrder(selectedItems, mb);
+    }
+
     const n = orderedTargets.length;
     if (!mb.active || n < 2) return;
 
@@ -1170,6 +1231,10 @@
     const startPtr = Math.atan2(startPt.y - cy, startPt.x - cx) * (180 / Math.PI);
     const startAngle = mb.angle || 0;
 
+    // 回転開始時の見た目の順番を固定
+    const selectedItems = state.items.filter((i) => state.selectedIds.includes(i.id));
+    const fixedOrderIds = sortItemsByVisualOrder(selectedItems, mb).map((i) => i.id);
+
     const onMove = (ev) => {
       if (ev.pointerId !== pointerId || activePointers.size >= 2) return;
       const curPt = clientToStage(ev.clientX, ev.clientY);
@@ -1177,7 +1242,7 @@
       const delta = curPtr - startPtr;
 
       mb.angle = normalizeAngle(startAngle + delta);
-      alignSelectedAlongDiagonal();
+      alignSelectedAlongDiagonal(fixedOrderIds);
       render();
     };
 
@@ -1209,6 +1274,10 @@
       const startPt = clientToStage(e.clientX, e.clientY);
       const origBox = { ...state.multiBox };
 
+      // リサイズ開始時の見た目の順番を固定
+      const selectedItems = state.items.filter((i) => state.selectedIds.includes(i.id));
+      const fixedOrderIds = sortItemsByVisualOrder(selectedItems, origBox).map((i) => i.id);
+
       const onMove = (ev) => {
         if (ev.pointerId !== pointerId || activePointers.size >= 2) return;
         const curPt = clientToStage(ev.clientX, ev.clientY);
@@ -1234,7 +1303,7 @@
         state.multiBox.w = nw;
         state.multiBox.h = nh;
 
-        alignSelectedAlongDiagonal();
+        alignSelectedAlongDiagonal(fixedOrderIds);
         render();
       };
 
