@@ -7,6 +7,7 @@
   const MAX_DESK_H = 115;
   const MIN_VIEW_ZOOM = 0.5;
   const MAX_VIEW_ZOOM = 3.0;
+  const ZERO_EDGE_THRESHOLD = 2;
 
   const state = {
     mode: 'view', // 'sort' | 'edit' | 'view'
@@ -84,17 +85,12 @@
     return a;
   }
 
-  // 座席角度の平均を算出（±180°折り返しを考慮した絶対値平均）
   function computeAverageAngleMagnitude(items) {
     if (!Array.isArray(items) || items.length === 0) return 0;
-    const sum = items.reduce((acc, item) => {
-      const a = Math.abs(normalizeAngle(item.angle || 0));
-      return acc + a;
-    }, 0);
+    const sum = items.reduce((acc, item) => acc + Math.abs(normalizeAngle(item.angle || 0)), 0);
     return sum / items.length;
   }
 
-  // 回転後の外接矩形（AABB）サイズ
   function getRotatedBounds(w, h, angleDeg) {
     const rad = (normalizeAngle(angleDeg) * Math.PI) / 180;
     const cos = Math.abs(Math.cos(rad));
@@ -259,7 +255,6 @@
     const cols = Math.max(1, Math.min(items.length, Math.floor((usableW + minGap) / (maxBw + minGap))));
     const rows = Math.max(1, Math.ceil(items.length / cols));
 
-    // 縦横で同じ gap を採用（余白の偏りをなくす）
     let uniformGap = minGap;
     if (cols > 1 || rows > 1) {
       const freeW = cols > 1 ? (usableW - cols * maxBw) / (cols - 1) : maxGap;
@@ -367,60 +362,6 @@
     renderInspector();
   }
 
-  // 選択中の座席を「見た目の位置（対角線方向への射影順）」でソートして返す
-  function sortItemsByVisualOrder(items, box = state.multiBox) {
-    const list = items.slice();
-    if (list.length <= 1) return list;
-
-    const angle = normalizeAngle(box.angle || 0);
-    const rad = (angle * Math.PI) / 180;
-    const cos = Math.cos(rad);
-    const sin = Math.sin(rad);
-
-    const hw = Math.max(0, box.w) / 2;
-    const hh = Math.max(0, box.h) / 2;
-    const cx = box.x + hw;
-    const cy = box.y + hh;
-
-    // 対角線ベクトル（左上 → 右下）
-    const p0x = cx + (-hw) * cos - (-hh) * sin;
-    const p0y = cy + (-hw) * sin + (-hh) * cos;
-    const p1x = cx + hw * cos - hh * sin;
-    const p1y = cy + hw * sin + hh * cos;
-
-    let vx = p1x - p0x;
-    let vy = p1y - p0y;
-    const len = Math.hypot(vx, vy);
-
-    // 枠が点に近い場合は水平方向（X軸）→垂直方向（Y軸）の順で比較
-    if (len < 1) {
-      return list.sort((a, b) => {
-        const ay = a.y + a.h / 2;
-        const by = b.y + b.h / 2;
-        const ax = a.x + a.w / 2;
-        const bx = b.x + b.w / 2;
-        if (Math.abs(ax - bx) > 1) return ax - bx;
-        return ay - by;
-      });
-    }
-
-    vx /= len;
-    vy /= len;
-
-    return list.sort((a, b) => {
-      const acx = a.x + a.w / 2;
-      const acy = a.y + a.h / 2;
-      const bcx = b.x + b.w / 2;
-      const bcy = b.y + b.h / 2;
-
-      const projA = (acx - p0x) * vx + (acy - p0y) * vy;
-      const projB = (bcx - p0x) * vx + (bcy - p0y) * vy;
-      if (Math.abs(projA - projB) > 0.5) return projA - projB;
-      if (Math.abs(acy - bcy) > 0.5) return acy - bcy;
-      return acx - bcx;
-    });
-  }
-
   function syncMultiBoxFromSelection() {
     const selectedItems = state.items.filter((i) => state.selectedIds.includes(i.id));
     if (selectedItems.length < 2) {
@@ -434,7 +375,6 @@
       maxX = Math.max(maxX, item.x + item.w);
       maxY = Math.max(maxY, item.y + item.h);
     });
-    // 基準角度は、最も左上にある座席の角度を採用
     const visualFirst = selectedItems.slice().sort((a, b) => (a.y - b.y) || (a.x - b.x))[0];
     state.multiBox = {
       active: true,
@@ -446,48 +386,99 @@
     };
   }
 
-  function alignSelectedAlongDiagonal(orderedIds = null) {
+  // 複数選択枠の変形に合わせて座席を配置
+  // ・縦(h)が0 → 横一列に等間隔
+  // ・横(w)が0 → 縦一列に等間隔
+  // ・それ以外 → 斜め対角線には乗せず、枠の中心を基準に相対位置・回転・拡縮を維持
+  function applyMultiBoxTransformToItems(origBox, origItems, orderedIds = null, deltaAngle = 0) {
     const mb = state.multiBox;
-    let orderedTargets;
-    if (Array.isArray(orderedIds) && orderedIds.length >= 2) {
-      orderedTargets = orderedIds
-        .map((id) => state.items.find((i) => i.id === id))
-        .filter(Boolean);
-    } else {
-      const selectedItems = state.items.filter((i) => state.selectedIds.includes(i.id));
-      orderedTargets = sortItemsByVisualOrder(selectedItems, mb);
+    if (!mb.active || !Array.isArray(origItems) || origItems.length < 2) return;
+
+    const isHeightZero = mb.h <= ZERO_EDGE_THRESHOLD;
+    const isWidthZero = mb.w <= ZERO_EDGE_THRESHOLD;
+
+    const byId = new Map(origItems.map((o) => [o.id, o]));
+    const orderedOrig = Array.isArray(orderedIds) && orderedIds.length === origItems.length
+      ? orderedIds.map((id) => byId.get(id)).filter(Boolean)
+      : origItems.slice();
+
+    const n = orderedOrig.length;
+
+    if (isHeightZero && !isWidthZero) {
+      // 縦0 → 横方向にまっすぐ等間隔
+      const sorted = orderedOrig.slice().sort((a, b) => (a.cx - b.cx) || (a.cy - b.cy));
+      const centerY = mb.y + mb.h / 2;
+      const startX = mb.x;
+      const spanW = Math.max(0, mb.w);
+      sorted.forEach((o, idx) => {
+        const target = state.items.find((i) => i.id === o.id);
+        if (!target) return;
+        const ratio = n > 1 ? idx / (n - 1) : 0.5;
+        const cx = n > 1 ? startX + spanW * ratio : startX + spanW / 2;
+        target.x = Math.round(cx - target.w / 2);
+        target.y = Math.round(centerY - target.h / 2);
+        target.angle = normalizeAngle(o.angle + deltaAngle);
+        clampItemToStage(target, { allowOverflow: true });
+      });
+      return;
     }
 
-    const n = orderedTargets.length;
-    if (!mb.active || n < 2) return;
+    if (isWidthZero && !isHeightZero) {
+      // 横0 → 縦方向にまっすぐ等間隔
+      const sorted = orderedOrig.slice().sort((a, b) => (a.cy - b.cy) || (a.cx - b.cx));
+      const centerX = mb.x + mb.w / 2;
+      const startY = mb.y;
+      const spanH = Math.max(0, mb.h);
+      sorted.forEach((o, idx) => {
+        const target = state.items.find((i) => i.id === o.id);
+        if (!target) return;
+        const ratio = n > 1 ? idx / (n - 1) : 0.5;
+        const cy = n > 1 ? startY + spanH * ratio : startY + spanH / 2;
+        target.x = Math.round(centerX - target.w / 2);
+        target.y = Math.round(cy - target.h / 2);
+        target.angle = normalizeAngle(o.angle + deltaAngle);
+        clampItemToStage(target, { allowOverflow: true });
+      });
+      return;
+    }
 
-    const angle = normalizeAngle(mb.angle || 0);
-    const rad = (angle * Math.PI) / 180;
+    if (isWidthZero && isHeightZero) {
+      const centerX = mb.x + mb.w / 2;
+      const centerY = mb.y + mb.h / 2;
+      orderedOrig.forEach((o) => {
+        const target = state.items.find((i) => i.id === o.id);
+        if (!target) return;
+        target.x = Math.round(centerX - target.w / 2);
+        target.y = Math.round(centerY - target.h / 2);
+        target.angle = normalizeAngle(o.angle + deltaAngle);
+        clampItemToStage(target, { allowOverflow: true });
+      });
+      return;
+    }
+
+    // 通常時：斜め線には乗せず、枠の中心を基準に相対位置＆回転を反映
+    const origCx = origBox.x + origBox.w / 2;
+    const origCy = origBox.y + origBox.h / 2;
+    const newCx = mb.x + mb.w / 2;
+    const newCy = mb.y + mb.h / 2;
+    const scaleX = origBox.w > 1 ? mb.w / origBox.w : 1;
+    const scaleY = origBox.h > 1 ? mb.h / origBox.h : 1;
+
+    const rad = (deltaAngle * Math.PI) / 180;
     const cos = Math.cos(rad);
     const sin = Math.sin(rad);
 
-    const cx = mb.x + mb.w / 2;
-    const cy = mb.y + mb.h / 2;
-
-    const hw = Math.max(0, mb.w) / 2;
-    const hh = Math.max(0, mb.h) / 2;
-    const p0x = cx + (-hw) * cos - (-hh) * sin;
-    const p0y = cy + (-hw) * sin + (-hh) * cos;
-    const p1x = cx + hw * cos - hh * sin;
-    const p1y = cy + hw * sin + hh * cos;
-
-    const dx = p1x - p0x;
-    const dy = p1y - p0y;
-
-    orderedTargets.forEach((item, idx) => {
-      const ratio = idx / (n - 1);
-      const targetCx = p0x + dx * ratio;
-      const targetCy = p0y + dy * ratio;
-
-      item.x = targetCx - item.w / 2;
-      item.y = targetCy - item.h / 2;
-      item.angle = angle;
-      clampItemToStage(item, { allowOverflow: true });
+    orderedOrig.forEach((o) => {
+      const target = state.items.find((i) => i.id === o.id);
+      if (!target) return;
+      const dx = (o.cx - origCx) * scaleX;
+      const dy = (o.cy - origCy) * scaleY;
+      const rdx = dx * cos - dy * sin;
+      const rdy = dx * sin + dy * cos;
+      target.x = Math.round(newCx + rdx - target.w / 2);
+      target.y = Math.round(newCy + rdy - target.h / 2);
+      target.angle = normalizeAngle(o.angle + deltaAngle);
+      clampItemToStage(target, { allowOverflow: true });
     });
   }
 
@@ -504,7 +495,7 @@
     multiBoxEl.style.top = mb.y + 'px';
     multiBoxEl.style.width = w + 'px';
     multiBoxEl.style.height = h + 'px';
-    multiBoxEl.style.borderStyle = (w === 0 || h === 0) ? 'solid' : 'dashed';
+    multiBoxEl.style.borderStyle = (w <= ZERO_EDGE_THRESHOLD || h <= ZERO_EDGE_THRESHOLD) ? 'solid' : 'dashed';
     multiBoxEl.style.transform = `rotate(${mb.angle}deg)`;
     multiAngleBadge.textContent = `${normalizeAngle(mb.angle)}°`;
   }
@@ -1219,7 +1210,7 @@
     multiBoxEl.addEventListener('pointercancel', onUp);
   });
 
-  // 複数選択枠の回転
+  // 複数選択枠の回転（枠の中心を軸に相対回転）
   multiRotateHandle.addEventListener('pointerdown', (e) => {
     if (!state.multiSelect || !state.multiBox.active) return;
     e.stopPropagation();
@@ -1229,24 +1220,30 @@
     multiRotateHandle.setPointerCapture?.(pointerId);
 
     const mb = state.multiBox;
-    const cx = mb.x + mb.w / 2;
-    const cy = mb.y + mb.h / 2;
+    const origBox = { ...mb };
+    const cx = origBox.x + origBox.w / 2;
+    const cy = origBox.y + origBox.h / 2;
     const startPt = clientToStage(e.clientX, e.clientY);
     const startPtr = Math.atan2(startPt.y - cy, startPt.x - cx) * (180 / Math.PI);
-    const startAngle = mb.angle || 0;
+    const startAngle = origBox.angle || 0;
 
-    // 回転開始時の見た目の順番を固定
-    const selectedItems = state.items.filter((i) => state.selectedIds.includes(i.id));
-    const fixedOrderIds = sortItemsByVisualOrder(selectedItems, mb).map((i) => i.id);
+    const origItems = state.items
+      .filter((i) => state.selectedIds.includes(i.id))
+      .map((t) => ({
+        id: t.id,
+        cx: t.x + t.w / 2,
+        cy: t.y + t.h / 2,
+        angle: normalizeAngle(t.angle || 0)
+      }));
 
     const onMove = (ev) => {
       if (ev.pointerId !== pointerId || activePointers.size >= 2) return;
       const curPt = clientToStage(ev.clientX, ev.clientY);
       const curPtr = Math.atan2(curPt.y - cy, curPt.x - cx) * (180 / Math.PI);
-      const delta = curPtr - startPtr;
+      const delta = normalizeAngle(curPtr - startPtr);
 
       mb.angle = normalizeAngle(startAngle + delta);
-      alignSelectedAlongDiagonal(fixedOrderIds);
+      applyMultiBoxTransformToItems(origBox, origItems, null, delta);
       render();
     };
 
@@ -1264,7 +1261,7 @@
     multiRotateHandle.addEventListener('pointercancel', onUp);
   });
 
-  // 複数選択枠のリサイズ
+  // 複数選択枠のリサイズ（縦0→横一列等間隔 / 横0→縦一列等間隔）
   document.querySelectorAll('.multi-resize-handle').forEach((handle) => {
     handle.addEventListener('pointerdown', (e) => {
       if (!state.multiSelect || !state.multiBox.active) return;
@@ -1278,9 +1275,14 @@
       const startPt = clientToStage(e.clientX, e.clientY);
       const origBox = { ...state.multiBox };
 
-      // リサイズ開始時の見た目の順番を固定
-      const selectedItems = state.items.filter((i) => state.selectedIds.includes(i.id));
-      const fixedOrderIds = sortItemsByVisualOrder(selectedItems, origBox).map((i) => i.id);
+      const origItems = state.items
+        .filter((i) => state.selectedIds.includes(i.id))
+        .map((t) => ({
+          id: t.id,
+          cx: t.x + t.w / 2,
+          cy: t.y + t.h / 2,
+          angle: normalizeAngle(t.angle || 0)
+        }));
 
       const onMove = (ev) => {
         if (ev.pointerId !== pointerId || activePointers.size >= 2) return;
@@ -1307,7 +1309,7 @@
         state.multiBox.w = nw;
         state.multiBox.h = nh;
 
-        alignSelectedAlongDiagonal(fixedOrderIds);
+        applyMultiBoxTransformToItems(origBox, origItems, null, 0);
         render();
       };
 
