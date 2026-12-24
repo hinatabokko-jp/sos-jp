@@ -243,41 +243,45 @@
     return items;
   }
 
-  // 重なりなし＆縦横均等スペースで整列
+  // 重なりなし＆縦横「完全同一」の等間隔グリッド整列（上下左右中央寄せ）
   function alignItemsUniformGrid(items, targetAngle) {
     if (!Array.isArray(items) || items.length === 0) return;
     const { w: sw, h: sh } = getStageBounds();
-    const padX = 18;
-    const padY = 18;
-    const baseGap = 14;
+    const outerPad = 18;
+    const minGap = 14;
+    const maxGap = 36;
 
     const boundsList = items.map((it) => getRotatedBounds(it.w, it.h, targetAngle));
     const maxBw = Math.max(...boundsList.map((b) => b.bw));
     const maxBh = Math.max(...boundsList.map((b) => b.bh));
 
-    const cellW = maxBw + baseGap;
-    const cellH = maxBh + baseGap;
-    const usableW = Math.max(cellW, sw - padX * 2);
-    const cols = Math.max(1, Math.min(items.length, Math.floor((usableW + baseGap) / cellW)));
+    const usableW = Math.max(maxBw, sw - outerPad * 2);
+    const cols = Math.max(1, Math.min(items.length, Math.floor((usableW + minGap) / (maxBw + minGap))));
     const rows = Math.max(1, Math.ceil(items.length / cols));
 
-    const gapX = cols > 1
-      ? Math.max(baseGap, Math.floor((Math.max(sw - padX * 2, cols * maxBw + (cols - 1) * baseGap) - cols * maxBw) / (cols - 1)))
-      : 0;
-    const gapY = rows > 1
-      ? Math.max(baseGap, Math.floor((Math.max(sh - padY * 2, rows * maxBh + (rows - 1) * baseGap) - rows * maxBh) / (rows - 1)))
-      : 0;
-    const spacing = Math.max(baseGap, Math.min(gapX || baseGap, gapY || baseGap));
+    // 縦横で同じ gap を採用（余白の偏りをなくす）
+    let uniformGap = minGap;
+    if (cols > 1 || rows > 1) {
+      const freeW = cols > 1 ? (usableW - cols * maxBw) / (cols - 1) : maxGap;
+      const usableH = Math.max(maxBh, sh - outerPad * 2);
+      const freeH = rows > 1 ? (usableH - rows * maxBh) / (rows - 1) : maxGap;
+      const candidate = Math.min(freeW, freeH);
+      uniformGap = Math.round(Math.max(minGap, Math.min(maxGap, candidate)));
+    }
 
-    const totalGridW = cols * maxBw + Math.max(0, cols - 1) * spacing;
-    const startX = Math.max(padX, Math.round((sw - totalGridW) / 2));
-    const startY = padY;
+    const stepX = maxBw + uniformGap;
+    const stepY = maxBh + uniformGap;
+    const totalGridW = cols * maxBw + Math.max(0, cols - 1) * uniformGap;
+    const totalGridH = rows * maxBh + Math.max(0, rows - 1) * uniformGap;
+
+    const startX = Math.max(outerPad, Math.round((sw - totalGridW) / 2));
+    const startY = Math.max(outerPad, Math.round((sh - totalGridH) / 2));
 
     items.forEach((item, idx) => {
       const r = Math.floor(idx / cols);
       const c = idx % cols;
-      const cellCenterX = startX + c * (maxBw + spacing) + maxBw / 2;
-      const cellCenterY = startY + r * (maxBh + spacing) + maxBh / 2;
+      const cellCenterX = startX + c * stepX + maxBw / 2;
+      const cellCenterY = startY + r * stepY + maxBh / 2;
 
       item.angle = targetAngle;
       item.x = Math.round(cellCenterX - item.w / 2);
