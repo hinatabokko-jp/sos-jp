@@ -11,7 +11,7 @@
   const state = {
     mode: 'view', // 'sort' | 'edit' | 'view'
     displayMode: 'image', // 'image' | 'desk'
-    alignDirection: 'horizontal', // 'horizontal' | 'vertical'
+    alignTargetAngle: 0, // 0 | 90
     multiSelect: false,
     selectedId: null,
     selectedIds: [],
@@ -78,10 +78,31 @@
   }
 
   function normalizeAngle(deg) {
-    let a = Math.round(deg) % 360;
+    let a = Math.round(Number(deg) || 0) % 360;
     if (a > 180) a -= 360;
     if (a < -180) a += 360;
     return a;
+  }
+
+  // 座席角度の平均を算出（±180°折り返しを考慮した絶対値平均）
+  function computeAverageAngleMagnitude(items) {
+    if (!Array.isArray(items) || items.length === 0) return 0;
+    const sum = items.reduce((acc, item) => {
+      const a = Math.abs(normalizeAngle(item.angle || 0));
+      return acc + a;
+    }, 0);
+    return sum / items.length;
+  }
+
+  // 回転後の外接矩形（AABB）サイズ
+  function getRotatedBounds(w, h, angleDeg) {
+    const rad = (normalizeAngle(angleDeg) * Math.PI) / 180;
+    const cos = Math.abs(Math.cos(rad));
+    const sin = Math.abs(Math.sin(rad));
+    return {
+      bw: w * cos + h * sin,
+      bh: w * sin + h * cos
+    };
   }
 
   function getItemImage(item) {
@@ -220,6 +241,48 @@
       items.push(item);
     }
     return items;
+  }
+
+  // 重なりなし＆縦横均等スペースで整列
+  function alignItemsUniformGrid(items, targetAngle) {
+    if (!Array.isArray(items) || items.length === 0) return;
+    const { w: sw, h: sh } = getStageBounds();
+    const padX = 18;
+    const padY = 18;
+    const baseGap = 14;
+
+    const boundsList = items.map((it) => getRotatedBounds(it.w, it.h, targetAngle));
+    const maxBw = Math.max(...boundsList.map((b) => b.bw));
+    const maxBh = Math.max(...boundsList.map((b) => b.bh));
+
+    const cellW = maxBw + baseGap;
+    const cellH = maxBh + baseGap;
+    const usableW = Math.max(cellW, sw - padX * 2);
+    const cols = Math.max(1, Math.min(items.length, Math.floor((usableW + baseGap) / cellW)));
+    const rows = Math.max(1, Math.ceil(items.length / cols));
+
+    const gapX = cols > 1
+      ? Math.max(baseGap, Math.floor((Math.max(sw - padX * 2, cols * maxBw + (cols - 1) * baseGap) - cols * maxBw) / (cols - 1)))
+      : 0;
+    const gapY = rows > 1
+      ? Math.max(baseGap, Math.floor((Math.max(sh - padY * 2, rows * maxBh + (rows - 1) * baseGap) - rows * maxBh) / (rows - 1)))
+      : 0;
+    const spacing = Math.max(baseGap, Math.min(gapX || baseGap, gapY || baseGap));
+
+    const totalGridW = cols * maxBw + Math.max(0, cols - 1) * spacing;
+    const startX = Math.max(padX, Math.round((sw - totalGridW) / 2));
+    const startY = padY;
+
+    items.forEach((item, idx) => {
+      const r = Math.floor(idx / cols);
+      const c = idx % cols;
+      const cellCenterX = startX + c * (maxBw + spacing) + maxBw / 2;
+      const cellCenterY = startY + r * (maxBh + spacing) + maxBh / 2;
+
+      item.angle = targetAngle;
+      item.x = Math.round(cellCenterX - item.w / 2);
+      item.y = Math.round(cellCenterY - item.h / 2);
+    });
   }
 
   function saveToLocal() {
@@ -818,7 +881,6 @@
       beginPinchIfNeeded();
       return;
     }
-    // 余白でのドラッグは全モードでパン
     if (e.target === stageWrap || e.target === stage || e.target === stageTransform || e.target === desksLayer) {
       startStagePan(e.pointerId, e.clientX, e.clientY);
     }
@@ -876,7 +938,6 @@
   stageWrap.addEventListener('pointerup', onStagePointerEnd);
   stageWrap.addEventListener('pointercancel', onStagePointerEnd);
 
-  // PCホイールズーム（全モード共通）
   stageWrap.addEventListener('wheel', (e) => {
     if (!e.ctrlKey && !e.metaKey && !isDesktop()) return;
     e.preventDefault();
@@ -1134,7 +1195,7 @@
     multiRotateHandle.addEventListener('pointercancel', onUp);
   });
 
-  // 複数選択枠のリサイズ（辺の長さ 0 許容・均等割り付け）
+  // 複数選択枠のリサイズ
   document.querySelectorAll('.multi-resize-handle').forEach((handle) => {
     handle.addEventListener('pointerdown', (e) => {
       if (!state.multiSelect || !state.multiBox.active) return;
@@ -1199,20 +1260,19 @@
   // ボトムメニュー操作
   multiSelectBtn.addEventListener('click', toggleMultiSelect);
 
-  function openAlignModal(direction) {
-    state.alignDirection = direction;
-    if (direction === 'vertical') {
-      alignModalTitle.textContent = '座席の整列（縦）';
-      alignModalText.textContent = '全座席を90度回転させて、縦向きの角度で整列します';
-    } else {
-      alignModalTitle.textContent = '座席の整列（横）';
-      alignModalText.textContent = '全部の座席をいっせいに整列します';
-    }
+  function openAlignModal() {
+    const avgMag = computeAverageAngleMagnitude(state.items);
+    const targetAngle = avgMag >= 45 ? 90 : 0;
+    state.alignTargetAngle = targetAngle;
+
+    alignModalTitle.textContent = '座席の整列';
+    alignModalText.textContent = targetAngle === 90
+      ? `現在の角度平均が${Math.round(avgMag)}°（45°以上）のため、全座席を90°にして縦横均等に整列します。`
+      : `現在の角度平均が${Math.round(avgMag)}°（45°未満）のため、全座席を0°にして縦横均等に整列します。`;
     alignModal.classList.add('open');
   }
 
-  document.getElementById('alignHorizontalBtn').addEventListener('click', () => openAlignModal('horizontal'));
-  document.getElementById('alignVerticalBtn').addEventListener('click', () => openAlignModal('vertical'));
+  document.getElementById('alignBtn').addEventListener('click', openAlignModal);
 
   document.getElementById('alignCancelBtn').addEventListener('click', () => {
     alignModal.classList.remove('open');
@@ -1220,37 +1280,13 @@
 
   document.getElementById('alignConfirmBtn').addEventListener('click', () => {
     alignModal.classList.remove('open');
-    const isVertical = state.alignDirection === 'vertical';
-    const fresh = createGridLayout(state.items.length, isVertical ? 'vertical' : 'horizontal');
-
-    state.items = state.items.map((old, idx) => {
-      const f = fresh[idx];
-      if (!f) {
-        const fallback = {
-          ...old,
-          x: 16,
-          y: 16,
-          angle: isVertical ? normalizeAngle((old.angle || 0) + 90) : 0
-        };
-        clampItemToStage(fallback, { allowOverflow: false });
-        return fallback;
-      }
-      const nextAngle = isVertical ? normalizeAngle((old.angle || 0) + 90) : 0;
-      return {
-        ...old,
-        x: f.x,
-        y: f.y,
-        w: f.w,
-        h: f.h,
-        angle: nextAngle
-      };
-    });
-
+    const targetAngle = state.alignTargetAngle === 90 ? 90 : 0;
+    alignItemsUniformGrid(state.items, targetAngle);
     syncMultiBoxFromSelection();
     saveToLocal();
     render();
     renderInspector();
-    showToast(isVertical ? '全座席を90°回転して縦方向に整列しました' : '全部の座席を横方向に整列しました');
+    showToast(targetAngle === 90 ? '全座席を90°にして均等整列しました' : '全座席を0°にして均等整列しました');
   });
 
   document.getElementById('addDeskBtn').addEventListener('click', () => {
