@@ -11,6 +11,7 @@
   const state = {
     mode: 'view', // 'sort' | 'edit' | 'view'
     displayMode: 'image', // 'image' | 'desk'
+    alignDirection: 'horizontal', // 'horizontal' | 'vertical'
     multiSelect: false,
     selectedId: null,
     selectedIds: [],
@@ -49,6 +50,8 @@
   const saveJsonCancelBtn = document.getElementById('saveJsonCancelBtn');
   const saveJsonConfirmBtn = document.getElementById('saveJsonConfirmBtn');
   const alignModal = document.getElementById('alignModal');
+  const alignModalTitle = document.getElementById('alignModalTitle');
+  const alignModalText = document.getElementById('alignModalText');
   const editModal = document.getElementById('editModal');
   const editModalCard = document.getElementById('editModalCard');
   const editModalTitle = document.getElementById('editModalTitle');
@@ -105,11 +108,6 @@
 
   function applyViewTransform() {
     const vt = state.viewTransform;
-    if (state.mode !== 'view') {
-      stageTransform.style.transform = '';
-      viewZoomResetBtn.hidden = true;
-      return;
-    }
     stageTransform.style.transform = `translate3d(${vt.panX}px, ${vt.panY}px, 0) scale(${vt.scale})`;
     const isDefault = Math.abs(vt.scale - 1) < 0.02 && Math.abs(vt.panX) < 1 && Math.abs(vt.panY) < 1;
     viewZoomResetBtn.hidden = isDefault;
@@ -120,6 +118,15 @@
     state.viewTransform = { scale: 1, panX: 0, panY: 0 };
     applyViewTransform();
     if (toast) showToast('表示倍率を100%に戻しました');
+  }
+
+  function clientToStage(clientX, clientY) {
+    const rect = stageWrap.getBoundingClientRect();
+    const vt = state.viewTransform;
+    return {
+      x: (clientX - rect.left - vt.panX) / vt.scale,
+      y: (clientY - rect.top - vt.panY) / vt.scale
+    };
   }
 
   viewZoomResetBtn.addEventListener('click', (e) => {
@@ -135,13 +142,13 @@
   }
 
   function getStageBounds() {
-    const w = Math.max(320, stage.clientWidth || stageWrap.clientWidth || 360);
-    const h = Math.max(260, stage.clientHeight || stageWrap.clientHeight || 420);
+    const w = Math.max(320, stageWrap.clientWidth || stage.clientWidth || 360);
+    const h = Math.max(260, stageWrap.clientHeight || stage.clientHeight || 420);
     return { w, h };
   }
 
   function clampItemToStage(item, options = {}) {
-    const { allowOverflow = isDesktop() } = options;
+    const { allowOverflow = true } = options;
     item.w = Math.max(MIN_DESK_W, Math.min(MAX_DESK_W, Math.round(item.w)));
     item.h = Math.max(MIN_DESK_H, Math.min(MAX_DESK_H, Math.round(item.h)));
     const pad = 10;
@@ -158,38 +165,34 @@
   }
 
   function syncStageCanvasSize() {
-    if (!isDesktop()) {
-      stage.style.width = '100%';
-      stage.style.height = '100%';
-      return;
-    }
-    let maxRight = stageWrap.clientWidth || 680;
-    let maxBottom = stageWrap.clientHeight || 460;
-    state.items.forEach((item) => {
-      maxRight = Math.max(maxRight, (item.x || 0) + (item.w || 0) + 48);
-      maxBottom = Math.max(maxBottom, (item.y || 0) + (item.h || 0) + 48);
-    });
-    if (state.multiSelect && state.multiBox.active) {
-      maxRight = Math.max(maxRight, (state.multiBox.x || 0) + (state.multiBox.w || 0) + 64);
-      maxBottom = Math.max(maxBottom, (state.multiBox.y || 0) + (state.multiBox.h || 0) + 64);
-    }
-    stage.style.width = Math.round(maxRight) + 'px';
-    stage.style.height = Math.round(maxBottom) + 'px';
+    stage.style.width = '100%';
+    stage.style.height = '100%';
   }
 
-  function createGridLayout(count = STUDENT_COUNT) {
+  function createGridLayout(count = STUDENT_COUNT, orientation = 'horizontal') {
     const { w: sw, h: sh } = getStageBounds();
-    const cols = sw < 560 ? 5 : 6;
+    const isVertical = orientation === 'vertical';
+    const cols = isVertical ? (sw < 560 ? 6 : 8) : (sw < 560 ? 5 : 6);
     const rows = Math.max(1, Math.ceil(count / cols));
     const padX = 16;
     const padY = 18;
-    const gapX = 10;
-    const gapY = 12;
+    const gapX = isVertical ? 12 : 10;
+    const gapY = isVertical ? 10 : 12;
 
     const availW = Math.max(180, sw - padX * 2 - gapX * (cols - 1));
     const availH = Math.max(150, sh - padY * 2 - gapY * (rows - 1));
-    const deskW = Math.max(MIN_DESK_W, Math.min(132, Math.floor(availW / cols)));
-    const deskH = Math.max(MIN_DESK_H, Math.min(Math.round(deskW * 0.62), Math.floor(availH / rows)));
+
+    let deskW;
+    let deskH;
+    if (isVertical) {
+      const slotW = Math.max(MIN_DESK_H, Math.floor(availW / cols));
+      const slotH = Math.max(MIN_DESK_W, Math.floor(availH / rows));
+      deskH = Math.max(MIN_DESK_W, Math.min(132, slotH));
+      deskW = Math.max(MIN_DESK_H, Math.min(Math.round(deskH * 0.62), slotW));
+    } else {
+      deskW = Math.max(MIN_DESK_W, Math.min(132, Math.floor(availW / cols)));
+      deskH = Math.max(MIN_DESK_H, Math.min(Math.round(deskW * 0.62), Math.floor(availH / rows)));
+    }
 
     const totalW = cols * deskW + (cols - 1) * gapX;
     const totalH = rows * deskH + (rows - 1) * gapY;
@@ -211,7 +214,7 @@
         y: startY + r * (deskH + gapY),
         w: deskW,
         h: deskH,
-        angle: 0
+        angle: isVertical ? 90 : 0
       };
       clampItemToStage(item, { allowOverflow: false });
       items.push(item);
@@ -273,11 +276,7 @@
       view: '閲覧モード'
     };
     modeBadge.textContent = labels[newMode];
-    if (newMode !== 'view') {
-      resetViewTransform(false);
-    } else {
-      applyViewTransform();
-    }
+    applyViewTransform();
     saveToLocal();
     renderInspector();
   }
@@ -326,7 +325,6 @@
     };
   }
 
-  // 選択枠の左上頂点と右下頂点を結ぶ対角線（辺が0なら直線）上に、机の中心を均等割り付けし向きを揃える
   function alignSelectedAlongDiagonal() {
     const mb = state.multiBox;
     const orderedTargets = state.selectedIds
@@ -767,6 +765,135 @@
     applyViewTransform();
   }
 
+  // 全モード共通のピンチズーム＆スワイプ（パン）管理
+  const activePointers = new Map();
+  let pinchState = null;
+  let panState = null;
+
+  function getPointerDistance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  function getPointerMidpoint(a, b) {
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+
+  function beginPinchIfNeeded() {
+    if (activePointers.size < 2) {
+      pinchState = null;
+      return;
+    }
+    panState = null;
+    stageWrap.classList.remove('panning');
+    const pts = Array.from(activePointers.values());
+    const dist = Math.max(10, getPointerDistance(pts[0], pts[1]));
+    const mid = getPointerMidpoint(pts[0], pts[1]);
+    const rect = stageWrap.getBoundingClientRect();
+    const localMidX = mid.x - rect.left;
+    const localMidY = mid.y - rect.top;
+    const vt = state.viewTransform;
+    pinchState = {
+      startDist: dist,
+      startScale: vt.scale,
+      worldX: (localMidX - vt.panX) / vt.scale,
+      worldY: (localMidY - vt.panY) / vt.scale
+    };
+  }
+
+  function startStagePan(pointerId, clientX, clientY) {
+    panState = {
+      pointerId,
+      lastX: clientX,
+      lastY: clientY,
+      startX: clientX,
+      startY: clientY,
+      moved: false
+    };
+    stageWrap.classList.add('panning');
+  }
+
+  stageWrap.addEventListener('pointerdown', (e) => {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size >= 2) {
+      beginPinchIfNeeded();
+      return;
+    }
+    // 余白でのドラッグは全モードでパン
+    if (e.target === stageWrap || e.target === stage || e.target === stageTransform || e.target === desksLayer) {
+      startStagePan(e.pointerId, e.clientX, e.clientY);
+    }
+  });
+
+  stageWrap.addEventListener('pointermove', (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size >= 2 && pinchState) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.max(10, getPointerDistance(pts[0], pts[1]));
+      const mid = getPointerMidpoint(pts[0], pts[1]);
+      const rect = stageWrap.getBoundingClientRect();
+      const localMidX = mid.x - rect.left;
+      const localMidY = mid.y - rect.top;
+
+      const nextScale = Math.max(
+        MIN_VIEW_ZOOM,
+        Math.min(MAX_VIEW_ZOOM, pinchState.startScale * (dist / pinchState.startDist))
+      );
+      state.viewTransform.scale = nextScale;
+      state.viewTransform.panX = localMidX - pinchState.worldX * nextScale;
+      state.viewTransform.panY = localMidY - pinchState.worldY * nextScale;
+      applyViewTransform();
+      return;
+    }
+
+    if (panState && panState.pointerId === e.pointerId && !pinchState) {
+      const dx = e.clientX - panState.lastX;
+      const dy = e.clientY - panState.lastY;
+      if (Math.hypot(e.clientX - panState.startX, e.clientY - panState.startY) > 6) {
+        panState.moved = true;
+      }
+      panState.lastX = e.clientX;
+      panState.lastY = e.clientY;
+      state.viewTransform.panX += dx;
+      state.viewTransform.panY += dy;
+      applyViewTransform();
+    }
+  });
+
+  function onStagePointerEnd(e) {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) {
+      pinchState = null;
+    }
+    if (panState && panState.pointerId === e.pointerId) {
+      panState = null;
+      stageWrap.classList.remove('panning');
+    }
+  }
+
+  stageWrap.addEventListener('pointerup', onStagePointerEnd);
+  stageWrap.addEventListener('pointercancel', onStagePointerEnd);
+
+  // PCホイールズーム（全モード共通）
+  stageWrap.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && !e.metaKey && !isDesktop()) return;
+    e.preventDefault();
+    const rect = stageWrap.getBoundingClientRect();
+    const localX = e.clientX - rect.left;
+    const localY = e.clientY - rect.top;
+    const vt = state.viewTransform;
+    const worldX = (localX - vt.panX) / vt.scale;
+    const worldY = (localY - vt.panY) / vt.scale;
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    const nextScale = Math.max(MIN_VIEW_ZOOM, Math.min(MAX_VIEW_ZOOM, vt.scale * factor));
+    vt.scale = nextScale;
+    vt.panX = localX - worldX * nextScale;
+    vt.panY = localY - worldY * nextScale;
+    applyViewTransform();
+  }, { passive: false });
+
   function attachItemEvents(el, item, handle, angleBadge) {
     handle.addEventListener('pointerdown', (e) => {
       if (state.mode !== 'sort' || state.multiSelect) return;
@@ -778,15 +905,16 @@
       const pointerId = e.pointerId;
       handle.setPointerCapture?.(pointerId);
 
-      const rect = stage.getBoundingClientRect();
-      const cx = rect.left + item.x + item.w / 2;
-      const cy = rect.top + item.y + item.h / 2;
-      const startPointerAngle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI);
+      const cx = item.x + item.w / 2;
+      const cy = item.y + item.h / 2;
+      const startPt = clientToStage(e.clientX, e.clientY);
+      const startPointerAngle = Math.atan2(startPt.y - cy, startPt.x - cx) * (180 / Math.PI);
       const startAngle = item.angle || 0;
 
       const onMove = (ev) => {
-        if (ev.pointerId !== pointerId) return;
-        const curAngle = Math.atan2(ev.clientY - cy, ev.clientX - cx) * (180 / Math.PI);
+        if (ev.pointerId !== pointerId || activePointers.size >= 2) return;
+        const curPt = clientToStage(ev.clientX, ev.clientY);
+        const curAngle = Math.atan2(curPt.y - cy, curPt.x - cx) * (180 / Math.PI);
         item.angle = normalizeAngle(startAngle + (curAngle - startPointerAngle));
         el.style.transform = `rotate(${item.angle}deg)`;
         angleBadge.textContent = `${item.angle}°`;
@@ -809,12 +937,19 @@
 
     el.addEventListener('pointerdown', (e) => {
       if (e.target === handle) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size >= 2) {
+        beginPinchIfNeeded();
+        return;
+      }
+
       if (state.mode === 'view') {
-        el._viewStartX = e.clientX;
-        el._viewStartY = e.clientY;
+        startStagePan(e.pointerId, e.clientX, e.clientY);
         el._viewMoved = false;
+        const sx = e.clientX;
+        const sy = e.clientY;
         const onTrack = (ev) => {
-          if (Math.hypot(ev.clientX - el._viewStartX, ev.clientY - el._viewStartY) > 7) {
+          if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 7) {
             el._viewMoved = true;
           }
         };
@@ -856,23 +991,26 @@
         el.classList.add('selected');
       }
 
-      if (state.mode !== 'sort') return;
+      if (state.mode !== 'sort') {
+        startStagePan(e.pointerId, e.clientX, e.clientY);
+        return;
+      }
       e.preventDefault();
 
       const pointerId = e.pointerId;
       el.setPointerCapture?.(pointerId);
       el.classList.add('dragging');
 
-      const startX = e.clientX;
-      const startY = e.clientY;
+      const startPt = clientToStage(e.clientX, e.clientY);
       const origX = item.x;
       const origY = item.y;
       let moved = false;
 
       const onMove = (ev) => {
-        if (ev.pointerId !== pointerId) return;
-        const dx = ev.clientX - startX;
-        const dy = ev.clientY - startY;
+        if (ev.pointerId !== pointerId || activePointers.size >= 2) return;
+        const curPt = clientToStage(ev.clientX, ev.clientY);
+        const dx = curPt.x - startPt.x;
+        const dy = curPt.y - startPt.y;
         if (Math.hypot(dx, dy) > 4) moved = true;
         item.x = origX + dx;
         item.y = origY + dy;
@@ -910,105 +1048,6 @@
     });
   }
 
-  // 閲覧モード：ピンチアウト／イン（拡大・縮小）＆スワイプ（移動）
-  const activePointers = new Map();
-  let pinchState = null;
-
-  function getPointerDistance(a, b) {
-    return Math.hypot(a.x - b.x, a.y - b.y);
-  }
-
-  function getPointerMidpoint(a, b) {
-    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-  }
-
-  stageWrap.addEventListener('pointerdown', (e) => {
-    if (state.mode !== 'view') return;
-    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-    if (activePointers.size === 1) {
-      stageWrap.classList.add('panning');
-      pinchState = null;
-    } else if (activePointers.size >= 2) {
-      const pts = Array.from(activePointers.values());
-      const dist = Math.max(10, getPointerDistance(pts[0], pts[1]));
-      const mid = getPointerMidpoint(pts[0], pts[1]);
-      const rect = stageWrap.getBoundingClientRect();
-      const localMidX = mid.x - rect.left;
-      const localMidY = mid.y - rect.top;
-      const vt = state.viewTransform;
-      pinchState = {
-        startDist: dist,
-        startScale: vt.scale,
-        worldX: (localMidX - vt.panX) / vt.scale,
-        worldY: (localMidY - vt.panY) / vt.scale
-      };
-    }
-  });
-
-  stageWrap.addEventListener('pointermove', (e) => {
-    if (state.mode !== 'view' || !activePointers.has(e.pointerId)) return;
-    const prev = activePointers.get(e.pointerId);
-    const dx = e.clientX - prev.x;
-    const dy = e.clientY - prev.y;
-    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-    if (activePointers.size === 1 && !pinchState) {
-      state.viewTransform.panX += dx;
-      state.viewTransform.panY += dy;
-      applyViewTransform();
-    } else if (activePointers.size >= 2 && pinchState) {
-      const pts = Array.from(activePointers.values());
-      const dist = Math.max(10, getPointerDistance(pts[0], pts[1]));
-      const mid = getPointerMidpoint(pts[0], pts[1]);
-      const rect = stageWrap.getBoundingClientRect();
-      const localMidX = mid.x - rect.left;
-      const localMidY = mid.y - rect.top;
-
-      const nextScale = Math.max(
-        MIN_VIEW_ZOOM,
-        Math.min(MAX_VIEW_ZOOM, pinchState.startScale * (dist / pinchState.startDist))
-      );
-      state.viewTransform.scale = nextScale;
-      state.viewTransform.panX = localMidX - pinchState.worldX * nextScale;
-      state.viewTransform.panY = localMidY - pinchState.worldY * nextScale;
-      applyViewTransform();
-    }
-  });
-
-  function onViewPointerEnd(e) {
-    if (!activePointers.has(e.pointerId)) return;
-    activePointers.delete(e.pointerId);
-    if (activePointers.size < 2) {
-      pinchState = null;
-    }
-    if (activePointers.size === 0) {
-      stageWrap.classList.remove('panning');
-    }
-  }
-
-  stageWrap.addEventListener('pointerup', onViewPointerEnd);
-  stageWrap.addEventListener('pointercancel', onViewPointerEnd);
-
-  // PC閲覧モード時のホイールズーム補助
-  stageWrap.addEventListener('wheel', (e) => {
-    if (state.mode !== 'view') return;
-    if (!e.ctrlKey && !e.metaKey && !isDesktop()) return;
-    e.preventDefault();
-    const rect = stageWrap.getBoundingClientRect();
-    const localX = e.clientX - rect.left;
-    const localY = e.clientY - rect.top;
-    const vt = state.viewTransform;
-    const worldX = (localX - vt.panX) / vt.scale;
-    const worldY = (localY - vt.panY) / vt.scale;
-    const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    const nextScale = Math.max(MIN_VIEW_ZOOM, Math.min(MAX_VIEW_ZOOM, vt.scale * factor));
-    vt.scale = nextScale;
-    vt.panX = localX - worldX * nextScale;
-    vt.panY = localY - worldY * nextScale;
-    applyViewTransform();
-  }, { passive: false });
-
   // 複数選択枠の移動
   multiBoxEl.addEventListener('pointerdown', (e) => {
     if (!state.multiSelect || !state.multiBox.active) return;
@@ -1020,15 +1059,15 @@
     multiBoxEl.setPointerCapture?.(pointerId);
 
     const targets = state.items.filter((i) => state.selectedIds.includes(i.id));
-    const startX = e.clientX;
-    const startY = e.clientY;
+    const startPt = clientToStage(e.clientX, e.clientY);
     const origBox = { ...state.multiBox };
     const origItems = targets.map((t) => ({ id: t.id, x: t.x, y: t.y }));
 
     const onMove = (ev) => {
-      if (ev.pointerId !== pointerId) return;
-      const dx = ev.clientX - startX;
-      const dy = ev.clientY - startY;
+      if (ev.pointerId !== pointerId || activePointers.size >= 2) return;
+      const curPt = clientToStage(ev.clientX, ev.clientY);
+      const dx = curPt.x - startPt.x;
+      const dy = curPt.y - startPt.y;
       state.multiBox.x = origBox.x + dx;
       state.multiBox.y = origBox.y + dy;
       origItems.forEach((o) => {
@@ -1063,16 +1102,17 @@
     const pointerId = e.pointerId;
     multiRotateHandle.setPointerCapture?.(pointerId);
 
-    const rect = stage.getBoundingClientRect();
     const mb = state.multiBox;
-    const cx = rect.left + mb.x + mb.w / 2;
-    const cy = rect.top + mb.y + mb.h / 2;
-    const startPtr = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI);
+    const cx = mb.x + mb.w / 2;
+    const cy = mb.y + mb.h / 2;
+    const startPt = clientToStage(e.clientX, e.clientY);
+    const startPtr = Math.atan2(startPt.y - cy, startPt.x - cx) * (180 / Math.PI);
     const startAngle = mb.angle || 0;
 
     const onMove = (ev) => {
-      if (ev.pointerId !== pointerId) return;
-      const curPtr = Math.atan2(ev.clientY - cy, ev.clientX - cx) * (180 / Math.PI);
+      if (ev.pointerId !== pointerId || activePointers.size >= 2) return;
+      const curPt = clientToStage(ev.clientX, ev.clientY);
+      const curPtr = Math.atan2(curPt.y - cy, curPt.x - cx) * (180 / Math.PI);
       const delta = curPtr - startPtr;
 
       mb.angle = normalizeAngle(startAngle + delta);
@@ -1105,14 +1145,14 @@
       handle.setPointerCapture?.(pointerId);
 
       const dir = handle.dataset.dir;
-      const startX = e.clientX;
-      const startY = e.clientY;
+      const startPt = clientToStage(e.clientX, e.clientY);
       const origBox = { ...state.multiBox };
 
       const onMove = (ev) => {
-        if (ev.pointerId !== pointerId) return;
-        const dx = ev.clientX - startX;
-        const dy = ev.clientY - startY;
+        if (ev.pointerId !== pointerId || activePointers.size >= 2) return;
+        const curPt = clientToStage(ev.clientX, ev.clientY);
+        const dx = curPt.x - startPt.x;
+        const dy = curPt.y - startPt.y;
         let nx = origBox.x, ny = origBox.y, nw = origBox.w, nh = origBox.h;
 
         if (dir.includes('e')) nw = Math.max(0, origBox.w + dx);
@@ -1159,9 +1199,20 @@
   // ボトムメニュー操作
   multiSelectBtn.addEventListener('click', toggleMultiSelect);
 
-  document.getElementById('alignModalBtn').addEventListener('click', () => {
+  function openAlignModal(direction) {
+    state.alignDirection = direction;
+    if (direction === 'vertical') {
+      alignModalTitle.textContent = '座席の整列（縦）';
+      alignModalText.textContent = '全座席を90度回転させて、縦向きの角度で整列します';
+    } else {
+      alignModalTitle.textContent = '座席の整列（横）';
+      alignModalText.textContent = '全部の座席をいっせいに整列します';
+    }
     alignModal.classList.add('open');
-  });
+  }
+
+  document.getElementById('alignHorizontalBtn').addEventListener('click', () => openAlignModal('horizontal'));
+  document.getElementById('alignVerticalBtn').addEventListener('click', () => openAlignModal('vertical'));
 
   document.getElementById('alignCancelBtn').addEventListener('click', () => {
     alignModal.classList.remove('open');
@@ -1169,20 +1220,37 @@
 
   document.getElementById('alignConfirmBtn').addEventListener('click', () => {
     alignModal.classList.remove('open');
-    const fresh = createGridLayout(state.items.length);
+    const isVertical = state.alignDirection === 'vertical';
+    const fresh = createGridLayout(state.items.length, isVertical ? 'vertical' : 'horizontal');
+
     state.items = state.items.map((old, idx) => {
       const f = fresh[idx];
       if (!f) {
-        const fallback = { ...old, x: 16, y: 16 };
+        const fallback = {
+          ...old,
+          x: 16,
+          y: 16,
+          angle: isVertical ? normalizeAngle((old.angle || 0) + 90) : 0
+        };
         clampItemToStage(fallback, { allowOverflow: false });
         return fallback;
       }
-      return { ...old, x: f.x, y: f.y, w: f.w, h: f.h, angle: 0 };
+      const nextAngle = isVertical ? normalizeAngle((old.angle || 0) + 90) : 0;
+      return {
+        ...old,
+        x: f.x,
+        y: f.y,
+        w: f.w,
+        h: f.h,
+        angle: nextAngle
+      };
     });
+
     syncMultiBoxFromSelection();
     saveToLocal();
     render();
-    showToast('全部の座席をいっせいに整列しました');
+    renderInspector();
+    showToast(isVertical ? '全座席を90°回転して縦方向に整列しました' : '全部の座席を横方向に整列しました');
   });
 
   document.getElementById('addDeskBtn').addEventListener('click', () => {
@@ -1248,7 +1316,7 @@
     showToast('全座席を縮小しました');
   });
 
-  // JSON保存モーダル＆読込（ヘッダー配置）
+  // JSON保存モーダル＆読込
   function sanitizeJsonFilename(raw) {
     const trimmed = String(raw || '').trim()
       .replace(/[\\/:*?"<>|]/g, '_')
@@ -1352,7 +1420,7 @@
   // 初期化
   document.getElementById('resetDefaultBtn').addEventListener('click', () => {
     if (!confirm('初期配置（生徒29席）に戻しますか？')) return;
-    state.items = createGridLayout(STUDENT_COUNT);
+    state.items = createGridLayout(STUDENT_COUNT, 'horizontal');
     state.selectedId = state.items[0] ? state.items[0].id : null;
     state.selectedIds = [];
     state.multiBox.active = false;
@@ -1369,7 +1437,7 @@
 
   // 初期化
   if (!loadFromLocal()) {
-    state.items = createGridLayout(STUDENT_COUNT);
+    state.items = createGridLayout(STUDENT_COUNT, 'horizontal');
   }
   state.selectedId = state.items[0] ? state.items[0].id : null;
   syncDisplayToggleUI();
