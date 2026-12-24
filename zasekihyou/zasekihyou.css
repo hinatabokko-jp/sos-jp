@@ -205,13 +205,14 @@ html, body {
   background: rgba(255, 255, 255, 0.02);
 }
 
-/* スマホ：有効範囲のみを使用（閲覧モードはピンチ＆パン用に touch-action: none） */
+/* 全モード共通：ピンチズーム＆パン用に touch-action: none */
 .stage-wrap {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
   overflow: hidden;
+  touch-action: none;
   background:
     radial-gradient(circle at 50% 100%, rgba(59, 130, 246, 0.09), transparent 58%),
     linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
@@ -219,20 +220,20 @@ html, body {
   background-size: 100% 100%, 28px 28px, 28px 28px;
 }
 
-body.mode-view .stage-wrap {
-  touch-action: none;
+body.mode-view .stage-wrap,
+body.mode-edit .stage-wrap {
   cursor: grab;
 }
 
-body.mode-view .stage-wrap.panning {
-  cursor: grabbing;
+.stage-wrap.panning {
+  cursor: grabbing !important;
 }
 
 .stage {
   position: relative;
   width: 100%;
   height: 100%;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .stage-transform {
@@ -243,31 +244,9 @@ body.mode-view .stage-wrap.panning {
   will-change: transform;
 }
 
-/* PC：ウィンドウを縮めても座席配置が崩れないよう、控えめなスクロールバーを表示 */
 @media (min-width: 900px) {
   .stage-wrap {
-    overflow: auto;
-    display: block;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(148, 163, 184, 0.26) transparent;
-  }
-
-  .stage-wrap::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-
-  .stage-wrap::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .stage-wrap::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.24);
-    border-radius: 999px;
-  }
-
-  .stage-wrap::-webkit-scrollbar-thumb:hover {
-    background: rgba(148, 163, 184, 0.42);
+    overflow: hidden;
   }
 
   .stage {
@@ -316,10 +295,6 @@ body.mode-view .stage-wrap.panning {
   transition: box-shadow 0.12s ease, border-color 0.12s ease, filter 0.12s ease;
   touch-action: none;
   overflow: visible;
-}
-
-body.mode-view .desk-item {
-  touch-action: none;
 }
 
 /* 画像反映時は長方形（背景・枠線・影・上部バー）を消し、透過PNG全体を表示 */
@@ -514,7 +489,6 @@ body.mode-sort:not(.multi-select) .desk-item.rotating .angle-badge {
   overflow: visible;
 }
 
-/* 複数選択枠の対角線ガイド（左上→右下） */
 .multi-diagonal-line {
   position: absolute;
   inset: 0;
@@ -609,7 +583,7 @@ body.mode-sort:not(.multi-select) .desk-item.rotating .angle-badge {
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text);
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
