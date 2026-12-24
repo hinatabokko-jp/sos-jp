@@ -31,17 +31,17 @@
         <div class="stage" id="stage">
           <div class="stage-transform" id="stageTransform">
             <div id="desksLayer"></div>
-          </div>
-          <div class="multi-box" id="multiBox" hidden>
-            <svg class="multi-diagonal-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              <line x1="0" y1="0" x2="100" y2="100" />
-            </svg>
-            <div class="multi-rotate-handle" id="multiRotateHandle" title="選択枠を回転">↻</div>
-            <div class="multi-resize-handle nw" data-dir="nw"></div>
-            <div class="multi-resize-handle ne" data-dir="ne"></div>
-            <div class="multi-resize-handle sw" data-dir="sw"></div>
-            <div class="multi-resize-handle se" data-dir="se"></div>
-            <div class="multi-angle-badge" id="multiAngleBadge">0°</div>
+            <div class="multi-box" id="multiBox" hidden>
+              <svg class="multi-diagonal-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <line x1="0" y1="0" x2="100" y2="100" />
+              </svg>
+              <div class="multi-rotate-handle" id="multiRotateHandle" title="選択枠を回転">↻</div>
+              <div class="multi-resize-handle nw" data-dir="nw"></div>
+              <div class="multi-resize-handle ne" data-dir="ne"></div>
+              <div class="multi-resize-handle sw" data-dir="sw"></div>
+              <div class="multi-resize-handle se" data-dir="se"></div>
+              <div class="multi-angle-badge" id="multiAngleBadge">0°</div>
+            </div>
           </div>
         </div>
         <button class="view-zoom-reset" id="viewZoomResetBtn" type="button" hidden title="表示倍率をリセット">100%</button>
@@ -53,7 +53,8 @@
           <button class="cmd-btn" id="modeEditBtn" type="button">編集</button>
           <button class="cmd-btn active" id="modeViewBtn" type="button">閲覧</button>
           <button class="cmd-btn" id="multiSelectBtn" type="button">複数選択</button>
-          <button class="cmd-btn" id="alignModalBtn" type="button">整列</button>
+          <button class="cmd-btn" id="alignHorizontalBtn" type="button">整列（横）</button>
+          <button class="cmd-btn" id="alignVerticalBtn" type="button">整列（縦）</button>
         </div>
         <div class="bottom-bar-row">
           <button class="cmd-btn" id="addDeskBtn" type="button">+ 座席追加</button>
@@ -155,8 +156,8 @@
 <!-- 一斉整列 確認モーダル -->
 <div class="modal-backdrop" id="alignModal">
   <div class="modal-card">
-    <h2 class="modal-title">座席の整列</h2>
-    <p class="confirm-text">全部の座席をいっせいに整列します</p>
+    <h2 class="modal-title" id="alignModalTitle">座席の整列（横）</h2>
+    <p class="confirm-text" id="alignModalText">全部の座席をいっせいに整列します</p>
     <div class="modal-footer">
       <button type="button" class="btn-secondary" id="alignCancelBtn">キャンセル</button>
       <button type="button" class="btn-primary" id="alignConfirmBtn">決定</button>
