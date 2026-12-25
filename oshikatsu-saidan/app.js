@@ -539,7 +539,10 @@ function initStageGesture() {
   });
 
   altarStage.addEventListener('wheel', (e) => {
-    if (e.ctrlKey || e.metaKey) {
+    if (e.target.closest('.float-panel, .modal-overlay, .bottom-sheet, .sidebar, .crop-overlay')) return;
+
+    const shouldZoom = (!isEditMode) || e.ctrlKey || e.metaKey;
+    if (shouldZoom) {
       e.preventDefault();
       const factor = e.deltaY > 0 ? 0.9 : 1.1;
       const prevScale = stageScale;
