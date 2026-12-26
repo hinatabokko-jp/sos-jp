@@ -331,6 +331,7 @@
       mouth: "口",
       face: "輪郭"
     };
+    const AUTO_CONFIG_URL = "./AvatarMaker.json";
 
     const canvas = document.getElementById("stageCanvas");
     const ctx = canvas.getContext("2d");
@@ -481,13 +482,25 @@
       showToast._t = setTimeout(() => el.classList.remove("show"), 1700);
     }
 
+    function resolveAssetSrc(asset) {
+      if (!asset) return "";
+      if (asset.dataUrl) return asset.dataUrl;
+      if (asset.src) return asset.src;
+      if (asset.url) return asset.url;
+      if (asset.path) return asset.path;
+      return "";
+    }
+
     function getImage(asset) {
       if (!asset) return null;
-      if (imageCache.has(asset.id)) return imageCache.get(asset.id);
+      const src = resolveAssetSrc(asset);
+      if (!src) return null;
+      const cacheKey = `${asset.id}::${src}`;
+      if (imageCache.has(cacheKey)) return imageCache.get(cacheKey);
       const img = new Image();
       img.onload = () => render();
-      img.src = asset.dataUrl;
-      imageCache.set(asset.id, img);
+      img.src = src;
+      imageCache.set(cacheKey, img);
       return img;
     }
 
@@ -660,13 +673,14 @@
         return;
       }
       list.forEach(item => {
+        const src = resolveAssetSrc(item);
         const card = document.createElement("div");
         card.className = "asset-card" + (placed[activeLayer].assetId === item.id ? " selected" : "");
         card.draggable = true;
         card.innerHTML = `
           <button type="button" class="asset-del" title="削除">×</button>
-          <img src="${item.dataUrl}" alt="${item.name}">
-          <div class="asset-name">${item.name}</div>
+          <img src="${src}" alt="${item.name || ""}">
+          <div class="asset-name">${item.name || item.id}</div>
         `;
         card.addEventListener("dragstart", (e) => {
           draggedAssetPayload = { layer: activeLayer, assetId: item.id };
@@ -905,6 +919,58 @@
       if (files.length) showToast(`${LAYER_LABELS[activeLayer]}に${files.length}件セットしました`);
     });
 
+    // JSON適用共通処理
+    async function applyJsonData(data, { syncDB = true, toastMsg = "JSONから復元しました" } = {}) {
+      if (!data || typeof data !== "object" || !data.assets || !data.placed) {
+        throw new Error("invalid json");
+      }
+      resetStateStructures();
+      LAYER_ORDER.forEach(k => {
+        const rawList = Array.isArray(data.assets[k]) ? data.assets[k] : [];
+        assets[k] = rawList.map((item, idx) => ({
+          ...item,
+          id: item?.id || `${k}_json_${idx}`,
+          layer: k,
+          name: item?.name || item?.id || `${LAYER_LABELS[k]}_${idx + 1}`
+        }));
+        const src = data.placed[k] || {};
+        const fallbackScale = Number.isFinite(src.scale) ? src.scale : 1;
+        placed[k] = {
+          assetId: src.assetId ?? null,
+          x: Number.isFinite(src.x) ? src.x : canvas.width / 2,
+          y: Number.isFinite(src.y) ? src.y : canvas.height / 2,
+          scaleX: Number.isFinite(src.scaleX) ? src.scaleX : fallbackScale,
+          scaleY: Number.isFinite(src.scaleY) ? src.scaleY : fallbackScale,
+          rotation: Number.isFinite(src.rotation) ? src.rotation : 0
+        };
+      });
+      if (data.activeLayer && LAYER_ORDER.includes(data.activeLayer)) {
+        activeLayer = data.activeLayer;
+      }
+      historyStack.length = 0;
+      syncUndoButton();
+      imageCache.clear();
+      if (syncDB) {
+        try {
+          await replaceAllAssetsInDB(assets);
+        } catch (_) {}
+      }
+      render();
+      if (toastMsg) showToast(toastMsg);
+    }
+
+    async function tryLoadAutoJson() {
+      try {
+        const res = await fetch(AUTO_CONFIG_URL, { cache: "no-store" });
+        if (!res.ok) return false;
+        const data = await res.json();
+        await applyJsonData(data, { syncDB: true, toastMsg: "AvatarMaker.json を読み込みました" });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
     // JSON保存 / 読込
     document.getElementById("btnExportJson").addEventListener("click", () => {
       const payload = {
@@ -919,10 +985,10 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `avatar_maker_${Date.now()}.json`;
+      a.download = "AvatarMaker.json";
       a.click();
       URL.revokeObjectURL(url);
-      showToast("JSONを保存しました");
+      showToast("AvatarMaker.json を保存しました");
     });
 
     const jsonFileInput = document.getElementById("jsonFileInput");
@@ -932,32 +998,7 @@
       if (!file) return;
       try {
         const data = JSON.parse(await file.text());
-        if (!data || typeof data !== "object" || !data.assets || !data.placed) {
-          throw new Error("invalid json");
-        }
-        resetStateStructures();
-        LAYER_ORDER.forEach(k => {
-          assets[k] = Array.isArray(data.assets[k]) ? data.assets[k] : [];
-          const src = data.placed[k] || {};
-          const fallbackScale = Number.isFinite(src.scale) ? src.scale : 1;
-          placed[k] = {
-            assetId: src.assetId ?? null,
-            x: Number.isFinite(src.x) ? src.x : canvas.width / 2,
-            y: Number.isFinite(src.y) ? src.y : canvas.height / 2,
-            scaleX: Number.isFinite(src.scaleX) ? src.scaleX : fallbackScale,
-            scaleY: Number.isFinite(src.scaleY) ? src.scaleY : fallbackScale,
-            rotation: Number.isFinite(src.rotation) ? src.rotation : 0
-          };
-        });
-        if (data.activeLayer && LAYER_ORDER.includes(data.activeLayer)) {
-          activeLayer = data.activeLayer;
-        }
-        historyStack.length = 0;
-        syncUndoButton();
-        imageCache.clear();
-        await replaceAllAssetsInDB(assets);
-        render();
-        showToast("JSONから復元しました");
+        await applyJsonData(data, { syncDB: true, toastMsg: "JSONから復元しました" });
       } catch (_) {
         showToast("JSONの読み込みに失敗しました");
       } finally {
@@ -1009,14 +1050,18 @@
     (async () => {
       bindLayerButtons();
       fitCanvasToViewport();
-      try {
-        const saved = await loadAllAssetsFromDB();
-        for (const item of saved) {
-          if (assets[item.layer]) assets[item.layer].push(item);
-        }
-      } catch (_) {}
-      syncUndoButton();
-      render();
+
+      const loadedFromJson = await tryLoadAutoJson();
+      if (!loadedFromJson) {
+        try {
+          const saved = await loadAllAssetsFromDB();
+          for (const item of saved) {
+            if (assets[item.layer]) assets[item.layer].push(item);
+          }
+        } catch (_) {}
+        syncUndoButton();
+        render();
+      }
     })();
   </script>
 </body>
