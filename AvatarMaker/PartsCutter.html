@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PartsCutter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0D0D0F;
+      --surface: #14161D;
+      --surface-2: #1C1F29;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #F4F5F8;
+      --muted: #989EB0;
+      --grad: linear-gradient(135deg, #833AB4 0%, #C13584 48%, #E1306C 78%, #F77737 100%);
+      --pink: #E1306C;
+      --ok: #34D399;
+      --header-h: 56px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(131, 58, 180, 0.14), transparent 42%),
+        radial-gradient(circle at 88% 92%, rgba(247, 119, 55, 0.12), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Zen Maru Gothic", system-ui, sans-serif;
+    }
+
+    header {
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 18px;
+      background: rgba(15, 19, 26, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.08rem; font-weight: 700; white-space: nowrap; }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow-x: auto; }
+
+    button {
+      font-family: inherit;
+      font-size: 0.82rem;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: 0.12s ease;
+      white-space: nowrap;
+    }
+    button:hover { border-color: rgba(255, 255, 255, 0.28); background: #252936; }
+    button.active { border-color: var(--pink); background: rgba(225, 48, 108, 0.28); }
+    button.primary { background: var(--grad); border: none; font-weight: 700; }
+
+    .workspace {
+      height: calc(100dvh - var(--header-h));
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 12px;
+      padding: 12px;
+      overflow: hidden;
+    }
+    @media (max-width: 860px) {
+      .workspace { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+    }
+
+    .stage-panel {
+      position: relative;
+      background: rgba(20, 22, 29, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    canvas#cropCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      user-select: none;
+      background: repeating-conic-gradient(#1c202b 0% 25%, #11141c 0% 50%) 50% / 20px 20px;
+    }
+
+    .side-panel {
+      background: rgba(20, 22, 29, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+    }
+    .box-title {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+    .readout {
+      font-size: 0.8rem;
+      line-height: 1.6;
+      color: var(--text);
+    }
+    .help {
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .help strong { color: var(--text); }
+
+    .side-prefix-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .side-btn {
+      padding: 6px 0;
+      text-align: center;
+    }
+    .filename-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .filename-row input {
+      flex: 1;
+      min-width: 0;
+      font-family: inherit;
+      font-size: 0.85rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      outline: none;
+    }
+    .filename-row input:focus { border-color: var(--pink); }
+    .ext-label {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .num-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .num-btn {
+      padding: 5px 0;
+      font-size: 0.78rem;
+      border-radius: 7px;
+      text-align: center;
+    }
+
+    .final-name {
+      margin-top: 7px;
+      font-size: 0.74rem;
+      color: #FF8FB1;
+      word-break: break-all;
+    }
+
+    .folder-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .folder-name {
+      font-size: 0.75rem;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .preview-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    canvas#previewCanvas {
+      width: 100%;
+      max-height: 150px;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: repeating-conic-gradient(#1c202b 0% 25%, #11141c 0% 50%) 50% / 14px 14px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 80;
+      padding: 9px 14px;
+      border-radius: 11px;
+      background: #131822;
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: var(--ok);
+      font-size: 0.82rem;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: 0.18s ease;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>PartsCutter</h1>
+    <div class="actions">
+      <input type="file" id="sheetInput" accept="image/*" hidden />
+      <button type="button" id="btnLoadSheet">シート読込</button>
+      <button type="button" id="btnCenterCrop">枠を中央に戻す</button>
+      <button type="button" id="btnResetCrop">枠リセット</button>
+      <button type="button" id="btnResetSheet">シート位置リセット</button>
+      <button type="button" id="btnExportPng" class="primary">透過PNG保存</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-panel" id="stagePanel">
+      <canvas id="cropCanvas"></canvas>
+    </section>
+
+    <aside class="side-panel">
+      <!-- 1. 保存設定 -->
+      <div class="box">
+        <div class="box-title">保存設定</div>
+        <div class="side-prefix-row">
+          <button type="button" class="side-btn" data-side="右">右</button>
+          <button type="button" class="side-btn" data-side="左">左</button>
+          <button type="button" class="side-btn" data-side="">なし</button>
+        </div>
+        <div class="filename-row">
+          <input type="text" id="fileBaseName" value="eye_blue" placeholder="パーツ名（拡張子不要）" />
+          <span class="ext-label">.png</span>
+        </div>
+        <div class="num-grid" id="numGrid"></div>
+        <div class="final-name" id="finalFileNamePreview">出力：eye_blue.png</div>
+        <div class="folder-row">
+          <span class="folder-name" id="folderLabel">保存先：未指定（通常DL）</span>
+          <button type="button" id="btnPickFolder">フォルダ指定</button>
+        </div>
+      </div>
+
+      <!-- 2. 切り抜きプレビュー（保存設定のすぐ下） -->
+      <div class="box preview-box">
+        <div class="box-title">切り抜きプレビュー（透過）</div>
+        <canvas id="previewCanvas" width="320" height="200"></canvas>
+      </div>
+
+      <!-- 3. レイヤー状態 -->
+      <div class="box">
+        <div class="box-title">レイヤー状態</div>
+        <div class="readout" id="statusText">
+          シート：未読込<br>
+          シート倍率：100%<br>
+          枠サイズ：220 × 140<br>
+          枠回転：0°
+        </div>
+      </div>
+
+      <!-- 4. 操作ヒント -->
+      <div class="box help">
+        <strong>下レイヤー（シート）</strong><br>
+        ・マウスホイール：拡大/縮小<br>
+        ・余白ドラッグ：移動<br><br>
+        <strong>上レイヤー（切り抜き枠）</strong><br>
+        ・枠内ドラッグ：移動<br>
+        ・四隅：均等拡縮<br>
+        ・上下左右辺の中央：縦横伸縮<br>
+        ・上部○：回転（Shiftで15°）
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const canvas = document.getElementById("cropCanvas");
+    const ctx = canvas.getContext("2d");
+    const stagePanel = document.getElementById("stagePanel");
+    const previewCanvas = document.getElementById("previewCanvas");
+    const previewCtx = previewCanvas.getContext("2d");
+    const fileBaseNameInput = document.getElementById("fileBaseName");
+    const finalFileNamePreview = document.getElementById("finalFileNamePreview");
+    const folderLabel = document.getElementById("folderLabel");
+    const numGrid = document.getElementById("numGrid");
+
+    // ファイル名構成要素：1.接頭語(右/左/なし) + 2.テキスト + 3.数字(1〜10)
+    let selectedSide = "";
+    let selectedNum = "";
+
+    function updateNameButtons() {
+      document.querySelectorAll(".side-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.side === selectedSide);
+      });
+      document.querySelectorAll(".num-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.num === selectedNum);
+      });
+      const base = composeBaseName();
+      finalFileNamePreview.textContent = `出力：${base}.png`;
+    }
+
+    function composeBaseName() {
+      const textPart = (fileBaseNameInput.value || "").trim().replace(/\.png$/i, "");
+      const combined = `${selectedSide}${textPart}${selectedNum}`;
+      const cleaned = combined.replace(/[\\/:*?"<>|]/g, "_");
+      return cleaned || `part_${Date.now()}`;
+    }
+
+    document.querySelectorAll(".side-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const s = btn.dataset.side;
+        selectedSide = s === "" ? "" : (selectedSide === s ? "" : s);
+        updateNameButtons();
+      });
+    });
+
+    for (let i = 1; i <= 10; i++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "num-btn";
+      b.dataset.num = String(i);
+      b.textContent = String(i);
+      b.addEventListener("click", () => {
+        const n = b.dataset.num;
+        selectedNum = selectedNum === n ? "" : n;
+        updateNameButtons();
+      });
+      numGrid.appendChild(b);
+    }
+
+    fileBaseNameInput.addEventListener("input", updateNameButtons);
+
+    // 保存先フォルダハンドル（IndexedDBで保持）
+    let dirHandle = null;
+    const HANDLE_DB_NAME = "PartsCutterFolderDB";
+    const HANDLE_STORE = "handles";
+    const HANDLE_KEY = "exportDir";
+
+    function openHandleDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(HANDLE_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(HANDLE_STORE)) {
+            db.createObjectStore(HANDLE_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveDirHandle(handle) {
+      try {
+        const db = await openHandleDB();
+        const tx = db.transaction(HANDLE_STORE, "readwrite");
+        tx.objectStore(HANDLE_STORE).put(handle, HANDLE_KEY);
+      } catch (_) {}
+    }
+
+    async function loadDirHandle() {
+      try {
+        const db = await openHandleDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(HANDLE_STORE, "readonly");
+          const req = tx.objectStore(HANDLE_STORE).get(HANDLE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function updateFolderLabel() {
+      if (dirHandle) {
+        folderLabel.textContent = `保存先：${dirHandle.name}/`;
+        folderLabel.title = dirHandle.name;
+      } else {
+        folderLabel.textContent = "保存先：未指定（通常DL）";
+        folderLabel.title = "";
+      }
+    }
+
+    document.getElementById("btnPickFolder").addEventListener("click", async () => {
+      if (!window.showDirectoryPicker) {
+        showToast("このブラウザはフォルダ指定に非対応です（通常DLになります）");
+        return;
+      }
+      try {
+        const handle = await window.showDirectoryPicker({ mode: "readwrite" });
+        dirHandle = handle;
+        await saveDirHandle(handle);
+        updateFolderLabel();
+        showToast(`保存先を「${handle.name}」に設定しました`);
+      } catch (err) {
+        if (err?.name !== "AbortError") {
+          showToast("フォルダを指定できませんでした");
+        }
+      }
+    });
+
+    // 下レイヤー：パーツシート
+    const sheet = {
+      img: null,
+      name: "",
+      x: 0,
+      y: 0,
+      scale: 1
+    };
+
+    // 上レイヤー：切り抜き長方形（黒80%マスクの中央穴）
+    const cropRect = {
+      x: 0,
+      y: 0,
+      w: 220,
+      h: 140,
+      rotation: 0
+    };
+
+    let initializedCenter = false;
+
+    function resizeCanvas() {
+      const rect = stagePanel.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(200, Math.floor(rect.width));
+      const h = Math.max(200, Math.floor(rect.height));
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (!initializedCenter) {
+        cropRect.x = w / 2;
+        cropRect.y = h / 2;
+        sheet.x = w / 2;
+        sheet.y = h / 2;
+        initializedCenter = true;
+      }
+      render();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 1900);
+    }
+
+    function getViewSize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      return { w: canvas.width / dpr, h: canvas.height / dpr };
+    }
+
+    function getHandles() {
+      const rad = (cropRect.rotation * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const rotPt = (lx, ly) => ({
+        x: cropRect.x + lx * cos - ly * sin,
+        y: cropRect.y + lx * sin + ly * cos
+      });
+      const hw = cropRect.w / 2;
+      const hh = cropRect.h / 2;
+      const rotDist = 34;
+      return {
+        nw: rotPt(-hw, -hh),
+        ne: rotPt(hw, -hh),
+        se: rotPt(hw, hh),
+        sw: rotPt(-hw, hh),
+        n:  rotPt(0, -hh),
+        s:  rotPt(0, hh),
+        w:  rotPt(-hw, 0),
+        e:  rotPt(hw, 0),
+        rot: rotPt(0, -hh - rotDist)
+      };
+    }
+
+    function hitTestLocal(pt) {
+      const rad = (-cropRect.rotation * Math.PI) / 180;
+      const dx = pt.x - cropRect.x;
+      const dy = pt.y - cropRect.y;
+      return {
+        lx: dx * Math.cos(rad) - dy * Math.sin(rad),
+        ly: dx * Math.sin(rad) + dy * Math.cos(rad)
+      };
+    }
+
+    function drawSheetLayer() {
+      if (!sheet.img) return;
+      ctx.save();
+      ctx.translate(sheet.x, sheet.y);
+      ctx.scale(sheet.scale, sheet.scale);
+      ctx.drawImage(sheet.img, -sheet.img.naturalWidth / 2, -sheet.img.naturalHeight / 2);
+      ctx.restore();
+    }
+
+    function drawMaskOverlay(view) {
+      const rad = (cropRect.rotation * Math.PI) / 180;
+      const hw = cropRect.w / 2;
+      const hh = cropRect.h / 2;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const corners = [
+        [-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]
+      ].map(([lx, ly]) => ({
+        x: cropRect.x + lx * cos - ly * sin,
+        y: cropRect.y + lx * sin + ly * cos
+      }));
+
+      ctx.save();
+      ctx.fillStyle = "rgba(0, 0, 0, 0.8)";
+      ctx.beginPath();
+      ctx.rect(0, 0, view.w, view.h);
+      ctx.moveTo(corners[0].x, corners[0].y);
+      for (let i = 1; i < corners.length; i++) {
+        ctx.lineTo(corners[i].x, corners[i].y);
+      }
+      ctx.closePath();
+      ctx.fill("evenodd");
+      ctx.restore();
+
+      const h = getHandles();
+      ctx.save();
+      ctx.save();
+      ctx.translate(cropRect.x, cropRect.y);
+      ctx.rotate(rad);
+      ctx.strokeStyle = "#FF8FB1";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([7, 5]);
+      ctx.strokeRect(-hw, -hh, cropRect.w, cropRect.h);
+      ctx.restore();
+
+      ctx.strokeStyle = "#FF8FB1";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(h.n.x, h.n.y);
+      ctx.lineTo(h.rot.x, h.rot.y);
+      ctx.stroke();
+
+      for (const k of ["nw", "ne", "se", "sw"]) {
+        const pt = h[k];
+        ctx.fillStyle = "#14161D";
+        ctx.strokeStyle = "#FF8FB1";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(pt.x - 8, pt.y - 8, 16, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+      for (const k of ["n", "s"]) {
+        const pt = h[k];
+        ctx.fillStyle = "#FFE3EC";
+        ctx.strokeStyle = "#E1306C";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(pt.x - 12, pt.y - 5, 24, 10, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+      for (const k of ["w", "e"]) {
+        const pt = h[k];
+        ctx.fillStyle = "#FFE3EC";
+        ctx.strokeStyle = "#E1306C";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(pt.x - 5, pt.y - 12, 10, 24, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#E1306C";
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(h.rot.x, h.rot.y, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function buildCroppedCanvas() {
+      const outW = Math.max(1, Math.round(cropRect.w));
+      const outH = Math.max(1, Math.round(cropRect.h));
+      const out = document.createElement("canvas");
+      out.width = outW;
+      out.height = outH;
+      const octx = out.getContext("2d");
+
+      if (!sheet.img) return out;
+
+      const rad = (-cropRect.rotation * Math.PI) / 180;
+      octx.save();
+      octx.translate(outW / 2, outH / 2);
+      octx.rotate(rad);
+      octx.translate(-cropRect.x, -cropRect.y);
+
+      octx.translate(sheet.x, sheet.y);
+      octx.scale(sheet.scale, sheet.scale);
+      octx.drawImage(sheet.img, -sheet.img.naturalWidth / 2, -sheet.img.naturalHeight / 2);
+      octx.restore();
+
+      return out;
+    }
+
+    function updatePreview() {
+      previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+      if (!sheet.img) return;
+      const cropped = buildCroppedCanvas();
+      const ratio = Math.min(
+        previewCanvas.width / cropped.width,
+        previewCanvas.height / cropped.height
+      );
+      const dw = cropped.width * ratio;
+      const dh = cropped.height * ratio;
+      previewCtx.drawImage(
+        cropped,
+        (previewCanvas.width - dw) / 2,
+        (previewCanvas.height - dh) / 2,
+        dw,
+        dh
+      );
+    }
+
+    function updateStatus() {
+      const el = document.getElementById("statusText");
+      el.innerHTML = `
+        シート：${sheet.name ? sheet.name : "未読込"}<br>
+        シート倍率：${Math.round(sheet.scale * 100)}%<br>
+        枠サイズ：${Math.round(cropRect.w)} × ${Math.round(cropRect.h)}<br>
+        枠回転：${Math.round(cropRect.rotation)}°
+      `;
+    }
+
+    function render() {
+      const view = getViewSize();
+      ctx.clearRect(0, 0, view.w, view.h);
+      drawSheetLayer();
+      drawMaskOverlay(view);
+      updatePreview();
+      updateStatus();
+    }
+
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      if (!sheet.img) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+
+      const factor = e.deltaY < 0 ? 1.1 : 0.9;
+      const nextScale = Math.max(0.15, Math.min(8, sheet.scale * factor));
+      const ratio = nextScale / sheet.scale;
+
+      sheet.x = px - (px - sheet.x) * ratio;
+      sheet.y = py - (py - sheet.y) * ratio;
+      sheet.scale = nextScale;
+      render();
+    }, { passive: false });
+
+    let drag = null;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const pt = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      const handles = getHandles();
+
+      if (Math.hypot(pt.x - handles.rot.x, pt.y - handles.rot.y) <= 20) {
+        drag = {
+          mode: "rot",
+          startAngle: Math.atan2(pt.y - cropRect.y, pt.x - cropRect.x),
+          origRot: cropRect.rotation
+        };
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      for (const c of ["nw", "ne", "se", "sw"]) {
+        if (Math.hypot(pt.x - handles[c].x, pt.y - handles[c].y) <= 18) {
+          drag = {
+            mode: "scaleUniform",
+            startDist: Math.max(20, Math.hypot(pt.x - cropRect.x, pt.y - cropRect.y)),
+            origW: cropRect.w,
+            origH: cropRect.h
+          };
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
+
+      for (const s of ["n", "s"]) {
+        if (Math.hypot(pt.x - handles[s].x, pt.y - handles[s].y) <= 16) {
+          const local = hitTestLocal(pt);
+          drag = { mode: "scaleH", startDist: Math.max(16, Math.abs(local.ly)), origH: cropRect.h };
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
+
+      for (const s of ["w", "e"]) {
+        if (Math.hypot(pt.x - handles[s].x, pt.y - handles[s].y) <= 16) {
+          const local = hitTestLocal(pt);
+          drag = { mode: "scaleW", startDist: Math.max(16, Math.abs(local.lx)), origW: cropRect.w };
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
+
+      const local = hitTestLocal(pt);
+      if (Math.abs(local.lx) <= cropRect.w / 2 && Math.abs(local.ly) <= cropRect.h / 2) {
+        drag = { mode: "moveCrop", lastPt: pt };
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      drag = { mode: "moveSheet", lastPt: pt };
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const rect = canvas.getBoundingClientRect();
+      const pt = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+
+      if (drag.mode === "moveCrop") {
+        cropRect.x += pt.x - drag.lastPt.x;
+        cropRect.y += pt.y - drag.lastPt.y;
+        drag.lastPt = pt;
+      } else if (drag.mode === "moveSheet") {
+        sheet.x += pt.x - drag.lastPt.x;
+        sheet.y += pt.y - drag.lastPt.y;
+        drag.lastPt = pt;
+      } else if (drag.mode === "scaleUniform") {
+        const dist = Math.max(20, Math.hypot(pt.x - cropRect.x, pt.y - cropRect.y));
+        const factor = dist / drag.startDist;
+        cropRect.w = Math.max(24, Math.min(900, drag.origW * factor));
+        cropRect.h = Math.max(24, Math.min(900, drag.origH * factor));
+      } else if (drag.mode === "scaleW") {
+        const local = hitTestLocal(pt);
+        cropRect.w = Math.max(24, Math.min(900, drag.origW * (Math.max(16, Math.abs(local.lx)) / drag.startDist)));
+      } else if (drag.mode === "scaleH") {
+        const local = hitTestLocal(pt);
+        cropRect.h = Math.max(24, Math.min(900, drag.origH * (Math.max(16, Math.abs(local.ly)) / drag.startDist)));
+      } else if (drag.mode === "rot") {
+        const angle = Math.atan2(pt.y - cropRect.y, pt.x - cropRect.x);
+        let deg = drag.origRot + ((angle - drag.startAngle) * 180) / Math.PI;
+        if (e.shiftKey) deg = Math.round(deg / 15) * 15;
+        deg = ((deg + 180) % 360 + 360) % 360 - 180;
+        cropRect.rotation = deg;
+      }
+      render();
+    });
+
+    function endDrag() { drag = null; }
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
+    const sheetInput = document.getElementById("sheetInput");
+    document.getElementById("btnLoadSheet").addEventListener("click", () => sheetInput.click());
+    sheetInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const view = getViewSize();
+          sheet.img = img;
+          sheet.name = file.name;
+          sheet.scale = Math.min((view.w * 0.8) / img.naturalWidth, (view.h * 0.8) / img.naturalHeight, 1);
+          sheet.x = view.w / 2;
+          sheet.y = view.h / 2;
+          render();
+          showToast("パーツシートを読み込みました");
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+      sheetInput.value = "";
+    });
+
+    document.getElementById("btnCenterCrop").addEventListener("click", () => {
+      const view = getViewSize();
+      cropRect.x = view.w / 2;
+      cropRect.y = view.h / 2;
+      render();
+    });
+    document.getElementById("btnResetCrop").addEventListener("click", () => {
+      cropRect.w = 220;
+      cropRect.h = 140;
+      cropRect.rotation = 0;
+      render();
+    });
+    document.getElementById("btnResetSheet").addEventListener("click", () => {
+      if (!sheet.img) return;
+      const view = getViewSize();
+      sheet.scale = Math.min((view.w * 0.8) / sheet.img.naturalWidth, (view.h * 0.8) / sheet.img.naturalHeight, 1);
+      sheet.x = view.w / 2;
+      sheet.y = view.h / 2;
+      render();
+    });
+
+    document.getElementById("btnExportPng").addEventListener("click", async () => {
+      if (!sheet.img) {
+        showToast("先にシートを読み込んでください");
+        return;
+      }
+      const fileName = `${composeBaseName()}.png`;
+      const cropped = buildCroppedCanvas();
+
+      const blob = await new Promise((resolve) => cropped.toBlob(resolve, "image/png"));
+      if (!blob) {
+        showToast("PNG生成に失敗しました");
+        return;
+      }
+
+      if (dirHandle) {
+        try {
+          let perm = await dirHandle.queryPermission({ mode: "readwrite" });
+          if (perm !== "granted") {
+            perm = await dirHandle.requestPermission({ mode: "readwrite" });
+          }
+          if (perm === "granted") {
+            const fileHandle = await dirHandle.getFileHandle(fileName, { create: true });
+            const writable = await fileHandle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            showToast(`${dirHandle.name}/${fileName} に保存しました`);
+            return;
+          }
+        } catch (_) {
+          showToast("フォルダ保存に失敗したため通常DLに切替えます");
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.download = fileName;
+      a.href = url;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`${fileName} を保存しました`);
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+
+    (async () => {
+      updateNameButtons();
+      dirHandle = await loadDirHandle();
+      updateFolderLabel();
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>

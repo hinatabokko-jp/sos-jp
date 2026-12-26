@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>アバターメーカー</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0D0D0F;
+      --surface: #14161D;
+      --surface-2: #1C1F29;
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #F4F5F8;
+      --muted: #989EB0;
+      --grad: linear-gradient(135deg, #833AB4 0%, #C13584 48%, #E1306C 78%, #F77737 100%);
+      --pink: #E1306C;
+      --ok: #34D399;
+      --header-h: 56px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 10% 8%, rgba(131, 58, 180, 0.14), transparent 42%),
+        radial-gradient(circle at 90% 92%, rgba(247, 119, 55, 0.12), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Zen Maru Gothic", system-ui, sans-serif;
+    }
+
+    header {
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 18px;
+      background: rgba(15, 19, 26, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.08rem; font-weight: 700; white-space: nowrap; }
+    .actions { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; overflow-x: auto; }
+
+    button {
+      font-family: inherit;
+      font-size: 0.8rem;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: 0.12s ease;
+      white-space: nowrap;
+    }
+    button:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.28); background: #252936; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.active { border-color: var(--pink); background: rgba(225, 48, 108, 0.25); }
+    button.primary { background: var(--grad); border: none; font-weight: 700; }
+
+    /* 3カラム：左（キャンバス）/ 中央（レイヤー順ボタン）/ 右（パーツセット＆選択） */
+    .workspace {
+      height: calc(100dvh - var(--header-h));
+      display: grid;
+      grid-template-columns: minmax(280px, 1.15fr) 136px minmax(300px, 1fr);
+      gap: 12px;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .col {
+      background: rgba(20, 22, 29, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 左カラム */
+    .col-left {
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+    canvas#stageCanvas {
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #101218;
+      touch-action: none;
+      user-select: none;
+      max-width: 100%;
+      max-height: 100%;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    canvas#stageCanvas.drag-over {
+      border-color: var(--pink);
+      box-shadow: 0 0 0 3px rgba(225, 48, 108, 0.45) inset;
+    }
+    .canvas-hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    /* 中央カラム：レイヤー順ボタン */
+    .col-center {
+      gap: 6px;
+      justify-content: flex-start;
+    }
+    .center-title {
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-align: center;
+      letter-spacing: 0.04em;
+      padding-bottom: 2px;
+    }
+    .layer-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    .layer-row.pair {
+      grid-template-columns: 1fr 1fr;
+    }
+    .layer-btn {
+      padding: 8px 4px;
+      font-size: 0.8rem;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .layer-btn[data-has-asset="1"]::after {
+      content: " •";
+      color: #FF8FB1;
+    }
+    .layer-meta {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 0.7rem;
+      color: var(--muted);
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    /* 右カラム（中央ボタンと連動） */
+    .col-right {
+      gap: 10px;
+    }
+    .upload-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      background: var(--surface-2);
+      flex-shrink: 0;
+    }
+    .upload-box strong { font-size: 0.92rem; display: block; }
+    .upload-box p { margin: 3px 0 0; font-size: 0.73rem; color: var(--muted); }
+
+    .asset-grid {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+      gap: 8px;
+      align-content: start;
+      padding-right: 2px;
+    }
+    .asset-card {
+      position: relative;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 6px;
+      cursor: grab;
+      text-align: center;
+      transition: 0.12s ease;
+    }
+    .asset-card:active { cursor: grabbing; }
+    .asset-card:hover { border-color: rgba(255, 255, 255, 0.3); }
+    .asset-card.selected {
+      border-color: var(--pink);
+      box-shadow: 0 0 0 1px var(--pink) inset;
+    }
+    .asset-card img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+      border-radius: 7px;
+      background: repeating-conic-gradient(#1b1e28 0% 25%, #12141b 0% 50%) 50% / 14px 14px;
+      pointer-events: none;
+    }
+    .asset-name {
+      margin-top: 4px;
+      font-size: 0.68rem;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .asset-del {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      font-size: 0.7rem;
+      border-radius: 999px;
+      background: rgba(13, 13, 15, 0.85);
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 80;
+      padding: 9px 14px;
+      border-radius: 11px;
+      background: #131822;
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: var(--ok);
+      font-size: 0.82rem;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: 0.18s ease;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>アバターメーカー</h1>
+    <div class="actions">
+      <input type="file" id="jsonFileInput" accept=".json,application/json" hidden />
+      <button type="button" id="btnExportJson">JSON保存</button>
+      <button type="button" id="btnImportJson">JSON読込</button>
+      <button type="button" id="btnUndo" disabled>元に戻す</button>
+      <button type="button" id="btnClearLayer">パーツを削除</button>
+      <button type="button" id="btnResetTransform">変形リセット</button>
+      <button type="button" id="btnExportPng" class="primary">PNG書き出し</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 左カラム：顔キャンバス -->
+    <section class="col col-left">
+      <div class="canvas-frame" id="canvasFrame">
+        <canvas id="stageCanvas" width="768" height="768"></canvas>
+      </div>
+      <div class="canvas-hint">
+        ドロップ反映：右から左へ ／ 移動：枠内 ／ 均等拡縮：四隅 ／ 縦横伸縮：辺中央 ／ 回転：上部○ ／ 削除：Del/BS ／ 戻す：Ctrl+Z
+      </div>
+    </section>
+
+    <!-- 中央カラム：レイヤー順ボタン（向かって左＝右、向かって右＝左） -->
+    <aside class="col col-center" aria-label="レイヤー順">
+      <div class="center-title">レイヤー順</div>
+      <div class="layer-row"><button type="button" class="layer-btn" data-layer="hair">髪型</button></div>
+      <div class="layer-row"><button type="button" class="layer-btn" data-layer="glasses">めがね</button></div>
+      <div class="layer-row pair">
+        <button type="button" class="layer-btn" data-layer="browR">右眉</button>
+        <button type="button" class="layer-btn" data-layer="browL">左眉</button>
+      </div>
+      <div class="layer-row pair">
+        <button type="button" class="layer-btn" data-layer="eyeR">右目</button>
+        <button type="button" class="layer-btn" data-layer="eyeL">左目</button>
+      </div>
+      <div class="layer-row"><button type="button" class="layer-btn" data-layer="mole">ほくろ</button></div>
+      <div class="layer-row"><button type="button" class="layer-btn" data-layer="nose">鼻</button></div>
+      <div class="layer-row"><button type="button" class="layer-btn" data-layer="mouth">口</button></div>
+      <div class="layer-row"><button type="button" class="layer-btn" data-layer="face">輪郭</button></div>
+      <div class="layer-meta" id="layerReadout">選択中：髪型<br>横100% 縦100% / 0°</div>
+    </aside>
+
+    <!-- 右カラム：中央ボタンと連動するパーツセット＆選択 -->
+    <section class="col col-right">
+      <div class="upload-box">
+        <div>
+          <strong id="currentPartTitle">髪型 のパーツをセット</strong>
+          <p>クリックでも、左キャンバスへドラッグ＆ドロップでも反映できます。</p>
+        </div>
+        <div>
+          <input type="file" id="partFileInput" accept="image/*" multiple hidden />
+          <button type="button" id="btnAddParts" class="primary">＋ 画像をセット</button>
+        </div>
+      </div>
+
+      <div class="asset-grid" id="assetGrid"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const LAYER_ORDER = ["face", "mouth", "nose", "mole", "eyeR", "eyeL", "browR", "browL", "glasses", "hair"];
+    const LAYER_LABELS = {
+      hair: "髪型",
+      glasses: "めがね",
+      browL: "左眉",
+      browR: "右眉",
+      eyeL: "左目",
+      eyeR: "右目",
+      mole: "ほくろ",
+      nose: "鼻",
+      mouth: "口",
+      face: "輪郭"
+    };
+
+    const canvas = document.getElementById("stageCanvas");
+    const ctx = canvas.getContext("2d");
+    const canvasFrame = document.getElementById("canvasFrame");
+
+    let activeLayer = "hair";
+    let assets = {};
+    let placed = {};
+    let draggedAssetPayload = null;
+    const imageCache = new Map();
+    const boxCache = new Map();
+
+    // Undo履歴（最大30手）
+    const historyStack = [];
+    const MAX_HISTORY = 30;
+
+    function syncUndoButton() {
+      const btn = document.getElementById("btnUndo");
+      if (btn) btn.disabled = historyStack.length === 0;
+    }
+
+    function pushHistory() {
+      historyStack.push(JSON.stringify({ activeLayer, placed }));
+      if (historyStack.length > MAX_HISTORY) historyStack.shift();
+      syncUndoButton();
+    }
+
+    function undo() {
+      const prev = historyStack.pop();
+      if (!prev) return;
+      try {
+        const parsed = JSON.parse(prev);
+        if (parsed.placed) {
+          LAYER_ORDER.forEach(k => {
+            if (parsed.placed[k]) placed[k] = { ...placed[k], ...parsed.placed[k] };
+          });
+        }
+        if (parsed.activeLayer && LAYER_ORDER.includes(parsed.activeLayer)) {
+          activeLayer = parsed.activeLayer;
+        }
+        syncUndoButton();
+        render();
+        showToast("元に戻しました");
+      } catch (_) {}
+    }
+
+    function removePlacedLayer(layer = activeLayer) {
+      if (!placed[layer]?.assetId) return;
+      pushHistory();
+      placed[layer].assetId = null;
+      render();
+      showToast(`${LAYER_LABELS[layer]}の配置を削除しました`);
+    }
+
+    function resetStateStructures() {
+      assets = {};
+      placed = {};
+      LAYER_ORDER.forEach(k => {
+        assets[k] = [];
+        placed[k] = {
+          assetId: null,
+          x: canvas.width / 2,
+          y: canvas.height / 2,
+          scaleX: 1,
+          scaleY: 1,
+          rotation: 0
+        };
+      });
+    }
+    resetStateStructures();
+
+    function fitCanvasToViewport() {
+      const rect = canvasFrame.getBoundingClientRect();
+      const size = Math.max(180, Math.floor(Math.min(rect.width, rect.height - 4)));
+      canvas.style.width = `${size}px`;
+      canvas.style.height = `${size}px`;
+    }
+
+    // IndexedDB
+    const DB_NAME = "AvatarMakerDB";
+    const STORE_NAME = "assets";
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveAssetToDB(item) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(item);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function deleteAssetFromDB(id) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function replaceAllAssetsInDB(assetsMap) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        store.clear();
+        for (const layer of LAYER_ORDER) {
+          for (const item of assetsMap[layer] || []) {
+            store.put(item);
+          }
+        }
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function loadAllAssetsFromDB() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 1700);
+    }
+
+    function getImage(asset) {
+      if (!asset) return null;
+      if (imageCache.has(asset.id)) return imageCache.get(asset.id);
+      const img = new Image();
+      img.onload = () => render();
+      img.src = asset.dataUrl;
+      imageCache.set(asset.id, img);
+      return img;
+    }
+
+    function findAsset(layer, assetId) {
+      return (assets[layer] || []).find(a => a.id === assetId) || null;
+    }
+
+    function getBaseSize(img) {
+      const maxDim = 340;
+      const nw = img.naturalWidth || 200;
+      const nh = img.naturalHeight || 200;
+      const ratio = Math.min(maxDim / nw, maxDim / nh, 1.5);
+      return { w: nw * ratio, h: nh * ratio };
+    }
+
+    function render(forExport = false) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      boxCache.clear();
+
+      if (!forExport) {
+        const bg = ctx.createRadialGradient(384, 340, 40, 384, 384, 460);
+        bg.addColorStop(0, "#232735");
+        bg.addColorStop(1, "#0E1016");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      for (const layer of LAYER_ORDER) {
+        const p = placed[layer];
+        const asset = findAsset(layer, p.assetId);
+        if (!asset) continue;
+        const img = getImage(asset);
+        if (!img || !img.complete) continue;
+
+        const base = getBaseSize(img);
+        const w = base.w * p.scaleX;
+        const h = base.h * p.scaleY;
+
+        boxCache.set(layer, { x: p.x, y: p.y, w, h, rotation: p.rotation });
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+        ctx.restore();
+      }
+
+      if (!forExport) {
+        drawSelectionBox(activeLayer);
+      }
+
+      syncUI();
+    }
+
+    function getHandles(box) {
+      const rad = (box.rotation * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const rotPt = (lx, ly) => ({
+        x: box.x + lx * cos - ly * sin,
+        y: box.y + lx * sin + ly * cos
+      });
+      const hw = box.w / 2;
+      const hh = box.h / 2;
+      const rotDist = 36;
+      return {
+        nw: rotPt(-hw, -hh),
+        ne: rotPt(hw, -hh),
+        se: rotPt(hw, hh),
+        sw: rotPt(-hw, hh),
+        n:  rotPt(0, -hh),
+        s:  rotPt(0, hh),
+        w:  rotPt(-hw, 0),
+        e:  rotPt(hw, 0),
+        rot: rotPt(0, -hh - rotDist)
+      };
+    }
+
+    function drawSelectionBox(layer) {
+      const box = boxCache.get(layer);
+      if (!box) return;
+      const h = getHandles(box);
+
+      ctx.save();
+      ctx.save();
+      ctx.translate(box.x, box.y);
+      ctx.rotate((box.rotation * Math.PI) / 180);
+      ctx.strokeStyle = "#FF8FB1";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 6]);
+      ctx.strokeRect(-box.w / 2, -box.h / 2, box.w, box.h);
+      ctx.restore();
+
+      ctx.strokeStyle = "#FF8FB1";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(h.n.x, h.n.y);
+      ctx.lineTo(h.rot.x, h.rot.y);
+      ctx.stroke();
+
+      for (const key of ["nw", "ne", "se", "sw"]) {
+        const pt = h[key];
+        ctx.fillStyle = "#14161D";
+        ctx.strokeStyle = "#FF8FB1";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(pt.x - 9, pt.y - 9, 18, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      for (const key of ["n", "s"]) {
+        const pt = h[key];
+        ctx.fillStyle = "#FFE3EC";
+        ctx.strokeStyle = "#E1306C";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(pt.x - 13, pt.y - 5.5, 26, 11, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+      for (const key of ["w", "e"]) {
+        const pt = h[key];
+        ctx.fillStyle = "#FFE3EC";
+        ctx.strokeStyle = "#E1306C";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(pt.x - 5.5, pt.y - 13, 11, 26, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#E1306C";
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(h.rot.x, h.rot.y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(h.rot.x, h.rot.y, 6, 0.2, Math.PI * 1.65);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function syncUI() {
+      document.querySelectorAll(".layer-btn").forEach(btn => {
+        const k = btn.dataset.layer;
+        btn.classList.toggle("active", k === activeLayer);
+        btn.dataset.hasAsset = placed[k]?.assetId ? "1" : "0";
+      });
+      document.getElementById("currentPartTitle").textContent = `${LAYER_LABELS[activeLayer]} のパーツをセット`;
+
+      const p = placed[activeLayer];
+      document.getElementById("layerReadout").innerHTML =
+        `選択中：${LAYER_LABELS[activeLayer]}<br>横${Math.round(p.scaleX * 100)}% 縦${Math.round(p.scaleY * 100)}% / ${Math.round(p.rotation)}°`;
+
+      renderAssetGrid();
+    }
+
+    function renderAssetGrid() {
+      const grid = document.getElementById("assetGrid");
+      grid.innerHTML = "";
+      const list = assets[activeLayer] || [];
+      if (list.length === 0) {
+        grid.innerHTML = `<p style="color:var(--muted);font-size:0.8rem;grid-column:1/-1;">まだ画像がセットされていません。「＋ 画像をセット」から追加してください。</p>`;
+        return;
+      }
+      list.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "asset-card" + (placed[activeLayer].assetId === item.id ? " selected" : "");
+        card.draggable = true;
+        card.innerHTML = `
+          <button type="button" class="asset-del" title="削除">×</button>
+          <img src="${item.dataUrl}" alt="${item.name}">
+          <div class="asset-name">${item.name}</div>
+        `;
+        card.addEventListener("dragstart", (e) => {
+          draggedAssetPayload = { layer: activeLayer, assetId: item.id };
+          e.dataTransfer.effectAllowed = "copy";
+          try {
+            e.dataTransfer.setData("text/plain", JSON.stringify(draggedAssetPayload));
+          } catch (_) {}
+        });
+        card.addEventListener("dragend", () => {
+          draggedAssetPayload = null;
+          canvas.classList.remove("drag-over");
+        });
+        card.addEventListener("click", () => {
+          pushHistory();
+          placed[activeLayer].assetId = item.id;
+          render();
+        });
+        card.querySelector(".asset-del").addEventListener("click", async (e) => {
+          e.stopPropagation();
+          assets[activeLayer] = assets[activeLayer].filter(a => a.id !== item.id);
+          if (placed[activeLayer].assetId === item.id) {
+            pushHistory();
+            placed[activeLayer].assetId = null;
+          }
+          await deleteAssetFromDB(item.id);
+          render();
+          showToast("パーツを削除しました");
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function bindLayerButtons() {
+      document.querySelectorAll(".layer-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeLayer = btn.dataset.layer;
+          render();
+        });
+      });
+    }
+
+    // キャンバスへのドラッグ＆ドロップ反映
+    canvas.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+      canvas.classList.add("drag-over");
+    });
+
+    canvas.addEventListener("dragleave", () => {
+      canvas.classList.remove("drag-over");
+    });
+
+    canvas.addEventListener("drop", (e) => {
+      e.preventDefault();
+      canvas.classList.remove("drag-over");
+      let payload = draggedAssetPayload;
+      if (!payload) {
+        try {
+          const raw = e.dataTransfer.getData("text/plain");
+          if (raw) payload = JSON.parse(raw);
+        } catch (_) {}
+      }
+      draggedAssetPayload = null;
+      if (!payload?.layer || !payload?.assetId || !placed[payload.layer]) return;
+
+      pushHistory();
+      activeLayer = payload.layer;
+      const pt = toCanvasPt(e);
+      placed[payload.layer].assetId = payload.assetId;
+      placed[payload.layer].x = pt.x;
+      placed[payload.layer].y = pt.y;
+      render();
+      showToast(`${LAYER_LABELS[payload.layer]}にドロップ反映しました`);
+    });
+
+    // ポインタ操作（移動 / 均等拡縮 / 縦横伸縮 / 回転）
+    let dragState = null;
+
+    function toCanvasPt(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((e.clientY - rect.top) / rect.height) * canvas.height
+      };
+    }
+
+    function hitTestLocal(pt, box) {
+      const rad = (-box.rotation * Math.PI) / 180;
+      const dx = pt.x - box.x;
+      const dy = pt.y - box.y;
+      return {
+        lx: dx * Math.cos(rad) - dy * Math.sin(rad),
+        ly: dx * Math.sin(rad) + dy * Math.cos(rad)
+      };
+    }
+
+    canvas.addEventListener("pointerdown", e => {
+      const pt = toCanvasPt(e);
+      const p = placed[activeLayer];
+      const activeBox = boxCache.get(activeLayer);
+
+      if (activeBox) {
+        const handles = getHandles(activeBox);
+
+        if (Math.hypot(pt.x - handles.rot.x, pt.y - handles.rot.y) <= 22) {
+          pushHistory();
+          dragState = {
+            mode: "rotate",
+            startAngle: Math.atan2(pt.y - activeBox.y, pt.x - activeBox.x),
+            origRot: p.rotation
+          };
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+
+        for (const corner of ["nw", "ne", "se", "sw"]) {
+          const hpt = handles[corner];
+          if (Math.hypot(pt.x - hpt.x, pt.y - hpt.y) <= 18) {
+            pushHistory();
+            const startDist = Math.max(20, Math.hypot(pt.x - activeBox.x, pt.y - activeBox.y));
+            dragState = { mode: "scaleUniform", startDist, origScaleX: p.scaleX, origScaleY: p.scaleY };
+            canvas.setPointerCapture(e.pointerId);
+            return;
+          }
+        }
+
+        for (const side of ["n", "s"]) {
+          const hpt = handles[side];
+          if (Math.hypot(pt.x - hpt.x, pt.y - hpt.y) <= 18) {
+            pushHistory();
+            const startLocal = hitTestLocal(pt, activeBox);
+            dragState = { mode: "scaleY", startDist: Math.max(16, Math.abs(startLocal.ly)), origScaleY: p.scaleY };
+            canvas.setPointerCapture(e.pointerId);
+            return;
+          }
+        }
+
+        for (const side of ["w", "e"]) {
+          const hpt = handles[side];
+          if (Math.hypot(pt.x - hpt.x, pt.y - hpt.y) <= 18) {
+            pushHistory();
+            const startLocal = hitTestLocal(pt, activeBox);
+            dragState = { mode: "scaleX", startDist: Math.max(16, Math.abs(startLocal.lx)), origScaleX: p.scaleX };
+            canvas.setPointerCapture(e.pointerId);
+            return;
+          }
+        }
+
+        const local = hitTestLocal(pt, activeBox);
+        if (Math.abs(local.lx) <= activeBox.w / 2 && Math.abs(local.ly) <= activeBox.h / 2) {
+          pushHistory();
+          dragState = { mode: "move", lastPt: pt };
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
+
+      for (let i = LAYER_ORDER.length - 1; i >= 0; i--) {
+        const layer = LAYER_ORDER[i];
+        const box = boxCache.get(layer);
+        if (!box) continue;
+        const local = hitTestLocal(pt, box);
+        if (Math.abs(local.lx) <= box.w / 2 && Math.abs(local.ly) <= box.h / 2) {
+          activeLayer = layer;
+          pushHistory();
+          dragState = { mode: "move", lastPt: pt };
+          canvas.setPointerCapture(e.pointerId);
+          render();
+          return;
+        }
+      }
+    });
+
+    canvas.addEventListener("pointermove", e => {
+      if (!dragState) return;
+      const pt = toCanvasPt(e);
+      const p = placed[activeLayer];
+      const box = boxCache.get(activeLayer);
+      if (!box) return;
+
+      if (dragState.mode === "move") {
+        p.x += pt.x - dragState.lastPt.x;
+        p.y += pt.y - dragState.lastPt.y;
+        dragState.lastPt = pt;
+      } else if (dragState.mode === "scaleUniform") {
+        const dist = Math.max(20, Math.hypot(pt.x - box.x, pt.y - box.y));
+        const factor = dist / dragState.startDist;
+        p.scaleX = Math.max(0.2, Math.min(3.5, dragState.origScaleX * factor));
+        p.scaleY = Math.max(0.2, Math.min(3.5, dragState.origScaleY * factor));
+      } else if (dragState.mode === "scaleX") {
+        const local = hitTestLocal(pt, box);
+        const factor = Math.max(16, Math.abs(local.lx)) / dragState.startDist;
+        p.scaleX = Math.max(0.2, Math.min(3.5, dragState.origScaleX * factor));
+      } else if (dragState.mode === "scaleY") {
+        const local = hitTestLocal(pt, box);
+        const factor = Math.max(16, Math.abs(local.ly)) / dragState.startDist;
+        p.scaleY = Math.max(0.2, Math.min(3.5, dragState.origScaleY * factor));
+      } else if (dragState.mode === "rotate") {
+        const angle = Math.atan2(pt.y - box.y, pt.x - box.x);
+        let deg = dragState.origRot + ((angle - dragState.startAngle) * 180) / Math.PI;
+        if (e.shiftKey) deg = Math.round(deg / 15) * 15;
+        deg = ((deg + 180) % 360 + 360) % 360 - 180;
+        p.rotation = deg;
+      }
+      render();
+    });
+
+    function endDrag() { dragState = null; }
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
+    // 画像セット
+    const fileInput = document.getElementById("partFileInput");
+    document.getElementById("btnAddParts").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length) pushHistory();
+      for (const file of files) {
+        const dataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.readAsDataURL(file);
+        });
+        const item = {
+          id: `${activeLayer}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          layer: activeLayer,
+          name: file.name,
+          dataUrl
+        };
+        assets[activeLayer].unshift(item);
+        placed[activeLayer].assetId = item.id;
+        await saveAssetToDB(item);
+      }
+      fileInput.value = "";
+      render();
+      if (files.length) showToast(`${LAYER_LABELS[activeLayer]}に${files.length}件セットしました`);
+    });
+
+    // JSON保存 / 読込
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      const payload = {
+        app: "avatar_maker",
+        version: 5,
+        exportedAt: new Date().toISOString(),
+        activeLayer,
+        placed,
+        assets
+      };
+      const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `avatar_maker_${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("JSONを保存しました");
+    });
+
+    const jsonFileInput = document.getElementById("jsonFileInput");
+    document.getElementById("btnImportJson").addEventListener("click", () => jsonFileInput.click());
+    jsonFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!data || typeof data !== "object" || !data.assets || !data.placed) {
+          throw new Error("invalid json");
+        }
+        resetStateStructures();
+        LAYER_ORDER.forEach(k => {
+          assets[k] = Array.isArray(data.assets[k]) ? data.assets[k] : [];
+          const src = data.placed[k] || {};
+          const fallbackScale = Number.isFinite(src.scale) ? src.scale : 1;
+          placed[k] = {
+            assetId: src.assetId ?? null,
+            x: Number.isFinite(src.x) ? src.x : canvas.width / 2,
+            y: Number.isFinite(src.y) ? src.y : canvas.height / 2,
+            scaleX: Number.isFinite(src.scaleX) ? src.scaleX : fallbackScale,
+            scaleY: Number.isFinite(src.scaleY) ? src.scaleY : fallbackScale,
+            rotation: Number.isFinite(src.rotation) ? src.rotation : 0
+          };
+        });
+        if (data.activeLayer && LAYER_ORDER.includes(data.activeLayer)) {
+          activeLayer = data.activeLayer;
+        }
+        historyStack.length = 0;
+        syncUndoButton();
+        imageCache.clear();
+        await replaceAllAssetsInDB(assets);
+        render();
+        showToast("JSONから復元しました");
+      } catch (_) {
+        showToast("JSONの読み込みに失敗しました");
+      } finally {
+        jsonFileInput.value = "";
+      }
+    });
+
+    // ヘッダ操作
+    document.getElementById("btnUndo").addEventListener("click", undo);
+    document.getElementById("btnClearLayer").addEventListener("click", () => removePlacedLayer(activeLayer));
+    document.getElementById("btnResetTransform").addEventListener("click", () => {
+      pushHistory();
+      Object.assign(placed[activeLayer], {
+        x: canvas.width / 2,
+        y: canvas.height / 2,
+        scaleX: 1,
+        scaleY: 1,
+        rotation: 0
+      });
+      render();
+    });
+    document.getElementById("btnExportPng").addEventListener("click", () => {
+      render(true);
+      const a = document.createElement("a");
+      a.download = "avatar_maker.png";
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+      render(false);
+      showToast("PNGを書き出しました");
+    });
+
+    // キーボードショートカット
+    window.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        undo();
+        return;
+      }
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        removePlacedLayer(activeLayer);
+      }
+    });
+
+    window.addEventListener("resize", fitCanvasToViewport);
+
+    (async () => {
+      bindLayerButtons();
+      fitCanvasToViewport();
+      try {
+        const saved = await loadAllAssetsFromDB();
+        for (const item of saved) {
+          if (assets[item.layer]) assets[item.layer].push(item);
+        }
+      } catch (_) {}
+      syncUndoButton();
+      render();
+    })();
+  </script>
+</body>
+</html>
