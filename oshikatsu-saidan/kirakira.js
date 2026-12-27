@@ -1,6 +1,6 @@
 /* =========================================
    COLLECTA - kirakira.js
-   鑑賞モードで画像をタップするとキラキラする
+   鑑賞モードで画像をタップするとキラキラ波紋が広がる
 ========================================= */
 
 (() => {
@@ -9,16 +9,16 @@
   const stage = document.getElementById('altarStage');
   if (!stage) return;
 
-  // キラキラを表示する専用レイヤー
-  const sparkleLayer = document.createElement('div');
-  sparkleLayer.className = 'sparkle-layer';
-  sparkleLayer.setAttribute('aria-hidden', 'true');
-  stage.appendChild(sparkleLayer);
+  // 波紋・星を表示する専用レイヤー
+  const rippleLayer = document.createElement('div');
+  rippleLayer.className = 'ripple-layer';
+  rippleLayer.setAttribute('aria-hidden', 'true');
+  stage.appendChild(rippleLayer);
 
   // 演出用CSS
   const style = document.createElement('style');
   style.textContent = `
-    .sparkle-layer {
+    .ripple-layer {
       position: absolute;
       inset: 0;
       overflow: hidden;
@@ -26,61 +26,76 @@
       z-index: 9999;
     }
 
-    .sparkle-particle {
+    /* 光の波紋（2重） */
+    .ripple-wave {
       position: absolute;
-      left: 0;
-      top: 0;
-      pointer-events: none;
-      color: #fff;
-      text-shadow:
-        0 0 5px #fff,
-        0 0 12px #ffd6f0,
-        0 0 22px #ff8bd4;
-      animation: sparkle-burst 650ms ease-out forwards;
+      width: 30px;
+      height: 30px;
+      border: 2px solid rgba(255, 232, 255, 0.95);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow:
+        0 0 12px #e6bdff,
+        inset 0 0 9px rgba(255, 255, 255, 0.53);
+      animation: collecta-ripple-wave 1.45s ease-out forwards;
+      will-change: width, height, opacity;
+    }
+
+    .ripple-wave.wave2 {
+      animation-delay: 0.16s;
+      border-color: #d6c2ff;
+    }
+
+    @keyframes collecta-ripple-wave {
+      0% {
+        width: 20px;
+        height: 20px;
+        opacity: 1;
+        border-width: 2px;
+      }
+      100% {
+        width: 330px;
+        height: 330px;
+        opacity: 0;
+        border-width: 1px;
+      }
+    }
+
+    /* 波紋の周囲に散る星 */
+    .ripple-glint {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      color: #fff2c9;
+      font-size: 17px;
+      text-shadow: 0 0 10px #ffe2ff;
+      animation: collecta-glint-effect 1.25s ease-out forwards;
       will-change: transform, opacity;
     }
 
-    .sparkle-center {
-      font-size: 22px;
-      animation: sparkle-center 550ms ease-out forwards;
-    }
-
-    .sparkle-small {
-      font-size: 13px;
-    }
-
-    @keyframes sparkle-burst {
+    @keyframes collecta-glint-effect {
       0% {
         opacity: 0;
-        transform: translate(-50%, -50%) scale(0.2) rotate(0deg);
+        scale: 0.2;
       }
       25% {
         opacity: 1;
+        scale: 1.2;
       }
       100% {
         opacity: 0;
+        scale: 0.3;
         transform:
           translate(
-            calc(-50% + var(--move-x)),
-            calc(-50% + var(--move-y))
-          )
-          scale(1.1)
-          rotate(100deg);
+            calc(-50% + var(--dx)),
+            calc(-50% + var(--dy))
+          );
       }
     }
 
-    @keyframes sparkle-center {
-      0% {
-        opacity: 0;
-        transform: translate(-50%, -50%) scale(0.3);
-      }
-      35% {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1.4);
-      }
-      100% {
-        opacity: 0;
-        transform: translate(-50%, -50%) scale(0.8);
+    @media (prefers-reduced-motion: reduce) {
+      .ripple-wave,
+      .ripple-glint {
+        animation-duration: 0.01ms;
       }
     }
   `;
@@ -94,49 +109,44 @@
     return document.body.classList.contains('view-mode');
   }
 
-  // タップ時のキラキラを表示
-  function showTapSparkles(clientX, clientY) {
+  // タップ時のキラキラ波紋を生成
+  function showTapRipple(clientX, clientY) {
     const rect = stage.getBoundingClientRect();
-
     const x = clientX - rect.left;
     const y = clientY - rect.top;
 
-    // 中央の大きなキラキラ
-    const center = document.createElement('span');
-    center.className = 'sparkle-particle sparkle-center';
-    center.textContent = '✦';
-    center.style.left = x + 'px';
-    center.style.top = y + 'px';
-    sparkleLayer.appendChild(center);
+    // 2重の波紋
+    for (let i = 0; i < 2; i++) {
+      const wave = document.createElement('span');
+      wave.className = i === 1 ? 'ripple-wave wave2' : 'ripple-wave';
+      wave.style.left = x + 'px';
+      wave.style.top = y + 'px';
+      rippleLayer.appendChild(wave);
 
-    center.addEventListener('animationend', () => {
-      center.remove();
-    }, { once: true });
+      wave.addEventListener('animationend', () => {
+        wave.remove();
+      }, { once: true });
+    }
 
-    // 周囲に広がる小さなキラキラ
-    for (let i = 0; i < 8; i++) {
-      const particle = document.createElement('span');
-      particle.className = 'sparkle-particle sparkle-small';
-      particle.textContent = i % 2 === 0 ? '✧' : '✦';
+    // 周囲に散る星
+    const symbols = ['✧', '·', '✦'];
+    for (let i = 0; i < 9; i++) {
+      const angle = (Math.PI * 2 * i) / 9 + Math.random() * 0.3;
+      const distance = 45 + Math.random() * 65;
 
-      const angle = (Math.PI * 2 * i) / 8;
-      const distance = 25 + Math.random() * 25;
+      const glint = document.createElement('span');
+      glint.className = 'ripple-glint';
+      glint.textContent = symbols[i % symbols.length];
+      glint.style.left = x + 'px';
+      glint.style.top = y + 'px';
+      glint.style.setProperty('--dx', Math.cos(angle) * distance + 'px');
+      glint.style.setProperty('--dy', Math.sin(angle) * distance + 'px');
+      glint.style.animationDelay = (Math.random() * 0.15).toFixed(3) + 's';
 
-      particle.style.left = x + 'px';
-      particle.style.top = y + 'px';
-      particle.style.setProperty(
-        '--move-x',
-        Math.cos(angle) * distance + 'px'
-      );
-      particle.style.setProperty(
-        '--move-y',
-        Math.sin(angle) * distance + 'px'
-      );
+      rippleLayer.appendChild(glint);
 
-      sparkleLayer.appendChild(particle);
-
-      particle.addEventListener('animationend', () => {
-        particle.remove();
+      glint.addEventListener('animationend', () => {
+        glint.remove();
       }, { once: true });
     }
   }
@@ -148,14 +158,12 @@
       return;
     }
 
-    // 画像以外を押した場合は対象外
     const item = e.target.closest('.altar-item');
     if (!item) {
       pointerStart = null;
       return;
     }
 
-    // 複数指操作になった場合はキャンセル
     if (pointerStart !== null) {
       pointerStart = null;
       return;
@@ -191,16 +199,12 @@
 
     if (!isViewMode() || start.moved) return;
 
-    // 押した画像と離した場所の画像が同じか確認
-    const endElement = document.elementFromPoint(
-      e.clientX,
-      e.clientY
-    );
+    const endElement = document.elementFromPoint(e.clientX, e.clientY);
     const endItem = endElement?.closest('.altar-item');
 
     if (endItem !== start.item) return;
 
-    showTapSparkles(e.clientX, e.clientY);
+    showTapRipple(e.clientX, e.clientY);
   });
 
   // 操作がキャンセルされた場合
@@ -209,5 +213,4 @@
       pointerStart = null;
     }
   });
-
 })();
