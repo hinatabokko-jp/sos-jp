@@ -29,17 +29,17 @@
     }
 
     .ctm-header {
-      min-height: 56px;
+      min-height: 54px;
       background: rgba(19, 27, 46, 0.96);
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: env(safe-area-inset-top, 0px) 16px 0;
-      gap: 10px;
+      padding: env(safe-area-inset-top, 0px) 14px 0;
+      gap: 8px;
     }
     .ctm-header-title {
-      font-size: 1.02rem;
+      font-size: 0.98rem;
       font-weight: 700;
       color: #ffffff;
       white-space: nowrap;
@@ -49,38 +49,59 @@
     .ctm-header-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      padding-bottom: 2px;
     }
     .ctm-btn {
       border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 10px;
-      padding: 8px 14px;
-      min-height: 38px;
-      font-size: 0.82rem;
+      border-radius: 9px;
+      padding: 7px 12px;
+      min-height: 36px;
+      font-size: 0.78rem;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 4px;
       background: rgba(255, 255, 255, 0.07);
       color: #f1f5f9;
+      white-space: nowrap;
       touch-action: manipulation;
-      transition: opacity 0.15s ease, background 0.15s ease;
+      transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }
-    .ctm-btn:hover:not(:disabled) {
-      background: rgba(255, 255, 255, 0.14);
-    }
+    .ctm-btn:hover:not(:disabled) { opacity: 0.9; }
     .ctm-btn:disabled {
-      opacity: 0.45;
+      opacity: 0.35;
       cursor: not-allowed;
     }
     .ctm-btn-primary {
       background: linear-gradient(135deg, #9333ea 0%, #db2777 100%);
       color: #ffffff;
       border-color: transparent;
+    }
+    .ctm-btn-danger {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.35);
+      color: #fda4af;
+    }
+    .ctm-btn-danger:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.25);
+    }
+    .ctm-btn-active {
+      background: rgba(168, 85, 247, 0.25);
+      border-color: #c084fc;
+      color: #f3e8ff;
+    }
+    .ctm-edit-only {
+      display: none;
+    }
+    #app-container.edit-mode .ctm-edit-only {
+      display: inline-flex;
     }
 
     .ctm-stage {
@@ -97,6 +118,7 @@
     }
     .ctm-grid {
       display: grid;
+      gap: 0;
       margin: 0 auto;
     }
     .ctm-tile {
@@ -104,25 +126,62 @@
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      padding: 14px;
+      padding: 12px;
       text-decoration: none;
       position: relative;
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: filter 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+      cursor: pointer;
       user-select: none;
       -webkit-user-select: none;
       touch-action: manipulation;
-      transition: filter 0.14s ease, transform 0.12s ease;
+    }
+    #app-container.edit-mode .ctm-tile {
+      cursor: grab;
+      touch-action: none;
+    }
+    #app-container.edit-mode .ctm-tile:active {
+      cursor: grabbing;
     }
     .ctm-tile:hover {
-      filter: brightness(1.12);
+      filter: brightness(1.14);
     }
-    .ctm-tile:active {
-      transform: scale(0.97);
+    .ctm-tile.selected {
+      outline: 3px solid #facc15;
+      outline-offset: -3px;
+      box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.45);
+      filter: brightness(1.12);
+      z-index: 2;
+    }
+    .ctm-tile.dragging {
+      opacity: 0.45;
+      transform: scale(0.96);
+      z-index: 4;
+    }
+    .ctm-tile.drag-over {
+      outline: 3px dashed #38bdf8;
+      outline-offset: -3px;
+      box-shadow: inset 0 0 0 2px rgba(56, 189, 248, 0.35);
       filter: brightness(1.18);
+      z-index: 3;
+    }
+    .ctm-drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9998;
+      opacity: 0.88;
+      transform: scale(1.04);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 12px;
+      border: 2px solid #facc15;
+      overflow: hidden;
     }
     .ctm-tile-title {
-      font-size: clamp(0.92rem, 1.4vw, 1.15rem);
+      font-size: clamp(0.9rem, 1.3vw, 1.1rem);
       font-weight: 700;
       line-height: 1.25;
       position: relative;
@@ -130,22 +189,257 @@
       word-break: break-word;
     }
     .ctm-tile-desc {
-      font-size: clamp(0.72rem, 1vw, 0.85rem);
+      font-size: clamp(0.7rem, 0.95vw, 0.82rem);
       font-weight: 400;
-      line-height: 1.35;
-      margin-top: 4px;
+      line-height: 1.3;
+      margin-top: 3px;
       position: relative;
       z-index: 1;
       opacity: 0.92;
       word-break: break-word;
     }
+    .ctm-tile-edit-hint {
+      display: none;
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.45);
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      z-index: 3;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      opacity: 0.92;
+    }
+    #app-container.edit-mode .ctm-tile-edit-hint {
+      display: flex;
+    }
+
+    /* ゲームコントローラー風 十字キー（編集モード時のみ表示） */
+    .ctm-dpad {
+      display: none;
+      position: fixed;
+      right: 18px;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      z-index: 18;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(3, 46px);
+      gap: 4px;
+      padding: 8px;
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #app-container.edit-mode .ctm-dpad {
+      display: grid;
+    }
+    .ctm-dpad-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+    .ctm-dpad-btn:hover:not(:disabled) {
+      background: rgba(168, 85, 247, 0.28);
+      border-color: #c084fc;
+    }
+    .ctm-dpad-btn:active:not(:disabled) {
+      transform: scale(0.92);
+      background: rgba(219, 39, 119, 0.45);
+    }
+    .ctm-dpad-btn:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+    }
+    .ctm-dpad-center {
+      border-radius: 50%;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      color: #fde047;
+      font-size: 0.65rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .ctm-dpad-up    { grid-column: 2; grid-row: 1; }
+    .ctm-dpad-left  { grid-column: 1; grid-row: 2; }
+    .ctm-dpad-mid   { grid-column: 2; grid-row: 2; }
+    .ctm-dpad-right { grid-column: 3; grid-row: 2; }
+    .ctm-dpad-down  { grid-column: 2; grid-row: 3; }
 
     .ctm-empty-state {
       text-align: center;
       color: #94a3b8;
-      padding: 28px 16px;
+      padding: 24px 16px;
       line-height: 1.6;
-      font-size: 0.9rem;
+    }
+    .ctm-empty-state p {
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+    }
+
+    .ctm-sub-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+      z-index: 20;
+    }
+    .ctm-sub-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .ctm-panel {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 380px;
+      max-width: 100%;
+      height: 100%;
+      background: #131b2e;
+      box-shadow: -8px 0 36px rgba(0, 0, 0, 0.55);
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .ctm-panel.open {
+      transform: translateX(0);
+    }
+    .ctm-panel-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ctm-panel-header h3 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+    .ctm-panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ctm-form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ctm-form-group label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #94a3b8;
+      letter-spacing: 0.04em;
+    }
+    .ctm-form-group input[type="text"],
+    .ctm-form-group input[type="url"],
+    .ctm-form-group textarea {
+      padding: 9px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      background: rgba(0, 0, 0, 0.28);
+      color: #f1f5f9;
+      outline: none;
+    }
+    .ctm-form-group input:focus,
+    .ctm-form-group textarea:focus {
+      border-color: #a855f7;
+    }
+    .ctm-form-group textarea {
+      resize: vertical;
+      min-height: 62px;
+    }
+    .ctm-color-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .ctm-color-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ctm-color-input-wrap input[type="color"] {
+      width: 34px;
+      height: 34px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      background: none;
+      cursor: pointer;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .ctm-color-input-wrap input[type="text"] {
+      width: 100%;
+      min-width: 0;
+      padding: 6px 6px;
+      font-size: 0.75rem;
+    }
+    .ctm-panel-footer {
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      gap: 8px;
+    }
+    .ctm-panel-footer .ctm-btn {
+      flex: 1;
+      padding: 9px 12px;
+    }
+    .ctm-preview-box {
+      width: 120px;
+      height: 120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 10px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .ctm-preview-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      position: relative;
+      z-index: 1;
+      word-break: break-word;
+    }
+    .ctm-preview-desc {
+      font-size: 0.65rem;
+      margin-top: 2px;
+      position: relative;
+      z-index: 1;
+      opacity: 0.92;
+      word-break: break-word;
     }
 
     #alert-modal {
@@ -163,29 +457,30 @@
     }
     .alert-modal-box {
       width: 100%;
-      max-width: 360px;
+      max-width: 340px;
       background: #131b2e;
       border: 1px solid rgba(168, 85, 247, 0.35);
       border-radius: 14px;
-      padding: 20px;
+      padding: 18px;
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
     }
     .alert-modal-title {
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 700;
       margin-bottom: 8px;
       color: #f1f5f9;
     }
     .alert-modal-message {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: #cbd5e1;
-      margin-bottom: 18px;
-      line-height: 1.55;
+      margin-bottom: 16px;
+      line-height: 1.5;
       word-break: break-word;
     }
     .alert-modal-actions {
       display: flex;
       justify-content: flex-end;
+      gap: 8px;
     }
   </style>
 </head>
@@ -194,22 +489,98 @@
     <header class="ctm-header">
       <div class="ctm-header-title" id="ctm-header-title">TILE MENU</div>
       <div class="ctm-header-actions">
-        <button type="button" class="ctm-btn" id="ctm-reload-btn" title="TileMenu.jsonを再読み込み">再読み込み</button>
+        <button type="button" class="ctm-btn" id="ctm-toggle-edit-btn">編集</button>
+        <button type="button" class="ctm-btn ctm-edit-only" id="ctm-copy-style-btn" title="選択タイルの色・フォント色をコピー" disabled>書式コピー</button>
+        <button type="button" class="ctm-btn ctm-edit-only" id="ctm-paste-style-btn" title="コピーした色・フォント色を選択タイルに貼り付け" disabled>書式貼り付け</button>
+        <button type="button" class="ctm-btn" id="ctm-export-json-btn" title="現在のタイルデータをJSONファイルで保存">JSON保存</button>
+        <button type="button" class="ctm-btn" id="ctm-import-json-btn" title="JSONファイルからタイルデータを読み込み">JSON読込</button>
+        <input type="file" id="ctm-json-file-input" accept=".json,application/json" style="display:none;" />
+        <button type="button" class="ctm-btn" id="ctm-open-add-btn">＋ 追加</button>
       </div>
     </header>
 
     <main class="ctm-stage" id="ctm-stage">
       <div class="ctm-grid" id="ctm-grid">
-        <div class="ctm-empty-state">読み込み中...</div>
+        <div class="ctm-empty-state">
+          <p>読み込み中...</p>
+        </div>
       </div>
     </main>
+
+    <!-- ゲームコントローラー風 十字キー（編集モード時のみ表示） -->
+    <div class="ctm-dpad" id="ctm-dpad" aria-label="タイル移動十字キー">
+      <button type="button" class="ctm-dpad-btn ctm-dpad-up" id="ctm-dpad-up" title="上へ移動 (↑)" disabled>⇧</button>
+      <button type="button" class="ctm-dpad-btn ctm-dpad-left" id="ctm-dpad-left" title="左へ移動 (←)" disabled>⇦</button>
+      <div class="ctm-dpad-center" id="ctm-dpad-status">D-PAD</div>
+      <button type="button" class="ctm-dpad-btn ctm-dpad-right" id="ctm-dpad-right" title="右へ移動 (→)" disabled>⇨</button>
+      <button type="button" class="ctm-dpad-btn ctm-dpad-down" id="ctm-dpad-down" title="下へ移動 (↓)" disabled>⇩</button>
+    </div>
+
+    <!-- 編集・追加スライドパネル -->
+    <div class="ctm-sub-overlay" id="ctm-edit-overlay"></div>
+    <div class="ctm-panel" id="ctm-edit-panel">
+      <div class="ctm-panel-header">
+        <h3 id="ctm-edit-panel-title">タイル編集</h3>
+        <button type="button" class="ctm-btn" id="ctm-close-edit-btn">閉じる</button>
+      </div>
+      <div class="ctm-panel-body">
+        <div class="ctm-form-group">
+          <label>プレビュー</label>
+          <div class="ctm-preview-box" id="ctm-preview-box">
+            <div class="ctm-preview-title" id="ctm-preview-title">タイトル</div>
+            <div class="ctm-preview-desc" id="ctm-preview-desc">説明文を入力してください</div>
+          </div>
+        </div>
+        <div class="ctm-form-group">
+          <label for="ctm-inp-title">タイトル</label>
+          <input type="text" id="ctm-inp-title" placeholder="例: レシピ集">
+        </div>
+        <div class="ctm-form-group">
+          <label for="ctm-inp-url">リンク先URL</label>
+          <input type="url" id="ctm-inp-url" placeholder="https://example.com">
+        </div>
+        <div class="ctm-form-group">
+          <label for="ctm-inp-desc">説明文</label>
+          <textarea id="ctm-inp-desc" placeholder="短い説明文を入力"></textarea>
+        </div>
+        <div class="ctm-color-row">
+          <div class="ctm-form-group">
+            <label for="ctm-inp-bg">背景色</label>
+            <div class="ctm-color-input-wrap">
+              <input type="color" id="ctm-inp-bg" value="#2563eb">
+              <input type="text" id="ctm-inp-bg-text" value="#2563eb">
+            </div>
+          </div>
+          <div class="ctm-form-group">
+            <label for="ctm-inp-title-color">タイトル色</label>
+            <div class="ctm-color-input-wrap">
+              <input type="color" id="ctm-inp-title-color" value="#ffffff">
+              <input type="text" id="ctm-inp-title-color-text" value="#ffffff">
+            </div>
+          </div>
+          <div class="ctm-form-group">
+            <label for="ctm-inp-desc-color">説明文色</label>
+            <div class="ctm-color-input-wrap">
+              <input type="color" id="ctm-inp-desc-color" value="#e5e7eb">
+              <input type="text" id="ctm-inp-desc-color-text" value="#e5e7eb">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ctm-panel-footer">
+        <button type="button" class="ctm-btn ctm-btn-danger" id="ctm-delete-tile-btn" style="display:none;">削除</button>
+        <button type="button" class="ctm-btn" id="ctm-cancel-edit-btn">キャンセル</button>
+        <button type="button" class="ctm-btn ctm-btn-primary" id="ctm-save-tile-btn">反映</button>
+      </div>
+    </div>
   </div>
 
-  <div id="alert-modal" role="dialog" aria-modal="true" aria-labelledby="alert-modal-title">
+  <!-- 通知・確認モーダル -->
+  <div id="alert-modal">
     <div class="alert-modal-box">
       <div class="alert-modal-title" id="alert-modal-title">お知らせ</div>
       <div class="alert-modal-message" id="alert-modal-message"></div>
-      <div class="alert-modal-actions">
+      <div class="alert-modal-actions" id="alert-modal-actions">
         <button type="button" class="ctm-btn ctm-btn-primary" id="alert-modal-ok">OK</button>
       </div>
     </div>
@@ -219,7 +590,31 @@
     import { TILE_MENU_CONFIG, showModal } from "./config.js";
 
     let tiles = [];
-    let isLoading = false;
+    let editingId = null;
+    let isEditMode = false;
+    let selectedTileId = null;
+    let copiedStyle = null;
+    let currentCols = 7;
+    let isImportingJson = false;
+
+    let draggedTileId = null;
+    let dragOverTileId = null;
+    let suppressNextClick = false;
+    let touchDragState = null;
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function formatTimestampForFilename(date = new Date()) {
+      const y = date.getFullYear();
+      const m = pad2(date.getMonth() + 1);
+      const d = pad2(date.getDate());
+      const hh = pad2(date.getHours());
+      const mm = pad2(date.getMinutes());
+      const ss = pad2(date.getSeconds());
+      return `${y}-${m}-${d}-${hh}${mm}${ss}`;
+    }
 
     function escapeHtml(str) {
       if (!str) return "";
@@ -231,13 +626,17 @@
         .replace(/'/g, "&#39;");
     }
 
+    function generateId() {
+      return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
     function isHexColor(val) {
       return typeof val === "string" && /^#[0-9a-fA-F]{6}$/.test(val.trim());
     }
 
     function normalizeUrl(raw) {
       const trimmed = String(raw || "").trim();
-      if (!trimmed) return null;
+      if (!trimmed) return "";
       if (/^(javascript|data|vbscript):/i.test(trimmed)) return null;
       const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : "https://" + trimmed;
       try {
@@ -249,29 +648,42 @@
       }
     }
 
-    function sanitizeTiles(rawData) {
-      const list = Array.isArray(rawData)
-        ? rawData
-        : (rawData && Array.isArray(rawData.tiles) ? rawData.tiles : null);
-      if (!list) return [];
+    function resetAlertModalDefault() {
+      const actionsEl = document.getElementById("alert-modal-actions");
+      if (!actionsEl) return;
+      actionsEl.innerHTML = `<button type="button" class="ctm-btn ctm-btn-primary" id="alert-modal-ok">OK</button>`;
+      document.getElementById("alert-modal-ok")?.addEventListener("click", () => {
+        document.getElementById("alert-modal")?.classList.remove("active");
+      });
+    }
 
-      return list
-        .filter((item) => item && typeof item === "object")
-        .map((item, idx) => {
-          const title = String(item.title || "").trim();
-          const url = normalizeUrl(item.url);
-          if (!title || !url) return null;
-          return {
-            id: typeof item.id === "string" && item.id.trim() ? item.id.trim() : `t${idx + 1}`,
-            title,
-            url,
-            desc: String(item.desc || "").trim(),
-            bg: isHexColor(item.bg) ? item.bg : "#2563eb",
-            titleColor: isHexColor(item.titleColor) ? item.titleColor : "#ffffff",
-            descColor: isHexColor(item.descColor) ? item.descColor : "#e5e7eb"
-          };
-        })
-        .filter(Boolean);
+    function showConfirmModal(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("alert-modal");
+        const titleEl = document.getElementById("alert-modal-title");
+        const msgEl = document.getElementById("alert-modal-message");
+        const actionsEl = document.getElementById("alert-modal-actions");
+        if (!modal || !titleEl || !msgEl || !actionsEl) {
+          resolve(false);
+          return;
+        }
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        actionsEl.innerHTML = `
+          <button type="button" class="ctm-btn" id="alert-modal-cancel">キャンセル</button>
+          <button type="button" class="ctm-btn ctm-btn-danger" id="alert-modal-confirm">削除</button>
+        `;
+        modal.classList.add("active");
+
+        const cleanup = (result) => {
+          modal.classList.remove("active");
+          resetAlertModalDefault();
+          resolve(result);
+        };
+
+        document.getElementById("alert-modal-cancel")?.addEventListener("click", () => cleanup(false));
+        document.getElementById("alert-modal-confirm")?.addEventListener("click", () => cleanup(true));
+      });
     }
 
     function isPortrait(width, height) {
@@ -297,12 +709,150 @@
       const availW = Math.max(rect.width - 24, 180);
       const availH = Math.max(rect.height - 24, 180);
       const { cols, rows } = getLayout(availW, availH, tiles.length || 1);
-
       const totalGapW = gap * Math.max(0, cols - 1);
       const totalGapH = gap * Math.max(0, rows - 1);
       const tileW = Math.floor((availW - totalGapW) / cols);
       const tileH = Math.floor((availH - totalGapH) / rows);
-      return Math.max(72, Math.min(tileW, tileH));
+      return Math.max(64, Math.min(tileW, tileH));
+    }
+
+    function updateToolbarState() {
+      const appEl = document.getElementById("app-container");
+      const toggleBtn = document.getElementById("ctm-toggle-edit-btn");
+      const copyStyleBtn = document.getElementById("ctm-copy-style-btn");
+      const pasteStyleBtn = document.getElementById("ctm-paste-style-btn");
+      const importBtn = document.getElementById("ctm-import-json-btn");
+
+      const dpadUp = document.getElementById("ctm-dpad-up");
+      const dpadDown = document.getElementById("ctm-dpad-down");
+      const dpadLeft = document.getElementById("ctm-dpad-left");
+      const dpadRight = document.getElementById("ctm-dpad-right");
+      const dpadStatus = document.getElementById("ctm-dpad-status");
+
+      appEl?.classList.toggle("edit-mode", isEditMode);
+
+      if (toggleBtn) {
+        toggleBtn.textContent = isEditMode ? "編集完了" : "編集";
+        toggleBtn.classList.toggle("ctm-btn-active", isEditMode);
+      }
+      if (importBtn) {
+        importBtn.disabled = isImportingJson;
+      }
+
+      const selectedIndex = selectedTileId ? tiles.findIndex((t) => t.id === selectedTileId) : -1;
+      const hasSelection = isEditMode && selectedIndex !== -1;
+
+      if (copyStyleBtn) {
+        copyStyleBtn.disabled = !hasSelection;
+        copyStyleBtn.classList.toggle("ctm-btn-active", isEditMode && copiedStyle !== null);
+      }
+      if (pasteStyleBtn) {
+        pasteStyleBtn.disabled = !hasSelection || copiedStyle === null;
+      }
+
+      const canUp = hasSelection && selectedIndex - currentCols >= 0;
+      const canDown = hasSelection && selectedIndex + currentCols < tiles.length;
+      const canLeft = hasSelection && selectedIndex > 0;
+      const canRight = hasSelection && selectedIndex < tiles.length - 1;
+
+      if (dpadUp) dpadUp.disabled = !canUp;
+      if (dpadDown) dpadDown.disabled = !canDown;
+      if (dpadLeft) dpadLeft.disabled = !canLeft;
+      if (dpadRight) dpadRight.disabled = !canRight;
+
+      if (dpadStatus) {
+        dpadStatus.textContent = hasSelection ? `${selectedIndex + 1}` : "選択";
+      }
+    }
+
+    function setEditMode(nextMode) {
+      isEditMode = nextMode;
+      draggedTileId = null;
+      dragOverTileId = null;
+      removeTouchGhost();
+      touchDragState = null;
+      if (!isEditMode) {
+        selectedTileId = null;
+        copiedStyle = null;
+      } else if (!selectedTileId && tiles.length > 0) {
+        selectedTileId = tiles[0].id;
+      }
+      updateToolbarState();
+      renderTiles();
+    }
+
+    function copySelectedStyle() {
+      if (!isEditMode || !selectedTileId) return;
+      const target = tiles.find((t) => t.id === selectedTileId);
+      if (!target) return;
+      copiedStyle = {
+        bg: target.bg || "#2563eb",
+        titleColor: target.titleColor || "#ffffff",
+        descColor: target.descColor || "#e5e7eb"
+      };
+      updateToolbarState();
+    }
+
+    function pasteCopiedStyle() {
+      if (!isEditMode || !selectedTileId || !copiedStyle) return;
+      const idx = tiles.findIndex((t) => t.id === selectedTileId);
+      if (idx === -1) return;
+      const next = [...tiles];
+      next[idx] = {
+        ...next[idx],
+        bg: copiedStyle.bg,
+        titleColor: copiedStyle.titleColor,
+        descColor: copiedStyle.descColor
+      };
+      tiles = next;
+      renderTiles();
+    }
+
+    function clearDragOverHighlights() {
+      document.querySelectorAll("#ctm-grid .ctm-tile.drag-over").forEach((el) => {
+        el.classList.remove("drag-over");
+      });
+    }
+
+    function removeTouchGhost() {
+      if (touchDragState?.ghostEl) {
+        touchDragState.ghostEl.remove();
+        touchDragState.ghostEl = null;
+      }
+    }
+
+    function reorderTilesById(sourceId, targetId) {
+      if (!sourceId || !targetId || sourceId === targetId) return;
+      const fromIdx = tiles.findIndex((t) => t.id === sourceId);
+      const toIdx = tiles.findIndex((t) => t.id === targetId);
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+
+      const next = [...tiles];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      tiles = next;
+      selectedTileId = sourceId;
+      renderTiles();
+    }
+
+    function moveSelectedTileByDirection(direction) {
+      if (!isEditMode || !selectedTileId) return;
+      const fromIdx = tiles.findIndex((t) => t.id === selectedTileId);
+      if (fromIdx === -1) return;
+
+      let toIdx = fromIdx;
+      if (direction === "up") toIdx = fromIdx - currentCols;
+      if (direction === "down") toIdx = fromIdx + currentCols;
+      if (direction === "left") toIdx = fromIdx - 1;
+      if (direction === "right") toIdx = fromIdx + 1;
+
+      if (toIdx < 0 || toIdx >= tiles.length || toIdx === fromIdx) return;
+
+      const next = [...tiles];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      tiles = next;
+      renderTiles();
     }
 
     function renderTiles() {
@@ -311,15 +861,23 @@
       if (!grid || !stage) return;
 
       if (tiles.length === 0) {
+        grid.innerHTML = `
+          <div class="ctm-empty-state">
+            <p>タイルがありません。「＋ 追加」または「JSON読込」から登録してください。</p>
+            <button type="button" class="ctm-btn ctm-btn-primary" id="ctm-empty-add-btn">＋ 追加</button>
+          </div>
+        `;
         grid.style.gridTemplateColumns = "";
         grid.style.gridAutoRows = "";
         grid.style.gap = "0px";
-        grid.innerHTML = `<div class="ctm-empty-state">表示できるタイルがありません。<code>TileMenu.json</code> を確認してください。</div>`;
+        document.getElementById("ctm-empty-add-btn")?.addEventListener("click", openAddPanel);
+        updateToolbarState();
         return;
       }
 
       const rect = stage.getBoundingClientRect();
       const { cols } = getLayout(rect.width || window.innerWidth, rect.height || window.innerHeight, tiles.length);
+      currentCols = cols;
       const size = computeTileSize();
       const gap = Math.max(0, Number(TILE_MENU_CONFIG.tileGap) || 0);
       const radius = Math.max(0, Number(TILE_MENU_CONFIG.tileRadius) || 0);
@@ -330,47 +888,477 @@
       grid.style.gridAutoRows = `${size}px`;
 
       grid.innerHTML = tiles.map((t) => {
-        const styleAttr = `background:${escapeHtml(t.bg)};border-radius:${radius}px;`;
+        const safeUrl = normalizeUrl(t.url) || "#";
+        const titleColorStyle = `color:${escapeHtml(isHexColor(t.titleColor) ? t.titleColor : "#ffffff")};`;
+        const descColorStyle = `color:${escapeHtml(isHexColor(t.descColor) ? t.descColor : "#e5e7eb")};`;
+        const bgStyle = `background:${escapeHtml(isHexColor(t.bg) ? t.bg : "#2563eb")};border-radius:${radius}px;`;
+        const selectedClass = isEditMode && t.id === selectedTileId ? " selected" : "";
+        const draggingClass = isEditMode && t.id === draggedTileId ? " dragging" : "";
+        const dragOverClass = isEditMode && t.id === dragOverTileId && t.id !== draggedTileId ? " drag-over" : "";
         return `
-          <a class="ctm-tile" href="${escapeHtml(t.url)}" ${targetAttr} style="${styleAttr}">
-            <div class="ctm-tile-title" style="color:${escapeHtml(t.titleColor)};">${escapeHtml(t.title)}</div>
-            <div class="ctm-tile-desc" style="color:${escapeHtml(t.descColor)};">${escapeHtml(t.desc)}</div>
+          <a class="ctm-tile${selectedClass}${draggingClass}${dragOverClass}" href="${escapeHtml(safeUrl)}" ${targetAttr}
+             style="${bgStyle}" data-tile-id="${escapeHtml(t.id)}" draggable="${isEditMode ? "true" : "false"}">
+            <span class="ctm-tile-edit-hint" style="${titleColorStyle}" data-edit-id="${escapeHtml(t.id)}" title="編集">✎</span>
+            <div class="ctm-tile-title" style="${titleColorStyle}">${escapeHtml(t.title)}</div>
+            <div class="ctm-tile-desc" style="${descColorStyle}">${escapeHtml(t.desc)}</div>
           </a>
         `;
       }).join("");
+
+      grid.querySelectorAll(".ctm-tile").forEach((tileEl) => {
+        const id = tileEl.dataset.tileId;
+
+        tileEl.addEventListener("click", (e) => {
+          if (!isEditMode) return;
+          e.preventDefault();
+          if (suppressNextClick) {
+            suppressNextClick = false;
+            return;
+          }
+          selectedTileId = (selectedTileId === id) ? null : id;
+          updateToolbarState();
+          renderTiles();
+        });
+
+        tileEl.addEventListener("dragstart", (e) => {
+          if (!isEditMode) { e.preventDefault(); return; }
+          draggedTileId = id;
+          dragOverTileId = null;
+          selectedTileId = id;
+          updateToolbarState();
+          tileEl.classList.add("dragging");
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", id);
+          }
+        });
+
+        tileEl.addEventListener("dragenter", (e) => {
+          if (!isEditMode || !draggedTileId || draggedTileId === id) return;
+          e.preventDefault();
+          dragOverTileId = id;
+          clearDragOverHighlights();
+          tileEl.classList.add("drag-over");
+        });
+
+        tileEl.addEventListener("dragover", (e) => {
+          if (!isEditMode || !draggedTileId) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+          if (draggedTileId !== id && dragOverTileId !== id) {
+            dragOverTileId = id;
+            clearDragOverHighlights();
+            tileEl.classList.add("drag-over");
+          }
+        });
+
+        tileEl.addEventListener("dragleave", (e) => {
+          if (!isEditMode) return;
+          if (!tileEl.contains(e.relatedTarget) && dragOverTileId === id) {
+            dragOverTileId = null;
+            tileEl.classList.remove("drag-over");
+          }
+        });
+
+        tileEl.addEventListener("drop", (e) => {
+          if (!isEditMode) return;
+          e.preventDefault();
+          const sourceId = draggedTileId || e.dataTransfer?.getData("text/plain") || "";
+          suppressNextClick = true;
+          draggedTileId = null;
+          dragOverTileId = null;
+          clearDragOverHighlights();
+          reorderTilesById(sourceId, id);
+        });
+
+        tileEl.addEventListener("dragend", () => {
+          if (!isEditMode) return;
+          draggedTileId = null;
+          dragOverTileId = null;
+          clearDragOverHighlights();
+          document.querySelectorAll("#ctm-grid .ctm-tile.dragging").forEach((el) => {
+            el.classList.remove("dragging");
+          });
+        });
+
+        tileEl.addEventListener("touchstart", (e) => {
+          if (!isEditMode || e.target.closest(".ctm-tile-edit-hint") || e.touches.length !== 1) return;
+          const touch = e.touches[0];
+          const rectBox = tileEl.getBoundingClientRect();
+          touchDragState = {
+            sourceId: id,
+            startX: touch.clientX,
+            startY: touch.clientY,
+            offsetX: touch.clientX - rectBox.left,
+            offsetY: touch.clientY - rectBox.top,
+            width: rectBox.width,
+            height: rectBox.height,
+            moved: false,
+            targetId: null,
+            ghostEl: null
+          };
+        }, { passive: true });
+
+        tileEl.addEventListener("touchmove", (e) => {
+          if (!isEditMode || !touchDragState || touchDragState.sourceId !== id || e.touches.length !== 1) return;
+          const touch = e.touches[0];
+          const dx = touch.clientX - touchDragState.startX;
+          const dy = touch.clientY - touchDragState.startY;
+
+          if (!touchDragState.moved && Math.hypot(dx, dy) > 8) {
+            touchDragState.moved = true;
+            draggedTileId = id;
+            selectedTileId = id;
+            updateToolbarState();
+            tileEl.classList.add("dragging");
+
+            const ghost = document.createElement("div");
+            ghost.className = "ctm-drag-ghost";
+            ghost.style.width = `${touchDragState.width}px`;
+            ghost.style.height = `${touchDragState.height}px`;
+            ghost.style.background = tileEl.style.background;
+            const titleText = tileEl.querySelector(".ctm-tile-title")?.textContent || "";
+            const descText = tileEl.querySelector(".ctm-tile-desc")?.textContent || "";
+            const titleCol = tileEl.querySelector(".ctm-tile-title")?.style.color || "#ffffff";
+            const descCol = tileEl.querySelector(".ctm-tile-desc")?.style.color || "#e5e7eb";
+            ghost.innerHTML = `
+              <div class="ctm-tile-title" style="color:${escapeHtml(titleCol)}">${escapeHtml(titleText)}</div>
+              <div class="ctm-tile-desc" style="color:${escapeHtml(descCol)}">${escapeHtml(descText)}</div>
+            `;
+            document.body.appendChild(ghost);
+            touchDragState.ghostEl = ghost;
+          }
+
+          if (!touchDragState.moved) return;
+          e.preventDefault();
+
+          if (touchDragState.ghostEl) {
+            touchDragState.ghostEl.style.left = `${touch.clientX - touchDragState.offsetX}px`;
+            touchDragState.ghostEl.style.top = `${touch.clientY - touchDragState.offsetY}px`;
+          }
+
+          const underEl = document.elementFromPoint(touch.clientX, touch.clientY);
+          const candidateTile = underEl?.closest("#ctm-grid .ctm-tile");
+          const nextTargetId = candidateTile && candidateTile.dataset.tileId !== id
+            ? candidateTile.dataset.tileId
+            : null;
+
+          if (touchDragState.targetId !== nextTargetId) {
+            touchDragState.targetId = nextTargetId;
+            dragOverTileId = nextTargetId;
+            clearDragOverHighlights();
+            if (candidateTile && nextTargetId) candidateTile.classList.add("drag-over");
+          }
+        }, { passive: false });
+
+        const finishTouchDrag = () => {
+          if (!touchDragState || touchDragState.sourceId !== id) return;
+          const state = touchDragState;
+          touchDragState = null;
+          removeTouchGhost();
+          clearDragOverHighlights();
+          draggedTileId = null;
+          dragOverTileId = null;
+
+          if (state.moved) {
+            suppressNextClick = true;
+            if (state.targetId) {
+              reorderTilesById(state.sourceId, state.targetId);
+            } else {
+              renderTiles();
+            }
+          }
+        };
+
+        tileEl.addEventListener("touchend", finishTouchDrag);
+        tileEl.addEventListener("touchcancel", finishTouchDrag);
+      });
+
+      grid.querySelectorAll(".ctm-tile-edit-hint").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openEditPanel(btn.dataset.editId);
+        });
+      });
+
+      updateToolbarState();
     }
 
-    async function loadTilesJson(showErrorModal = false) {
-      if (isLoading) return;
-      isLoading = true;
-      const reloadBtn = document.getElementById("ctm-reload-btn");
-      if (reloadBtn) reloadBtn.disabled = true;
+    function exportTilesJson() {
+      const now = new Date();
+      const timestamp = formatTimestampForFilename(now);
+      const payload = {
+        version: 1,
+        title: TILE_MENU_CONFIG.title || "TILE MENU",
+        exportedAt: now.toISOString(),
+        tiles
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `TileMenu-${timestamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
 
+    function sanitizeImportedTiles(rawData) {
+      const list = Array.isArray(rawData)
+        ? rawData
+        : (rawData && Array.isArray(rawData.tiles) ? rawData.tiles : null);
+      if (!list) return null;
+
+      const sanitized = [];
+      for (const item of list) {
+        if (!item || typeof item !== "object") continue;
+        const title = String(item.title || "").trim();
+        const url = normalizeUrl(item.url);
+        if (!title || !url) continue;
+        sanitized.push({
+          id: typeof item.id === "string" && item.id.trim() ? item.id.trim() : generateId(),
+          title,
+          url,
+          desc: String(item.desc || "").trim(),
+          bg: isHexColor(item.bg) ? item.bg : "#2563eb",
+          titleColor: isHexColor(item.titleColor) ? item.titleColor : "#ffffff",
+          descColor: isHexColor(item.descColor) ? item.descColor : "#e5e7eb"
+        });
+      }
+      return sanitized;
+    }
+
+    async function handleJsonFileImport(file) {
+      if (!file || isImportingJson) return;
+      isImportingJson = true;
+      updateToolbarState();
       try {
-        const url = `${TILE_MENU_CONFIG.jsonPath}?t=${Date.now()}`;
-        const res = await fetch(url, { cache: "no-store" });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const importedTiles = sanitizeImportedTiles(parsed);
+        if (!importedTiles) {
+          showModal("読込エラー", "JSONの形式が正しくありません。tiles配列を含むファイルを選択してください。");
+          return;
         }
+        if (importedTiles.length === 0) {
+          showModal("読込エラー", "有効なタイルデータが見つかりませんでした（タイトルとURLが必要です）。");
+          return;
+        }
+
+        tiles = importedTiles;
+        selectedTileId = isEditMode ? tiles[0].id : null;
+        copiedStyle = null;
+        renderTiles();
+        showModal("読込完了", `${importedTiles.length}件のタイルを読み込みました。反映を残す場合は「JSON保存」してください。`);
+      } catch (err) {
+        console.error("JSON読込失敗:", err);
+        showModal("読込エラー", "JSONファイルの読み込みに失敗しました。");
+      } finally {
+        isImportingJson = false;
+        updateToolbarState();
+      }
+    }
+
+    async function loadInitialJson() {
+      try {
+        const res = await fetch(`${TILE_MENU_CONFIG.jsonPath}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        tiles = sanitizeTiles(data);
+        const loaded = sanitizeImportedTiles(data);
+        tiles = loaded || [];
         if (typeof data?.title === "string" && data.title.trim()) {
           document.title = data.title.trim();
           const titleEl = document.getElementById("ctm-header-title");
           if (titleEl) titleEl.textContent = data.title.trim();
         }
-        renderTiles();
       } catch (err) {
-        console.error("TileMenu.json 読み込みエラー:", err);
+        console.warn("TileMenu.json の初期読み込みに失敗:", err);
         tiles = [];
-        renderTiles();
-        if (showErrorModal) {
-          showModal("読み込みエラー", "TileMenu.json を読み込めませんでした。配置場所とJSON形式をご確認ください。");
-        }
-      } finally {
-        isLoading = false;
-        if (reloadBtn) reloadBtn.disabled = false;
       }
+      renderTiles();
+    }
+
+    function updatePreview() {
+      const title = document.getElementById("ctm-inp-title").value || "タイトル";
+      const desc = document.getElementById("ctm-inp-desc").value || "説明文を入力してください";
+      const bg = document.getElementById("ctm-inp-bg").value;
+      const titleColor = document.getElementById("ctm-inp-title-color").value;
+      const descColor = document.getElementById("ctm-inp-desc-color").value;
+
+      const box = document.getElementById("ctm-preview-box");
+      const tEl = document.getElementById("ctm-preview-title");
+      const dEl = document.getElementById("ctm-preview-desc");
+
+      box.style.background = bg;
+      tEl.textContent = title;
+      tEl.style.color = titleColor;
+      dEl.textContent = desc;
+      dEl.style.color = descColor;
+
+      document.getElementById("ctm-inp-bg-text").value = bg;
+      document.getElementById("ctm-inp-title-color-text").value = titleColor;
+      document.getElementById("ctm-inp-desc-color-text").value = descColor;
+    }
+
+    function openAddPanel() {
+      editingId = null;
+      document.getElementById("ctm-edit-panel-title").textContent = "タイル追加";
+      document.getElementById("ctm-delete-tile-btn").style.display = "none";
+      document.getElementById("ctm-inp-title").value = "";
+      document.getElementById("ctm-inp-url").value = "";
+      document.getElementById("ctm-inp-desc").value = "";
+      document.getElementById("ctm-inp-bg").value = "#2563eb";
+      document.getElementById("ctm-inp-title-color").value = "#ffffff";
+      document.getElementById("ctm-inp-desc-color").value = "#e5e7eb";
+      updatePreview();
+      document.getElementById("ctm-edit-overlay").classList.add("open");
+      document.getElementById("ctm-edit-panel").classList.add("open");
+    }
+
+    function openEditPanel(id) {
+      const t = tiles.find((x) => x.id === id);
+      if (!t) return;
+      editingId = id;
+      document.getElementById("ctm-edit-panel-title").textContent = "タイル編集";
+      document.getElementById("ctm-delete-tile-btn").style.display = "";
+      document.getElementById("ctm-inp-title").value = t.title || "";
+      document.getElementById("ctm-inp-url").value = t.url || "";
+      document.getElementById("ctm-inp-desc").value = t.desc || "";
+      document.getElementById("ctm-inp-bg").value = isHexColor(t.bg) ? t.bg : "#2563eb";
+      document.getElementById("ctm-inp-title-color").value = isHexColor(t.titleColor) ? t.titleColor : "#ffffff";
+      document.getElementById("ctm-inp-desc-color").value = isHexColor(t.descColor) ? t.descColor : "#e5e7eb";
+      updatePreview();
+      document.getElementById("ctm-edit-overlay").classList.add("open");
+      document.getElementById("ctm-edit-panel").classList.add("open");
+    }
+
+    function closeEditPanel() {
+      document.getElementById("ctm-edit-overlay")?.classList.remove("open");
+      document.getElementById("ctm-edit-panel")?.classList.remove("open");
+      document.getElementById("ctm-delete-tile-btn")?.style.setProperty("display", "none");
+      editingId = null;
+    }
+
+    async function deleteEditingTile() {
+      if (!editingId) return;
+      const ok = await showConfirmModal("タイル削除", "このタイルを削除しますか？");
+      if (!ok) return;
+      const targetId = editingId;
+      tiles = tiles.filter((t) => t.id !== targetId);
+      if (selectedTileId === targetId) selectedTileId = null;
+      closeEditPanel();
+      renderTiles();
+    }
+
+    function saveTile() {
+      const title = document.getElementById("ctm-inp-title").value.trim();
+      const rawUrl = document.getElementById("ctm-inp-url").value.trim();
+      const desc = document.getElementById("ctm-inp-desc").value.trim();
+      const bg = document.getElementById("ctm-inp-bg").value;
+      const titleColor = document.getElementById("ctm-inp-title-color").value;
+      const descColor = document.getElementById("ctm-inp-desc-color").value;
+
+      if (!title) {
+        showModal("入力確認", "タイトルを入力してください。");
+        return;
+      }
+      const url = normalizeUrl(rawUrl);
+      if (!url) {
+        showModal("入力確認", "有効な http / https のリンク先URLを入力してください。");
+        return;
+      }
+
+      const nextTiles = [...tiles];
+      if (editingId) {
+        const idx = nextTiles.findIndex((x) => x.id === editingId);
+        if (idx !== -1) {
+          nextTiles[idx] = { ...nextTiles[idx], title, url, desc, bg, titleColor, descColor };
+        }
+      } else {
+        nextTiles.push({ id: generateId(), title, url, desc, bg, titleColor, descColor });
+      }
+
+      tiles = nextTiles;
+      closeEditPanel();
+      renderTiles();
+    }
+
+    function bindEvents() {
+      document.getElementById("ctm-toggle-edit-btn")?.addEventListener("click", () => {
+        setEditMode(!isEditMode);
+      });
+      document.getElementById("ctm-copy-style-btn")?.addEventListener("click", copySelectedStyle);
+      document.getElementById("ctm-paste-style-btn")?.addEventListener("click", pasteCopiedStyle);
+
+      document.getElementById("ctm-export-json-btn")?.addEventListener("click", exportTilesJson);
+      const fileInput = document.getElementById("ctm-json-file-input");
+      document.getElementById("ctm-import-json-btn")?.addEventListener("click", () => {
+        fileInput?.click();
+      });
+      fileInput?.addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        await handleJsonFileImport(file);
+      });
+
+      document.getElementById("ctm-dpad-up")?.addEventListener("click", () => moveSelectedTileByDirection("up"));
+      document.getElementById("ctm-dpad-down")?.addEventListener("click", () => moveSelectedTileByDirection("down"));
+      document.getElementById("ctm-dpad-left")?.addEventListener("click", () => moveSelectedTileByDirection("left"));
+      document.getElementById("ctm-dpad-right")?.addEventListener("click", () => moveSelectedTileByDirection("right"));
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeEditPanel();
+          return;
+        }
+        if (!isEditMode || !selectedTileId) return;
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === "INPUT" || activeTag === "TEXTAREA") return;
+        if (e.key === "ArrowUp") { e.preventDefault(); moveSelectedTileByDirection("up"); }
+        if (e.key === "ArrowDown") { e.preventDefault(); moveSelectedTileByDirection("down"); }
+        if (e.key === "ArrowLeft") { e.preventDefault(); moveSelectedTileByDirection("left"); }
+        if (e.key === "ArrowRight") { e.preventDefault(); moveSelectedTileByDirection("right"); }
+      });
+
+      document.getElementById("ctm-open-add-btn")?.addEventListener("click", openAddPanel);
+      document.getElementById("ctm-edit-overlay")?.addEventListener("click", closeEditPanel);
+      document.getElementById("ctm-close-edit-btn")?.addEventListener("click", closeEditPanel);
+      document.getElementById("ctm-delete-tile-btn")?.addEventListener("click", deleteEditingTile);
+      document.getElementById("ctm-cancel-edit-btn")?.addEventListener("click", closeEditPanel);
+      document.getElementById("ctm-save-tile-btn")?.addEventListener("click", saveTile);
+
+      resetAlertModalDefault();
+
+      ["ctm-inp-title", "ctm-inp-desc", "ctm-inp-bg", "ctm-inp-title-color", "ctm-inp-desc-color"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("input", updatePreview);
+      });
+
+      [
+        ["ctm-inp-bg", "ctm-inp-bg-text"],
+        ["ctm-inp-title-color", "ctm-inp-title-color-text"],
+        ["ctm-inp-desc-color", "ctm-inp-desc-color-text"]
+      ].forEach(([colorId, textId]) => {
+        const colorInput = document.getElementById(colorId);
+        const textInput = document.getElementById(textId);
+        textInput?.addEventListener("input", (e) => {
+          const val = e.target.value.trim();
+          if (isHexColor(val) && colorInput) {
+            colorInput.value = val;
+            updatePreview();
+          }
+        });
+        textInput?.addEventListener("blur", (e) => {
+          const val = e.target.value.trim();
+          if (!isHexColor(val) && colorInput) {
+            e.target.value = colorInput.value;
+          }
+        });
+      });
+
+      window.addEventListener("resize", renderTiles);
+      window.visualViewport?.addEventListener("resize", renderTiles);
     }
 
     const initialTitle = TILE_MENU_CONFIG.title || "TILE MENU";
@@ -378,13 +1366,8 @@
     const headerTitle = document.getElementById("ctm-header-title");
     if (headerTitle) headerTitle.textContent = initialTitle;
 
-    document.getElementById("ctm-reload-btn")?.addEventListener("click", () => {
-      loadTilesJson(true);
-    });
-    window.addEventListener("resize", renderTiles);
-    window.visualViewport?.addEventListener("resize", renderTiles);
-
-    loadTilesJson(false);
+    bindEvents();
+    loadInitialJson();
   </script>
 </body>
 </html>
