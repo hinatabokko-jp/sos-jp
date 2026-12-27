@@ -69,7 +69,7 @@
     .workspace {
       height: calc(100dvh - var(--header-h));
       display: grid;
-      grid-template-columns: minmax(280px, 1.15fr) 136px minmax(300px, 1fr);
+      grid-template-columns: minmax(280px, 1.15fr) 144px minmax(300px, 1fr);
       gap: 12px;
       padding: 12px;
       overflow: hidden;
@@ -124,7 +124,7 @@
 
     /* 中央カラム：レイヤー順ボタン */
     .col-center {
-      gap: 6px;
+      gap: 5px;
       justify-content: flex-start;
     }
     .center-title {
@@ -143,8 +143,8 @@
       grid-template-columns: 1fr 1fr;
     }
     .layer-btn {
-      padding: 8px 4px;
-      font-size: 0.8rem;
+      padding: 7px 4px;
+      font-size: 0.77rem;
       border-radius: 10px;
       text-align: center;
     }
@@ -278,10 +278,10 @@
       </div>
     </section>
 
-    <!-- 中央カラム：レイヤー順ボタン（向かって左＝右、向かって右＝左） -->
+    <!-- 中央カラム：レイヤー順ボタン（上が前面・下が背面） -->
     <aside class="col col-center" aria-label="レイヤー順">
       <div class="center-title">レイヤー順</div>
-      <div class="layer-row"><button type="button" class="layer-btn" data-layer="hair">髪型</button></div>
+      <div class="layer-row"><button type="button" class="layer-btn" data-layer="hairFront">髪型（前）</button></div>
       <div class="layer-row"><button type="button" class="layer-btn" data-layer="glasses">めがね</button></div>
       <div class="layer-row pair">
         <button type="button" class="layer-btn" data-layer="browR">右眉</button>
@@ -295,14 +295,15 @@
       <div class="layer-row"><button type="button" class="layer-btn" data-layer="nose">鼻</button></div>
       <div class="layer-row"><button type="button" class="layer-btn" data-layer="mouth">口</button></div>
       <div class="layer-row"><button type="button" class="layer-btn" data-layer="face">輪郭</button></div>
-      <div class="layer-meta" id="layerReadout">選択中：髪型<br>横100% 縦100% / 0°</div>
+      <div class="layer-row"><button type="button" class="layer-btn" data-layer="hairBack">髪型（後）</button></div>
+      <div class="layer-meta" id="layerReadout">選択中：髪型（前）<br>横100% 縦100% / 0°</div>
     </aside>
 
     <!-- 右カラム：中央ボタンと連動するパーツセット＆選択 -->
     <section class="col col-right">
       <div class="upload-box">
         <div>
-          <strong id="currentPartTitle">髪型 のパーツをセット</strong>
+          <strong id="currentPartTitle">髪型（前） のパーツをセット</strong>
           <p>クリックでも、左キャンバスへドラッグ＆ドロップでも反映できます。</p>
         </div>
         <div>
@@ -318,9 +319,22 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const LAYER_ORDER = ["face", "mouth", "nose", "mole", "eyeR", "eyeL", "browR", "browL", "glasses", "hair"];
+    // 描画順：背面（hairBack）→ 輪郭（face）→ 顔パーツ → めがね → 最前面（hairFront）
+    const LAYER_ORDER = [
+      "hairBack",
+      "face",
+      "mouth",
+      "nose",
+      "mole",
+      "eyeR",
+      "eyeL",
+      "browR",
+      "browL",
+      "glasses",
+      "hairFront"
+    ];
     const LAYER_LABELS = {
-      hair: "髪型",
+      hairFront: "髪型（前）",
       glasses: "めがね",
       browL: "左眉",
       browR: "右眉",
@@ -329,7 +343,8 @@
       mole: "ほくろ",
       nose: "鼻",
       mouth: "口",
-      face: "輪郭"
+      face: "輪郭",
+      hairBack: "髪型（後）"
     };
     const AUTO_CONFIG_URL = "./AvatarMaker.json";
 
@@ -337,7 +352,7 @@
     const ctx = canvas.getContext("2d");
     const canvasFrame = document.getElementById("canvasFrame");
 
-    let activeLayer = "hair";
+    let activeLayer = "hairFront";
     let assets = {};
     let placed = {};
     let draggedAssetPayload = null;
@@ -347,6 +362,11 @@
     // Undo履歴（最大30手）
     const historyStack = [];
     const MAX_HISTORY = 30;
+
+    function normalizeLayerKey(key) {
+      if (key === "hair") return "hairFront";
+      return LAYER_ORDER.includes(key) ? key : null;
+    }
 
     function syncUndoButton() {
       const btn = document.getElementById("btnUndo");
@@ -366,12 +386,12 @@
         const parsed = JSON.parse(prev);
         if (parsed.placed) {
           LAYER_ORDER.forEach(k => {
-            if (parsed.placed[k]) placed[k] = { ...placed[k], ...parsed.placed[k] };
+            const src = parsed.placed[k] || (k === "hairFront" ? parsed.placed.hair : null);
+            if (src) placed[k] = { ...placed[k], ...src };
           });
         }
-        if (parsed.activeLayer && LAYER_ORDER.includes(parsed.activeLayer)) {
-          activeLayer = parsed.activeLayer;
-        }
+        const restoredLayer = normalizeLayerKey(parsed.activeLayer);
+        if (restoredLayer) activeLayer = restoredLayer;
         syncUndoButton();
         render();
         showToast("元に戻しました");
@@ -744,16 +764,17 @@
         } catch (_) {}
       }
       draggedAssetPayload = null;
-      if (!payload?.layer || !payload?.assetId || !placed[payload.layer]) return;
+      const targetLayer = normalizeLayerKey(payload?.layer);
+      if (!targetLayer || !payload?.assetId || !placed[targetLayer]) return;
 
       pushHistory();
-      activeLayer = payload.layer;
+      activeLayer = targetLayer;
       const pt = toCanvasPt(e);
-      placed[payload.layer].assetId = payload.assetId;
-      placed[payload.layer].x = pt.x;
-      placed[payload.layer].y = pt.y;
+      placed[targetLayer].assetId = payload.assetId;
+      placed[targetLayer].x = pt.x;
+      placed[targetLayer].y = pt.y;
       render();
-      showToast(`${LAYER_LABELS[payload.layer]}にドロップ反映しました`);
+      showToast(`${LAYER_LABELS[targetLayer]}にドロップ反映しました`);
     });
 
     // ポインタ操作（移動 / 均等拡縮 / 縦横伸縮 / 回転）
@@ -919,21 +940,24 @@
       if (files.length) showToast(`${LAYER_LABELS[activeLayer]}に${files.length}件セットしました`);
     });
 
-    // JSON適用共通処理
+    // JSON適用共通処理（旧 hair キーは hairFront に後方互換移行）
     async function applyJsonData(data, { syncDB = true, toastMsg = "JSONから復元しました" } = {}) {
       if (!data || typeof data !== "object" || !data.assets || !data.placed) {
         throw new Error("invalid json");
       }
       resetStateStructures();
       LAYER_ORDER.forEach(k => {
-        const rawList = Array.isArray(data.assets[k]) ? data.assets[k] : [];
+        const rawList = Array.isArray(data.assets[k])
+          ? data.assets[k]
+          : (k === "hairFront" && Array.isArray(data.assets.hair) ? data.assets.hair : []);
         assets[k] = rawList.map((item, idx) => ({
           ...item,
           id: item?.id || `${k}_json_${idx}`,
           layer: k,
           name: item?.name || item?.id || `${LAYER_LABELS[k]}_${idx + 1}`
         }));
-        const src = data.placed[k] || {};
+
+        const src = data.placed[k] || (k === "hairFront" ? data.placed.hair : null) || {};
         const fallbackScale = Number.isFinite(src.scale) ? src.scale : 1;
         placed[k] = {
           assetId: src.assetId ?? null,
@@ -944,9 +968,10 @@
           rotation: Number.isFinite(src.rotation) ? src.rotation : 0
         };
       });
-      if (data.activeLayer && LAYER_ORDER.includes(data.activeLayer)) {
-        activeLayer = data.activeLayer;
-      }
+
+      const nextActive = normalizeLayerKey(data.activeLayer);
+      if (nextActive) activeLayer = nextActive;
+
       historyStack.length = 0;
       syncUndoButton();
       imageCache.clear();
@@ -975,7 +1000,7 @@
     document.getElementById("btnExportJson").addEventListener("click", () => {
       const payload = {
         app: "avatar_maker",
-        version: 5,
+        version: 6,
         exportedAt: new Date().toISOString(),
         activeLayer,
         placed,
@@ -1056,7 +1081,10 @@
         try {
           const saved = await loadAllAssetsFromDB();
           for (const item of saved) {
-            if (assets[item.layer]) assets[item.layer].push(item);
+            const targetLayer = normalizeLayerKey(item.layer);
+            if (targetLayer && assets[targetLayer]) {
+              assets[targetLayer].push({ ...item, layer: targetLayer });
+            }
           }
         } catch (_) {}
         syncUndoButton();
