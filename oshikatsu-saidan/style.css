@@ -16,7 +16,7 @@
   --radius: 16px;
   --panel-shadow: 0 12px 36px rgba(10, 8, 24, 0.55);
   --bottom-nav-height: 64px;
-  --modern-gradient: radial-gradient(ellipse at 50% 35%, #4b2d6b 0%, #231838 55%, #11111e 100%);
+  --modern-gradient: #000000;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
