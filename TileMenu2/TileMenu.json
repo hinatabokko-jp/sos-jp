@@ -1,0 +1,618 @@
+{
+  "version": 1,
+  "exportedAt": "2026-12-27T20:50:45.536Z",
+  "tiles": [
+    {
+      "bg": "#51c2a6",
+      "desc": "仕事のツール",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcmhtuf6yv",
+      "title": "カレンダー",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/index.html"
+    },
+    {
+      "bg": "#2caa8b",
+      "desc": "医療事務テンプレート",
+      "descColor": "#e5e7eb",
+      "id": "tmxljcnwxcigz",
+      "title": "AIに質問",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/medical_question_generator.html"
+    },
+    {
+      "bg": "#51c2a6",
+      "desc": "麻酔時間、i-gel、D2B",
+      "descColor": "#e5e7eb",
+      "id": "tmxljbje437q0",
+      "title": "時間計算",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page6.html"
+    },
+    {
+      "bg": "#2caa8b",
+      "desc": "時間の足し算",
+      "descColor": "#e5e7eb",
+      "id": "tmy1e557pjt9k",
+      "title": "時間計算２",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/jikankeisan2.html"
+    },
+    {
+      "bg": "#51c2a6",
+      "desc": "点数から算出",
+      "descColor": "#e5e7eb",
+      "id": "tmxljebb86zx0",
+      "title": "負担額",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page3.html"
+    },
+    {
+      "bg": "#2caa8b",
+      "desc": "NSTEMI, BRTO, EUS-HDS",
+      "descColor": "#e5e7eb",
+      "id": "tmxnbvwrowwal",
+      "title": "医療用語辞典",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page9.html"
+    },
+    {
+      "bg": "#515152",
+      "desc": "手描き検索",
+      "descColor": "#e5e7eb",
+      "id": "tmxlclra27esb",
+      "title": "漢和辞典",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/KanwaJiten.html"
+    },
+    {
+      "bg": "#c62ab9",
+      "desc": "MASTER",
+      "descColor": "#e5e7eb",
+      "id": "tmxpf969m5fhd",
+      "title": "master2",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/master2/master.html"
+    },
+    {
+      "bg": "#ea53dd",
+      "desc": "memo",
+      "descColor": "#e5e7eb",
+      "id": "tmxlsqnzaxsfq",
+      "title": "MEMO",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/MEMO/memo.html"
+    },
+    {
+      "bg": "#eb24da",
+      "desc": "カレンダー",
+      "descColor": "#e5e7eb",
+      "id": "tmxykdhysmbrg",
+      "title": "FamilyCalendar",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/FamilyCalendar.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "ファイルの受け渡し",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcn76qvt1z",
+      "title": "AirBridge",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/AirBridge/AirBridge.html"
+    },
+    {
+      "bg": "#24afeb",
+      "desc": "QRコード生成",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcnsxmmq8x",
+      "title": "QRcode",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/QRcode/QRcode.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "クレジットカード利用記録",
+      "descColor": "#e5e7eb",
+      "id": "tmxlxg2w9dypa",
+      "title": "家計簿",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/kakeibo/kakeibo.html"
+    },
+    {
+      "bg": "#24afeb",
+      "desc": "画像、楽譜、おたより",
+      "descColor": "#e5e7eb",
+      "id": "tmxlck8fmeet4",
+      "title": "Gallery",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/Gallery/Gallery.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "Yoji daphne",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcvzpl3omj",
+      "title": "COLLECTA",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/sos-jp/oshikatsu-saidan/index.html"
+    },
+    {
+      "bg": "#24afeb",
+      "desc": "待ち合わせ、目的地の方角、　子供の居場所確認",
+      "descColor": "#e5e7eb",
+      "id": "tmxmgaukrwxc1",
+      "title": "Meeting Up",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/MeetingUp/MeetingUp.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "good morning",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcxlnlod8b",
+      "title": "朝ごはん",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/asagohan.html"
+    },
+    {
+      "bg": "#24afeb",
+      "desc": "レシピ",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcg79foxkr",
+      "title": "Recipe",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/recipe.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "注文システム",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcjo6bt172",
+      "title": "MENU",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/menu.html"
+    },
+    {
+      "bg": "#24afeb",
+      "desc": "英会話、イタリア語、スペイン語",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcost666zw",
+      "title": "多言語シャドーイング",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page15.html"
+    },
+    {
+      "bg": "#e7eb24",
+      "desc": "",
+      "descColor": "#000000",
+      "id": "tmxsqzazkckgk",
+      "title": "タスクカレンダー",
+      "titleColor": "#000000",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app/task.html"
+    },
+    {
+      "bg": "#24afeb",
+      "desc": "ひなたｘ父ｘ母",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcqrw2bf2x",
+      "title": "FamilyChatおとうさん",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page28.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "page26.html",
+      "descColor": "#e5e7eb",
+      "id": "tmxtoxvz39h6q",
+      "title": "FamilyChatおかあさん",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page26.html"
+    },
+    {
+      "bg": "#24afeb",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxltobgius9z",
+      "title": "インスタ改行コメント",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page25.html"
+    },
+    {
+      "bg": "#e9ec4b",
+      "desc": "",
+      "descColor": "#000000",
+      "id": "tmxlviqng08yb",
+      "title": "計算トレーニング",
+      "titleColor": "#000000",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app/page2"
+    },
+    {
+      "bg": "#e9ec4b",
+      "desc": "",
+      "descColor": "#000000",
+      "id": "tmxwdbxwwxwhj",
+      "title": "漢字テスト",
+      "titleColor": "#000000",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app/"
+    },
+    {
+      "bg": "#f6f887",
+      "desc": "JSONファイルを作成して出力し、GitHubでアップロードする",
+      "descColor": "#3c250b",
+      "id": "tmxsovy62xxvu",
+      "title": "漢字問題編集",
+      "titleColor": "#3c250b",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app/kanji-mondai-edit.html"
+    },
+    {
+      "bg": "#e9ec4b",
+      "desc": "rika.html, data/rika.json",
+      "descColor": "#000000",
+      "id": "tmxyq31l0kfhm",
+      "title": "理科トレーニング",
+      "titleColor": "#000000",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app/rika.html"
+    },
+    {
+      "bg": "#f6f887",
+      "desc": "JSONファイルを作成して出力し、GitHubでアップロードする",
+      "descColor": "#3c250b",
+      "id": "tmxspdzswxhxk",
+      "title": "理科問題編集",
+      "titleColor": "#3c250b",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app/rika-admin.html"
+    },
+    {
+      "bg": "#e9ec4b",
+      "desc": "",
+      "descColor": "#000000",
+      "id": "tmy09mk30ta7u",
+      "title": "社会科トレーニング",
+      "titleColor": "#000000",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app/page1.html"
+    },
+    {
+      "bg": "#f6f887",
+      "desc": "JSONファイルを作成して出力し、GitHubでアップロードする",
+      "descColor": "#3c250b",
+      "id": "tmxspn8l3wprb",
+      "title": "社会科問題編集",
+      "titleColor": "#3c250b",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app/shakai-admin.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "png",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcupwx73va",
+      "title": "スタンプ生成",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page29.html"
+    },
+    {
+      "bg": "#24afeb",
+      "desc": "toggle modal sidebar...",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcrh0yv515",
+      "title": "UI用語",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page4.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "Beautiful Calligraphy",
+      "descColor": "#e5e7eb",
+      "id": "tmxlctao1ugep",
+      "title": "筆記体",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/hikkitai.html"
+    },
+    {
+      "bg": "#24afeb",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcu3w9m2s0",
+      "title": "テキスト縁取り",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page32.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcv9l5iwx7",
+      "title": "PDF > JPG",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page11.html"
+    },
+    {
+      "bg": "#24afeb",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcwgvl0os3",
+      "title": "AI翻訳",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/sos-jp/ai-language-translator.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcyp1livzx",
+      "title": "MBTI",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/sos-jp/mbti.html"
+    },
+    {
+      "bg": "#24afeb",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcyenlsg1e",
+      "title": "動物占い",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/sos-jp/doubutsu-uranai.html"
+    },
+    {
+      "bg": "#24afeb",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxltsvhddnz2",
+      "title": "MUJI calendar",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/mujiCalendar.html"
+    },
+    {
+      "bg": "#88b71a",
+      "desc": "yahoo!乗り換え案内",
+      "descColor": "#141414",
+      "id": "tmxphwn736bm1",
+      "title": "🚃乗り換え",
+      "titleColor": "#212121",
+      "url": "https://transit.yahoo.co.jp/"
+    },
+    {
+      "bg": "#abf500",
+      "desc": "梅田蔦屋書店",
+      "descColor": "#141414",
+      "id": "tmxltqbjff5xx",
+      "title": "チケット",
+      "titleColor": "#212121",
+      "url": "https://eventmanager-plus.jp/mypage/LpnHFqMOuw/ticket"
+    },
+    {
+      "bg": "#109412",
+      "desc": "GitHubにあげるのはリスクがあるのでダウンロードフォルダの中にある",
+      "descColor": "#e5e7eb",
+      "id": "tmy4iocxi3bep",
+      "title": "Firebase難読化",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/TileMenu/TileMenu.html"
+    },
+    {
+      "bg": "#109412",
+      "desc": "FirebaseConfig",
+      "descColor": "#e5e7eb",
+      "id": "tmxv4icdsdqmj",
+      "title": "Security Setup",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/SecuritySetup.html"
+    },
+    {
+      "bg": "#32ae35",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxvshfacwxz0",
+      "title": "Firebase Console",
+      "titleColor": "#ffffff",
+      "url": "https://console.firebase.google.com/?hl=ja"
+    },
+    {
+      "bg": "#32ae35",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxukq2vpmztu",
+      "title": "GitHub",
+      "titleColor": "#ffffff",
+      "url": "https://github.com/hinatabokko-jp/"
+    },
+    {
+      "bg": "#32ae35",
+      "desc": "解析用",
+      "descColor": "#e5e7eb",
+      "id": "tmxqq4lydwwzd",
+      "title": "Firebase DB Rule",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/FirebaseDBrule.html"
+    },
+    {
+      "bg": "#eb2424",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxlcz22pafkv",
+      "title": "SOS",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/sos-jp/index.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxs79w0osops",
+      "title": "AirMessage",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page33.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxmftrl9u3z2",
+      "title": "ChatGPT",
+      "titleColor": "#ffffff",
+      "url": "https://chatgpt.com/"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxpl2ojb7a81",
+      "title": "AmazonPay",
+      "titleColor": "#ffffff",
+      "url": "https://pay.amazon.co.jp/signin"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxmftccdhuec",
+      "title": "Gemini",
+      "titleColor": "#ffffff",
+      "url": "https://gemini.google.com/"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "NHK",
+      "descColor": "#e5e7eb",
+      "id": "tmxmcv1xmw9rt",
+      "title": "天気予報",
+      "titleColor": "#ffffff",
+      "url": "https://news.web.nhk/kishou-saigai/weather/city/26206002620600/"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxyokzl8mkv8",
+      "title": "Gmail",
+      "titleColor": "#ffffff",
+      "url": "https://mail.google.com/mail/u/0/#inbox"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxzaradett9g",
+      "title": "HABA",
+      "titleColor": "#ffffff",
+      "url": "https://www.haba.co.jp/top/CSfTop.jsp"
+    },
+    {
+      "bg": "#757575",
+      "desc": "Sakana Aquarium",
+      "descColor": "#e5e7eb",
+      "id": "tmxlczk48dud4",
+      "title": "さかなアクアリウム",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/sos-jp/sakana-aquarium/sakana-aquarium.html"
+    },
+    {
+      "bg": "#858585",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxltlqaipus4",
+      "title": "目のまもり",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/menomamori.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxuj94h0s5dw",
+      "title": "座席表",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/sos-jp/zasekihyou/zasekihyou.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxmgsp2epi4o",
+      "title": "遺言書下書きアプリ",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/sos-jp/yuigon-shitagaki/yuigon-shitagaki.html"
+    },
+    {
+      "bg": "#2a2b2d",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxpi2nwm2zpj",
+      "title": "DAPHNE",
+      "titleColor": "#ffffff",
+      "url": "https://yoji-iwase.com/"
+    },
+    {
+      "bg": "#2a2b2d",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxpi37vo81me",
+      "title": "出演情報",
+      "titleColor": "#ffffff",
+      "url": "https://bangumi.org/talents/384940"
+    },
+    {
+      "bg": "#2a2b2d",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxpi58stzaso",
+      "title": "BARON",
+      "titleColor": "#ffffff",
+      "url": "https://www.baronstar.co.jp/"
+    },
+    {
+      "bg": "#0f0f0f",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxpkwvjskhz1",
+      "title": "INGRACE",
+      "titleColor": "#ffffff",
+      "url": "https://muk-store.com/lp?u=campaign-ambassador"
+    },
+    {
+      "bg": "#0f0f0f",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmxq7z0o2b2oy",
+      "title": "BLACK lab.",
+      "titleColor": "#ffffff",
+      "url": "https://www.crestbridge.jp/blogs/story_blacklabel/bkc-stories-250305"
+    },
+    {
+      "bg": "#000000",
+      "desc": "yoji106",
+      "descColor": "#e5e7eb",
+      "id": "tmxxdx2wsaomt",
+      "title": "Instagram",
+      "titleColor": "#ffffff",
+      "url": "https://www.instagram.com/yoji106?igsh=MWVhYTMwdTc4NnI1aQ%3D%3D&utm_source=ig&utm_medium=social&utm_content=link_in_bio&fbclid=PAZXh0bgNhZW0CMTEAcGRvZgJzcnRjBmFwcF9pZA85MzY2MTk3NDMzOTI0NTkAAacXvppxSa-DB1RCjADMax6-pzdGWQUJJ7KcIoFPjuiKfIWWeP-5oW3_0EjA0g_aem_6KrofmiTgZ2N48-e1adbCA"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "with AvatarMaker.json",
+      "descColor": "#e5e7eb",
+      "id": "tmy433ubi908o",
+      "title": "Avatar Maker",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/sos-jp/AvatarMaker/AvatarMaker.html"
+    },
+    {
+      "bg": "#398abc",
+      "desc": "for avatar maker",
+      "descColor": "#e5e7eb",
+      "id": "tmy4f0aagsh4p",
+      "title": "Parts Cutter",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/sos-jp/AvatarMaker/PartsCutter.html"
+    },
+    {
+      "bg": "#2563eb",
+      "desc": "",
+      "descColor": "#e5e7eb",
+      "id": "tmy4jii4anvy0",
+      "title": "Canvas Share",
+      "titleColor": "#ffffff",
+      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page31.html"
+    }
+  ]
+}

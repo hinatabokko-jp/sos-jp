@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TILE MENU</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      background-color: #0b0c15;
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+    #app-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ctm-header {
+      min-height: 56px;
+      background: rgba(19, 27, 46, 0.96);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: env(safe-area-inset-top, 0px) 16px 0;
+      gap: 10px;
+    }
+    .ctm-header-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ctm-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .ctm-btn {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 8px 14px;
+      min-height: 38px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #f1f5f9;
+      touch-action: manipulation;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    .ctm-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .ctm-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .ctm-btn-primary {
+      background: linear-gradient(135deg, #9333ea 0%, #db2777 100%);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .ctm-stage {
+      flex: 1;
+      width: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+      background: #0b0c15;
+    }
+    .ctm-grid {
+      display: grid;
+      margin: 0 auto;
+    }
+    .ctm-tile {
+      aspect-ratio: 1 / 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 14px;
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      transition: filter 0.14s ease, transform 0.12s ease;
+    }
+    .ctm-tile:hover {
+      filter: brightness(1.12);
+    }
+    .ctm-tile:active {
+      transform: scale(0.97);
+      filter: brightness(1.18);
+    }
+    .ctm-tile-title {
+      font-size: clamp(0.92rem, 1.4vw, 1.15rem);
+      font-weight: 700;
+      line-height: 1.25;
+      position: relative;
+      z-index: 1;
+      word-break: break-word;
+    }
+    .ctm-tile-desc {
+      font-size: clamp(0.72rem, 1vw, 0.85rem);
+      font-weight: 400;
+      line-height: 1.35;
+      margin-top: 4px;
+      position: relative;
+      z-index: 1;
+      opacity: 0.92;
+      word-break: break-word;
+    }
+
+    .ctm-empty-state {
+      text-align: center;
+      color: #94a3b8;
+      padding: 28px 16px;
+      line-height: 1.6;
+      font-size: 0.9rem;
+    }
+
+    #alert-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+    #alert-modal.active {
+      display: flex;
+    }
+    .alert-modal-box {
+      width: 100%;
+      max-width: 360px;
+      background: #131b2e;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    }
+    .alert-modal-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #f1f5f9;
+    }
+    .alert-modal-message {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-bottom: 18px;
+      line-height: 1.55;
+      word-break: break-word;
+    }
+    .alert-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-container">
+    <header class="ctm-header">
+      <div class="ctm-header-title" id="ctm-header-title">TILE MENU</div>
+      <div class="ctm-header-actions">
+        <button type="button" class="ctm-btn" id="ctm-reload-btn" title="TileMenu.jsonを再読み込み">再読み込み</button>
+      </div>
+    </header>
+
+    <main class="ctm-stage" id="ctm-stage">
+      <div class="ctm-grid" id="ctm-grid">
+        <div class="ctm-empty-state">読み込み中...</div>
+      </div>
+    </main>
+  </div>
+
+  <div id="alert-modal" role="dialog" aria-modal="true" aria-labelledby="alert-modal-title">
+    <div class="alert-modal-box">
+      <div class="alert-modal-title" id="alert-modal-title">お知らせ</div>
+      <div class="alert-modal-message" id="alert-modal-message"></div>
+      <div class="alert-modal-actions">
+        <button type="button" class="ctm-btn ctm-btn-primary" id="alert-modal-ok">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { TILE_MENU_CONFIG, showModal } from "./config.js";
+
+    let tiles = [];
+    let isLoading = false;
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function isHexColor(val) {
+      return typeof val === "string" && /^#[0-9a-fA-F]{6}$/.test(val.trim());
+    }
+
+    function normalizeUrl(raw) {
+      const trimmed = String(raw || "").trim();
+      if (!trimmed) return null;
+      if (/^(javascript|data|vbscript):/i.test(trimmed)) return null;
+      const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : "https://" + trimmed;
+      try {
+        const parsed = new URL(withScheme);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+        return parsed.href;
+      } catch {
+        return null;
+      }
+    }
+
+    function sanitizeTiles(rawData) {
+      const list = Array.isArray(rawData)
+        ? rawData
+        : (rawData && Array.isArray(rawData.tiles) ? rawData.tiles : null);
+      if (!list) return [];
+
+      return list
+        .filter((item) => item && typeof item === "object")
+        .map((item, idx) => {
+          const title = String(item.title || "").trim();
+          const url = normalizeUrl(item.url);
+          if (!title || !url) return null;
+          return {
+            id: typeof item.id === "string" && item.id.trim() ? item.id.trim() : `t${idx + 1}`,
+            title,
+            url,
+            desc: String(item.desc || "").trim(),
+            bg: isHexColor(item.bg) ? item.bg : "#2563eb",
+            titleColor: isHexColor(item.titleColor) ? item.titleColor : "#ffffff",
+            descColor: isHexColor(item.descColor) ? item.descColor : "#e5e7eb"
+          };
+        })
+        .filter(Boolean);
+    }
+
+    function isPortrait(width, height) {
+      return height > width;
+    }
+
+    function getLayout(width, height, count) {
+      if (isPortrait(width, height)) {
+        const cols = 3;
+        const rows = Math.max(4, Math.ceil(count / cols));
+        return { cols, rows: Math.min(rows, 5) };
+      }
+      const cols = 7;
+      const rows = Math.max(2, Math.ceil(count / cols));
+      return { cols, rows: Math.min(rows, 3) };
+    }
+
+    function computeTileSize() {
+      const stage = document.getElementById("ctm-stage");
+      if (!stage) return 100;
+      const rect = stage.getBoundingClientRect();
+      const gap = Math.max(0, Number(TILE_MENU_CONFIG.tileGap) || 0);
+      const availW = Math.max(rect.width - 24, 180);
+      const availH = Math.max(rect.height - 24, 180);
+      const { cols, rows } = getLayout(availW, availH, tiles.length || 1);
+
+      const totalGapW = gap * Math.max(0, cols - 1);
+      const totalGapH = gap * Math.max(0, rows - 1);
+      const tileW = Math.floor((availW - totalGapW) / cols);
+      const tileH = Math.floor((availH - totalGapH) / rows);
+      return Math.max(72, Math.min(tileW, tileH));
+    }
+
+    function renderTiles() {
+      const grid = document.getElementById("ctm-grid");
+      const stage = document.getElementById("ctm-stage");
+      if (!grid || !stage) return;
+
+      if (tiles.length === 0) {
+        grid.style.gridTemplateColumns = "";
+        grid.style.gridAutoRows = "";
+        grid.style.gap = "0px";
+        grid.innerHTML = `<div class="ctm-empty-state">表示できるタイルがありません。<code>TileMenu.json</code> を確認してください。</div>`;
+        return;
+      }
+
+      const rect = stage.getBoundingClientRect();
+      const { cols } = getLayout(rect.width || window.innerWidth, rect.height || window.innerHeight, tiles.length);
+      const size = computeTileSize();
+      const gap = Math.max(0, Number(TILE_MENU_CONFIG.tileGap) || 0);
+      const radius = Math.max(0, Number(TILE_MENU_CONFIG.tileRadius) || 0);
+      const targetAttr = TILE_MENU_CONFIG.openInNewTab ? `target="_blank" rel="noopener noreferrer"` : "";
+
+      grid.style.gap = `${gap}px`;
+      grid.style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
+      grid.style.gridAutoRows = `${size}px`;
+
+      grid.innerHTML = tiles.map((t) => {
+        const styleAttr = `background:${escapeHtml(t.bg)};border-radius:${radius}px;`;
+        return `
+          <a class="ctm-tile" href="${escapeHtml(t.url)}" ${targetAttr} style="${styleAttr}">
+            <div class="ctm-tile-title" style="color:${escapeHtml(t.titleColor)};">${escapeHtml(t.title)}</div>
+            <div class="ctm-tile-desc" style="color:${escapeHtml(t.descColor)};">${escapeHtml(t.desc)}</div>
+          </a>
+        `;
+      }).join("");
+    }
+
+    async function loadTilesJson(showErrorModal = false) {
+      if (isLoading) return;
+      isLoading = true;
+      const reloadBtn = document.getElementById("ctm-reload-btn");
+      if (reloadBtn) reloadBtn.disabled = true;
+
+      try {
+        const url = `${TILE_MENU_CONFIG.jsonPath}?t=${Date.now()}`;
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        tiles = sanitizeTiles(data);
+        if (typeof data?.title === "string" && data.title.trim()) {
+          document.title = data.title.trim();
+          const titleEl = document.getElementById("ctm-header-title");
+          if (titleEl) titleEl.textContent = data.title.trim();
+        }
+        renderTiles();
+      } catch (err) {
+        console.error("TileMenu.json 読み込みエラー:", err);
+        tiles = [];
+        renderTiles();
+        if (showErrorModal) {
+          showModal("読み込みエラー", "TileMenu.json を読み込めませんでした。配置場所とJSON形式をご確認ください。");
+        }
+      } finally {
+        isLoading = false;
+        if (reloadBtn) reloadBtn.disabled = false;
+      }
+    }
+
+    const initialTitle = TILE_MENU_CONFIG.title || "TILE MENU";
+    document.title = initialTitle;
+    const headerTitle = document.getElementById("ctm-header-title");
+    if (headerTitle) headerTitle.textContent = initialTitle;
+
+    document.getElementById("ctm-reload-btn")?.addEventListener("click", () => {
+      loadTilesJson(true);
+    });
+    window.addEventListener("resize", renderTiles);
+    window.visualViewport?.addEventListener("resize", renderTiles);
+
+    loadTilesJson(false);
+  </script>
+</body>
+</html>
