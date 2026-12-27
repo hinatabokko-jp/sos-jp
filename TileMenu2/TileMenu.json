@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "TILE MENU",
-  "exportedAt": "2026-12-27T21:01:38.190Z",
+  "exportedAt": "2026-12-27T21:10:18.363Z",
   "tiles": [
     {
       "id": "tmxlck8fmeet4",
@@ -65,15 +65,6 @@
       "bg": "#24afeb",
       "titleColor": "#ffffff",
       "descColor": "#e5e7eb"
-    },
-    {
-      "id": "tmxsqzazkckgk",
-      "title": "タスクカレンダー",
-      "url": "https://hinatabokko-jp.github.io/hinatabokko-app/task.html",
-      "desc": "",
-      "bg": "#e7eb24",
-      "titleColor": "#000000",
-      "descColor": "#000000"
     },
     {
       "id": "tmxlviqng08yb",
@@ -263,60 +254,6 @@
       "bg": "#88b71a",
       "titleColor": "#212121",
       "descColor": "#141414"
-    },
-    {
-      "id": "tmxlcmhtuf6yv",
-      "title": "カレンダー",
-      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/index.html",
-      "desc": "仕事のツール",
-      "bg": "#51c2a6",
-      "titleColor": "#ffffff",
-      "descColor": "#e5e7eb"
-    },
-    {
-      "id": "tmxljcnwxcigz",
-      "title": "AIに質問",
-      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/medical_question_generator.html",
-      "desc": "医療事務テンプレート",
-      "bg": "#2caa8b",
-      "titleColor": "#ffffff",
-      "descColor": "#e5e7eb"
-    },
-    {
-      "id": "tmxljbje437q0",
-      "title": "時間計算",
-      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page6.html",
-      "desc": "麻酔時間、i-gel、D2B",
-      "bg": "#51c2a6",
-      "titleColor": "#ffffff",
-      "descColor": "#e5e7eb"
-    },
-    {
-      "id": "tmy1e557pjt9k",
-      "title": "時間計算２",
-      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/jikankeisan2.html",
-      "desc": "時間の足し算",
-      "bg": "#2caa8b",
-      "titleColor": "#ffffff",
-      "descColor": "#e5e7eb"
-    },
-    {
-      "id": "tmxljebb86zx0",
-      "title": "負担額",
-      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page3.html",
-      "desc": "点数から算出",
-      "bg": "#51c2a6",
-      "titleColor": "#ffffff",
-      "descColor": "#e5e7eb"
-    },
-    {
-      "id": "tmxnbvwrowwal",
-      "title": "医療用語辞典",
-      "url": "https://hinatabokko-jp.github.io/hinatabokko-app2/page9.html",
-      "desc": "NSTEMI, BRTO, EUS-HDS",
-      "bg": "#2caa8b",
-      "titleColor": "#ffffff",
-      "descColor": "#e5e7eb"
     },
     {
       "id": "tmxlcz22pafkv",
