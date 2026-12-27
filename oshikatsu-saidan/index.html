@@ -7,6 +7,188 @@
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <link rel="stylesheet" href="style.css">
 <style>
+/* ===== トップ画面（フルスクリーン・枠なし） ===== */
+.intro-screen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 5000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  overflow: hidden;
+  color: #f8edff;
+  background:
+    radial-gradient(ellipse at 50% 40%, #4b2d6b 0%, #231838 52%, #11111e 100%);
+  transition: opacity 0.7s ease, visibility 0.7s ease;
+}
+
+.intro-screen.leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.intro-screen.glow {
+  animation: intro-glow-effect 1.8s ease-in-out;
+}
+
+@keyframes intro-glow-effect {
+  50% {
+    box-shadow: inset 0 0 140px rgba(215, 162, 255, 0.45);
+  }
+}
+
+.intro-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.intro-logo {
+  font-family: Georgia, serif;
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+}
+
+.intro-subtitle {
+  font-family: Georgia, serif;
+  font-size: clamp(0.9rem, 2.5vw, 1.15rem);
+  color: #cbb8dc;
+  letter-spacing: 0.14em;
+  margin-bottom: 14px;
+}
+
+.intro-star {
+  font-size: clamp(4rem, 12vw, 5.8rem);
+  color: #f5d9ff;
+  text-shadow: 0 0 28px #eacaff, 0 0 60px rgba(216, 150, 255, 0.55);
+  line-height: 1.1;
+}
+
+.intro-center-title {
+  font-family: Georgia, serif;
+  font-size: clamp(1.05rem, 3vw, 1.4rem);
+  letter-spacing: 0.25em;
+  text-indent: 0.25em;
+  color: #f8edff;
+  margin-bottom: 18px;
+}
+
+.intro-start-btn {
+  padding: 15px 46px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(110deg, #b78bdd, #f0c9ee, #b78bdd);
+  color: #27152e;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(183, 139, 221, 0.35);
+  transition: transform 0.2s ease, opacity 0.3s ease;
+}
+
+.intro-start-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.02);
+}
+
+.intro-start-btn:disabled {
+  opacity: 0.85;
+  cursor: default;
+}
+
+.intro-caption {
+  margin-top: 16px;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  color: #bbaacb;
+  min-height: 1.2em;
+}
+
+#introParticles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.intro-spark {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  font-size: var(--s);
+  color: var(--c);
+  opacity: 0;
+  filter: drop-shadow(0 0 8px var(--c));
+  animation: intro-sparkle-rise var(--d) ease-out var(--delay) forwards;
+}
+
+@keyframes intro-sparkle-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 28px) scale(0.2) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), -170px) scale(1.3) rotate(120deg);
+  }
+}
+
+.intro-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #f1d5ff;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: intro-ring-expand 1.8s ease-out forwards;
+}
+
+@keyframes intro-ring-expand {
+  to {
+    width: min(120vw, 120vh);
+    height: min(120vw, 120vh);
+    opacity: 0;
+    border-width: 0;
+  }
+}
+
+.intro-beam {
+  position: absolute;
+  left: -25%;
+  top: 0;
+  width: 18%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  transform: skewX(-20deg);
+  animation: intro-beam-move 1.2s ease-out forwards;
+}
+
+@keyframes intro-beam-move {
+  to {
+    left: 130%;
+  }
+}
+
 /* ===== 編集/鑑賞モード切替ボタン ===== */
 .mode-toggle {
   position: fixed;
@@ -136,6 +318,20 @@ body.pan-dragging .altar-stage {
 </style>
 </head>
 <body class="view-mode">
+
+<!-- トップ画面（フルスクリーン） -->
+<div class="intro-screen" id="introScreen" role="dialog" aria-label="COLLECTA タイトル画面">
+  <div id="introParticles" aria-hidden="true"></div>
+  <div class="intro-content">
+    <div class="intro-logo">COLLECTA</div>
+    <div class="intro-subtitle">A little magic</div>
+    <div class="intro-star">✧</div>
+    <div class="intro-center-title">COLLECTA</div>
+    <button type="button" class="intro-start-btn" id="startButton">START</button>
+    <div class="intro-caption" id="introCaption">Make your memories shine.</div>
+  </div>
+</div>
+
 <div class="app" id="appRoot">
 
   <!-- トリミングオーバーレイ -->
@@ -360,6 +556,68 @@ body.pan-dragging .altar-stage {
   </div>
 </div>
 
+<script>
+(() => {
+  const introScreen = document.getElementById('introScreen');
+  const particles = document.getElementById('introParticles');
+  const startButton = document.getElementById('startButton');
+  const introCaption = document.getElementById('introCaption');
+
+  if (!introScreen || !startButton) return;
+
+  let isStarting = false;
+
+  startButton.addEventListener('click', () => {
+    if (isStarting) return;
+    isStarting = true;
+    startButton.disabled = true;
+    introCaption.textContent = '✧ Opening your collection... ✧';
+
+    particles.innerHTML = '';
+
+    // 背景発光
+    introScreen.classList.remove('glow');
+    void introScreen.offsetWidth;
+    introScreen.classList.add('glow');
+
+    // 光のリング
+    const ring = document.createElement('div');
+    ring.className = 'intro-ring';
+    particles.appendChild(ring);
+
+    // 横切る光
+    const beam = document.createElement('div');
+    beam.className = 'intro-beam';
+    particles.appendChild(beam);
+
+    // 星（画面いっぱいに広がるよう数を少し増量）
+    const symbols = ['✧', '✦', '✴', '⋆', '✧', '★', '❋', '·'];
+    const colors = ['#fff3bd', '#f7d9ff', '#c7e9ff', '#ffd5e9', '#e9c5ff'];
+
+    for (let i = 0; i < 72; i++) {
+      const spark = document.createElement('span');
+      spark.className = 'intro-spark';
+      spark.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+      spark.style.setProperty('--x', (Math.random() * 98) + '%');
+      spark.style.setProperty('--y', (20 + Math.random() * 78) + '%');
+      spark.style.setProperty('--s', (10 + Math.random() * 20) + 'px');
+      spark.style.setProperty('--c', colors[Math.floor(Math.random() * colors.length)]);
+      spark.style.setProperty('--d', (1.4 + Math.random() * 1.9) + 's');
+      spark.style.setProperty('--delay', (Math.random() * 0.9) + 's');
+      spark.style.setProperty('--dx', (-55 + Math.random() * 110) + 'px');
+      particles.appendChild(spark);
+    }
+
+    // 4秒待ってからメイン画面へ遷移
+    setTimeout(() => {
+      introScreen.classList.add('leaving');
+      setTimeout(() => {
+        introScreen.remove();
+      }, 750);
+    }, 4000);
+  });
+})();
+</script>
 <script src="app.js"></script>
 <script src="kirakira.js"></script>
 </body>
