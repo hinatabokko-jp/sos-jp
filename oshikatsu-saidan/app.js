@@ -563,7 +563,7 @@ function initStageGesture() {
 function initStorage() {
   try { const saved = localStorage.getItem(STORAGE_KEY); if (saved) slots = JSON.parse(saved); }
   catch (e) { slots = []; }
-  if (!slots || slots.length === 0) slots = [createSlot('file #1')];
+  if (!slots || slots.length === 0) slots = [createSlot('collecta-01')];
   const savedCurrent = localStorage.getItem(STORAGE_CURRENT);
   currentSlotId = savedCurrent && slots.find(s => s.id === savedCurrent) ? savedCurrent : slots[0].id;
   renderSlotList();
